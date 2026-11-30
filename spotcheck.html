@@ -227,7 +227,7 @@ dialog::backdrop{background:var(--scrim)}
     <section class="tablebox glass">
       <div class="scroll" tabindex="0" aria-label="人員登記狀態表，可左右捲動">
         <table style="min-width:640px">
-          <thead><tr><th>人員</th><th>門市</th><th>本月異常回覆</th><th>本月優良回覆</th><th>狀態</th></tr></thead>
+          <thead><tr><th>人員</th><th>門市</th><th style="text-align:center">本月異常回覆</th><th style="text-align:center">本月優良回覆</th><th>狀態</th></tr></thead>
           <tbody id="stBody"></tbody>
         </table>
       </div>
@@ -383,7 +383,7 @@ dialog::backdrop{background:var(--scrim)}
       var y = Number(r.yellow_month) || 0;
       var st = y > 0 ? '<span class="tag y">本月有異常回覆</span>' : '<span class="tag ok">正常</span>';
       return '<tr><td><b>' + esc(r.employee_label || r.employee_id) + '</b> <span class="mono sub">' + esc(r.employee_id) + '</span></td><td>' + esc(sName(r.store_code)) + '</td>' +
-        '<td><b>' + y + '</b> 張</td><td>' + (goodMap && Object.prototype.hasOwnProperty.call(goodMap, r.employee_id) ? '<b>' + goodMap[r.employee_id] + '</b> 筆' : '—') + '</td><td>' + st + '</td></tr>';
+        '<td style="text-align:center"><b>' + y + '</b> 張</td><td style="text-align:center">' + (goodMap && Object.prototype.hasOwnProperty.call(goodMap, r.employee_id) ? '<b>' + goodMap[r.employee_id] + '</b> 筆' : '—') + '</td><td>' + st + '</td></tr>';
     }).join('');
     $('stEmpty').hidden = rows.length > 0;
   }
