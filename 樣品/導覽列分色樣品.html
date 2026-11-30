@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>導覽列分色樣品（假資料）</title>
+<style>/* 公版 tokens（取自 2motor-design-system/assets/tokens.css，與樣品相同、未改值）＋兩頁共用的基礎樣式 */
+:root{
+  --glass-bg:rgba(255,255,255,0.62);
+  --glass-bg-strong:rgba(255,255,255,0.80);
+  --glass-blur:24px; --glass-sat:160%;
+  --rim:rgba(255,255,255,0.9);
+  --specular:inset 0 1px 1px rgba(255,255,255,0.9);
+  --hairline:0 0 0 0.5px rgba(15,23,42,0.06);
+  --shadow:0 8px 30px rgba(17,24,39,0.08);
+  --shadow-lg:0 20px 60px rgba(17,24,39,0.16);
+  --r-sm:10px; --r-ctrl:14px; --r-card:28px; --r-xl:34px; --r-pill:999px;
+  --accent:#2F6BFF; --accent-soft:rgba(47,107,255,0.12); --accent-deep:#1E4FD0;
+  --ink:#0F172A; --ink-2:#475569; --ink-3:#94A3B8; --ink-line:rgba(15,23,42,0.08);
+  --success:#16A34A; --warning:#D97706; --danger:#DC2626; --info:#2F6BFF;
+  --success-soft:rgba(22,163,74,0.12); --warning-soft:rgba(217,119,6,0.12);
+  --danger-soft:rgba(220,38,38,0.10); --info-soft:rgba(47,107,255,0.12);
+  --track:rgba(15,23,42,0.10);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang TC","Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",monospace;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px; --sp-12:48px; --sp-16:64px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --dur-in:600ms; --dur-micro:250ms;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font); color:var(--ink); min-height:100vh; overflow-x:hidden;
+  background:
+    radial-gradient(70% 50% at 80% 0%, rgba(120,150,255,0.10) 0%, transparent 60%),
+    radial-gradient(60% 50% at 8% 100%, rgba(170,150,255,0.08) 0%, transparent 60%),
+    linear-gradient(180deg,#F7F8FB 0%,#EEF1F6 100%);
+  -webkit-font-smoothing:antialiased;
+}
+.glass{
+  background:var(--glass-bg);
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:0.5px solid var(--rim);
+  box-shadow:var(--specular),var(--hairline),var(--shadow);
+  border-radius:var(--r-card); position:relative; overflow:hidden;
+}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 26%)}
+.glass > *{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.foot{text-align:center;color:var(--ink-3);font-size:12px}
+[hidden]{display:none!important}
+.notice{background:var(--warning-soft);color:var(--warning);font-weight:600;font-size:14px;line-height:1.5;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-ctrl)}
+.notice.bad{background:var(--danger-soft);color:var(--danger)}
+
+/* 貳輪嶼 CI 版面：黑・藍・黃・白（老闆指定，覆寫公版單一藍）＋共用導覽列與頁首橫幅。各頁在 tokens.css 之後載入。 */
+:root{--ci-black:#0A0A0A;--ci-blue:#0669EB;--ci-yellow:#D9FF00;
+  --accent:#0669EB;--accent-deep:#0553BC;--accent-soft:rgba(6,105,235,.12);--info:#0669EB;--info-soft:rgba(6,105,235,.12);
+  --ink:#0A0A0A;--ink-2:#4A4F5A;--ab-h:64px}
+body{background:radial-gradient(60% 40% at 90% 0%,rgba(6,105,235,.08),transparent 60%),radial-gradient(50% 40% at 0% 100%,rgba(217,255,0,.12),transparent 60%),linear-gradient(180deg,#FAFAFA 0%,#F0F2F5 100%)}
+
+/* ===== 導覽列（黑底、全寬、固定在最上方） ===== */
+.ab-bar{position:sticky;top:0;z-index:50;margin:calc(-1 * var(--sp-4)) calc(50% - 50vw) 0;background:var(--ci-black);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.ab-in{max-width:1320px;margin:0 auto;padding:0 var(--sp-4);height:64px;display:flex;align-items:center;gap:var(--sp-4)}
+.ab-brand{display:flex;align-items:center;flex:none;text-decoration:none}
+.ab-brand img{height:38px;width:auto;display:block}
+.ab-tabs{display:flex;gap:2px;padding:4px;border-radius:var(--r-pill);background:rgba(255,255,255,.09);margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.ab-tabs::-webkit-scrollbar{display:none}
+.ab-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r-pill);font-size:14px;font-weight:600;
+  color:rgba(255,255,255,.74);text-decoration:none;white-space:nowrap;
+  transition:background var(--dur-micro) var(--ease),color var(--dur-micro) var(--ease)}
+.ab-tab svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ab-tab:hover{color:#fff;background:rgba(255,255,255,.14)}
+.ab-tab.on{background:var(--ci-yellow);color:var(--ci-black);box-shadow:0 2px 12px rgba(217,255,0,.35)}
+.ab-tab[hidden]{display:none}
+.ab-me{display:flex;align-items:center;gap:var(--sp-3);flex:none}
+.ab-me-txt{line-height:1.3;text-align:right}
+.ab-me-txt b{display:block;font-size:13px;color:#fff;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab-role{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);background:var(--ci-yellow);color:var(--ci-black);font-size:12px;font-weight:700}
+.ab-role:empty{display:none}
+.ab-avatar{width:34px;height:34px;border-radius:50%;background:var(--ci-yellow);color:var(--ci-black);font-weight:700;font-size:14px;display:grid;place-items:center}
+.ab-icon{width:36px;height:36px;border-radius:50%;border:0.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.10);color:#fff;
+  display:grid;place-items:center;transition:background var(--dur-micro) var(--ease)}
+.ab-icon:hover{background:rgba(255,255,255,.2)}
+.ab-icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:1340px){
+  :root{--ab-h:116px}
+  .ab-in{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;row-gap:10px}
+  .ab-me{margin-left:auto}
+  .ab-tabs{order:3;width:100%;margin:0}
+  .ab-me-txt{display:none}
+}
+
+/* ===== 頁首橫幅 ===== */
+.ab-hero{position:relative;overflow:hidden;margin:var(--sp-6) 0 var(--sp-4);padding:var(--sp-6) var(--sp-8);border-radius:var(--r-card);
+  background:linear-gradient(135deg,#0A0A0A 0%,#14171F 100%);color:#fff;box-shadow:var(--shadow)}
+.ab-hero::before{content:"";position:absolute;right:-30px;top:-20px;width:300px;height:150px;background:url(img/mark-lime.png) no-repeat center/contain;opacity:.16;pointer-events:none}
+.ab-hero::after{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ci-yellow)}
+.ab-hero>*{position:relative;z-index:1}
+.ab-crumb{font-size:12px;font-weight:700;color:var(--ci-yellow);letter-spacing:1.5px;margin-bottom:var(--sp-2)}
+.ab-hero h1{font-size:28px;font-weight:800;letter-spacing:-.3px;line-height:1.25;color:#fff}
+@media (max-width:640px){.ab-hero{padding:var(--sp-4) var(--sp-6)}.ab-hero h1{font-size:22px}}
+
+/* ===== 共用小升級 ===== */
+.btn.primary{box-shadow:var(--specular),0 6px 18px var(--accent-soft)}
+.scroll tbody tr{transition:background var(--dur-micro) var(--ease)}
+.scroll tbody tr:hover{background:var(--accent-soft)}
+th{font-weight:700;letter-spacing:.3px}
+.ab-icon#logout{color:#fff}
+
+/* 固定導覽列不要蓋住頁內 sticky 面板與捲動定位 */
+body .script{top:calc(var(--ab-h) + var(--sp-4));max-height:calc(100vh - var(--ab-h) - 32px)}
+body .formcol{top:calc(var(--ab-h) + var(--sp-4))}
+#formCol{scroll-margin-top:calc(var(--ab-h) + var(--sp-4))}
+@media (max-width:1340px){
+  .ab-me-txt{display:block}
+  .ab-me-txt b{display:none}
+}
+
+/* ===== 待考回報：導覽列分頁旁的紅點數字（js/appbar.js 依 exam_req_badge() 顯示）、「已回報待考」標籤 ===== */
+.ab-badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:var(--r-pill);background:var(--danger);color:#fff;font-size:13px;font-weight:800;line-height:1;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(220,38,38,.35);animation:ab-pulse 1.8s infinite}
+.ab-badge[hidden]{display:none}
+@keyframes ab-pulse{0%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(220,38,38,.55)}70%{box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(220,38,38,0)}100%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(220,38,38,0)}}
+@media (prefers-reduced-motion:reduce){.ab-badge{animation:none}}
+.tag.req{background:var(--ci-yellow);color:var(--ci-black)}
+/* 年度健檢成績單標示（成績單列表、考核後台歷次成績單） */
+.tag.chk{background:var(--ci-yellow);color:var(--ci-black)}
+
+/* 三級制評分（老闆指定顏色）：優良 #10B981、尚可 #F59E0B、待加強 #EF4444、不適用 #9CA3AF。
+   舊單的「優」「良」「不及格」文字沿用對應顏色（優→優良色、良→尚可色、不及格→待加強色），不換算、不改名。
+   專用 class（g3-）不影響 tokens.css 與其他用途。 */
+.g3-b[aria-pressed="true"].g3-top{background:#10B981;border-color:#10B981;color:#fff}
+.g3-b[aria-pressed="true"].g3-mid{background:#F59E0B;border-color:#F59E0B;color:#fff}
+.g3-b[aria-pressed="true"].g3-low{background:#EF4444;border-color:#EF4444;color:#fff}
+.g3-b[aria-pressed="true"].g3-na{background:#9CA3AF;border-color:#9CA3AF;color:#fff}
+.g3-t{font-weight:700}
+.g3-t.g3-top{color:#10B981}
+.g3-t.g3-mid{color:#F59E0B}
+.g3-t.g3-low{color:#EF4444}
+.g3-t.g3-na{color:#9CA3AF}
+/* 面向備註欄（評分頁）：新人考核必填時標紅 */
+.g3-note{margin-top:8px}
+.g3-note label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.g3-note.req label{color:#DC2626}
+.g3-note textarea{width:100%;min-height:64px;font:inherit;font-size:16px;padding:8px 10px;border-radius:14px;border:1.5px solid rgba(15,23,42,0.08);resize:vertical;background:#fff}
+.g3-note.req textarea{border-color:#DC2626}
+.g3-note.req.bad textarea{background:rgba(220,38,38,0.10);box-shadow:0 0 0 3px rgba(220,38,38,0.10)}
+.g3-note .e{display:none;color:#DC2626;font-size:13px;font-weight:700;margin-top:4px}
+.g3-note.bad .e{display:block}
+/* 成績單上的面向備註列 */
+tr.g3-noterow td{background:rgba(15,23,42,0.06);font-size:13px;line-height:1.5;white-space:normal}
+tr.g3-noterow td b{color:#4A4F5A}
+
+/* 待填導引：頁面最上方的紅色（客服部橘色）提示條＋「帶我去填」，與被指到的那一列閃爍（店長才有箭頭） */
+.todo-guide{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px 18px;border-radius:16px;background:rgba(220,38,38,.10);border:2px solid #DC2626;color:#7F1D1D;font-weight:800;font-size:17px;margin:0 0 14px}
+.todo-guide .gt{flex:1;min-width:220px}
+.todo-guide small{display:block;font-weight:500;font-size:14px;margin-top:3px}
+.todo-guide .go{border:0;border-radius:12px;padding:12px 22px;font-weight:800;font-size:16px;background:#DC2626;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(220,38,38,.35);text-decoration:none;display:inline-block}
+.todo-guide.cs{background:#FFF7E6;border-color:#D97706;color:#7A3E00}
+.todo-guide.cs .go{background:#0A0A0A;box-shadow:none}
+.todo-scope{font-size:13px;color:#4A4F5A;margin:6px 0 10px}
+.todo-scope b{color:#DC2626}
+tr.todo-flash td{animation:todo-flash 1.1s ease-in-out 3}
+tr.todo-flash td.stick{animation:none;background:#FEE2E2}
+@keyframes todo-flash{0%,100%{background:transparent}50%{background:#FEE2E2}}
+.todo-arrow{display:inline-block;margin-right:8px;color:#DC2626;font-weight:800;white-space:nowrap;animation:todo-nudge .8s ease-in-out infinite alternate}
+@keyframes todo-nudge{from{transform:translateX(0)}to{transform:translateX(-6px)}}
+@media (prefers-reduced-motion:reduce){tr.todo-flash td{animation:none;background:#FEE2E2}.todo-arrow{animation:none}}
+</style>
+<style>
+body{padding:24px;background:#f4f5f7;font-family:system-ui,"Noto Sans TC",sans-serif}
+h2{font-size:16px;margin:28px 0 8px}p.n{font-size:13px;color:#555;margin:0 0 10px}
+.bar{background:var(--ci-black);padding:12px 16px;border-radius:14px;display:flex;justify-content:center}
+.lg{font-size:12px;color:#555;margin-top:6px}
+/* 方案 A：新進＝藍底、正式＝黃底（淡） */
+.A .new{background:rgba(6,105,235,.45);color:#fff}.A .fmr{background:rgba(217,255,0,.22);color:#f1ffa0}
+/* 方案 B：新進＝實心藍、正式＝白色半透明 */
+.B .new{background:var(--ci-blue);color:#fff}.B .fmr{background:rgba(255,255,255,.2);color:#fff}
+/* 方案 C：只加底部色條（最低調） */
+.C .new{box-shadow:inset 0 -3px 0 var(--ci-blue)}.C .fmr{box-shadow:inset 0 -3px 0 var(--ci-yellow)}
+
+/* C 延伸款 */
+.C1 .new{box-shadow:inset 0 -3px 0 var(--ci-blue)}.C1 .fmr{box-shadow:inset 0 -3px 0 var(--ci-yellow)}
+.C2 .new{box-shadow:inset 0 -3px 0 var(--ci-blue);background:rgba(6,105,235,.22)}.C2 .fmr{box-shadow:inset 0 -3px 0 var(--ci-yellow);background:rgba(217,255,0,.12)}
+.C3 .new::before,.C3 .fmr::before{content:'';width:8px;height:8px;border-radius:50%;flex:none}
+.C3 .new::before{background:#3d8dff}.C3 .fmr::before{background:var(--ci-yellow)}
+.C4 .new svg{stroke:#5aa2ff;stroke-width:2.2}.C4 .fmr svg{stroke:var(--ci-yellow);stroke-width:2.2}
+.C4 .new{color:#cfe2ff}.C4 .fmr{color:#f4ffb0}
+.C5 .new{border:1px solid rgba(6,105,235,.9)}.C5 .fmr{border:1px solid rgba(217,255,0,.7)}
+.C6 .ab-tab.new,.C6 .ab-tab.fmr{position:relative;padding-top:15px}
+.C6 .new::before,.C6 .fmr::before{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:1px;line-height:1;padding:1px 5px;border-radius:6px}
+.C6 .new::before{content:'新進';background:var(--ci-blue);color:#fff}.C6 .fmr::before{content:'正式';background:var(--ci-yellow);color:var(--ci-black)}
+.C6 .ab-tab{padding-bottom:5px}
+.ab-tab.on{box-shadow:0 2px 12px rgba(217,255,0,.35)!important}
+</style></head><body>
+<h1 style="font-size:20px">導覽列分色樣品：C 延伸款（假資料，只看顏色）</h1>
+<p class="n">藍＝新進夥伴用（待考回報、成績單&amp;考核後台）；黃／白＝正式夥伴用（登記&amp;健檢）；人員名冊大家都用，維持原樣。目前所在頁仍是亮黃色。</p>
+<script>
+var ICON={u:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/></svg>',c:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',g:'<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>',h:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>'};
+function bar(cls,on){
+  var t=[['u','人員名冊','',0,'roster'],['c','待考回報','new',1,'req'],['g','成績單&amp;考核後台','new',1,'bo'],['h','登記&amp;健檢','fmr',1,'spot']];
+  return '<div class="bar '+cls+'"><div class="ab-tabs">'+t.map(function(x){
+    var b=x[3]?'<span class="ab-badge">1</span>':'';
+    return '<a class="ab-tab '+(x[4]===on?'on':x[2])+'">'+ICON[x[0]]+' '+x[1]+b+'</a>';}).join('')+'</div></div>';
+}
+[['C1','C1：底線（原 C）——新進藍線、正式黃線'],['C2','C2：底線＋極淡底色（線之外再襯一層淡色）'],['C3','C3：前面加一顆小圓點（藍＝新進、黃＝正式）'],['C4','C4：只有圖示變色（文字幾乎不變）'],['C5','C5：細邊框（藍框＝新進、黃框＝正式）'],['C6','C6：上方加小字標籤「新進／正式」（最直白，但導覽列變高）']].forEach(function(o){
+  document.write('<h2>'+o[1]+'</h2>'+bar(o[0],'')+'<div class="lg">目前在「人員名冊」頁的樣子 ↑</div>'+bar(o[0],'spot')+'<div class="lg">目前在「登記&健檢」頁的樣子 ↑（亮黃＝所在頁）</div>');
+});
+</script></body></html>

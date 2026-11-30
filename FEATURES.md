@@ -223,3 +223,4 @@
 - 畫面文字「改善單」→「回填輔導紀錄」｜`backoffice.html`、`requests.html`、`js/appbar.js`、`js/requests-core.js`｜只改程式裡寫死的畫面文字；資料庫函式訊息、表名、樣品與舊簡報不動
 - 導覽列順序（老闆 2026-11-27，全角色）｜`roster.html`、`assess.html`、`backoffice.html`、`questions.html`、`accounts.html`、`spotcheck.html`、`requests.html`、`checkup.html`、`advice.html`｜導覽列「待考回報」在「成績單&考核後台」前面：人員名冊、進行考核（客服部）、待考回報、成績單&考核後台、登記&健檢、題庫管理（客服部）、帳號管理（客服部）；店長、客服部、總公司主管都一樣（先前只改店長的 JS 版本已退回）｜驗證：任一頁導覽列順序如上；`node tests/appbar-badge.test.js` 通過
 - 人員登記狀態「本月優良回覆」欄＋統計範圍小字（老闆 2026-11-30）｜`spotcheck.html`（人員登記狀態表）、`js/spotcheck-api.js`（loadGood）、`supabase/spot_good_month_schema.sql`（新函式 spot_good_month，需貼進 Supabase 執行）｜本月判定「適當」的登記筆數，按人算（含調店前），範圍同異常回覆；函式未建好時該欄顯示「—」；表格下方小字說明單據清單只顯示該門市登記的
+- 導覽列分色（老闆 2026-11-30，款式二）｜`app.css`（.ab-tab.grp-new／.grp-formal）、9 個頁面的導覽列 a 標籤｜進行考核、待考回報、成績單&考核後台、題庫管理＝藍底藍線（所在頁實心藍＋白內框）；登記&健檢＝淡黃底黃線（所在頁實心亮黃）；人員名冊、帳號管理不分色（所在頁仍亮黃）；導覽順序、紅點、連結不變

@@ -18,6 +18,13 @@ body{background:radial-gradient(60% 40% at 90% 0%,rgba(6,105,235,.08),transparen
 .ab-tab:hover{color:#fff;background:rgba(255,255,255,.14)}
 .ab-tab.on{background:var(--ci-yellow);color:var(--ci-black);box-shadow:0 2px 12px rgba(217,255,0,.35)}
 .ab-tab[hidden]{display:none}
+/* 導覽列分色（老闆 2026-11-30，款式二）：新人考核類（進行考核、待考回報、成績單&考核後台、題庫管理）＝藍；正式夥伴（登記&健檢）＝黃；人員名冊、帳號管理不分色 */
+.ab-tab.grp-new{background:rgba(6,105,235,.22);box-shadow:inset 0 -3px 0 var(--ci-blue)}
+.ab-tab.grp-new:hover{background:rgba(6,105,235,.4)}
+.ab-tab.grp-formal{background:rgba(217,255,0,.12);box-shadow:inset 0 -3px 0 var(--ci-yellow)}
+.ab-tab.grp-formal:hover{background:rgba(217,255,0,.24)}
+.ab-tab.grp-new.on{background:var(--ci-blue);color:#fff;box-shadow:inset 0 0 0 2px #fff,0 2px 12px rgba(6,105,235,.55)}
+.ab-tab.grp-formal.on{background:var(--ci-yellow);color:var(--ci-black);box-shadow:inset 0 -3px 0 #fff,0 2px 12px rgba(217,255,0,.35)}
 .ab-me{display:flex;align-items:center;gap:var(--sp-3);flex:none}
 .ab-me-txt{line-height:1.3;text-align:right}
 .ab-me-txt b{display:block;font-size:13px;color:#fff;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
