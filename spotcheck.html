@@ -227,12 +227,13 @@ dialog::backdrop{background:var(--scrim)}
     <section class="tablebox glass">
       <div class="scroll" tabindex="0" aria-label="人員登記狀態表，可左右捲動">
         <table style="min-width:640px">
-          <thead><tr><th>人員</th><th>門市</th><th>本月異常回覆</th><th>狀態</th></tr></thead>
+          <thead><tr><th>人員</th><th>門市</th><th>本月異常回覆</th><th>本月優良回覆</th><th>狀態</th></tr></thead>
           <tbody id="stBody"></tbody>
         </table>
       </div>
       <div class="empty" id="stEmpty" hidden>目前沒有可顯示的人員</div>
     </section>
+    <p class="sub" style="margin:var(--sp-2) 0 0">統計含調店前的紀錄；下方單據清單與抽查紀錄只顯示該門市登記的，筆數可能少於此處。</p>
 
     <div id="todoNotice"></div>
     <h2 class="sec" id="ticketList">單據清單（異常回覆）</h2>
@@ -332,7 +333,7 @@ dialog::backdrop{background:var(--scrim)}
 
   // ====== 狀態 ======
   var me = null, stores = [], storeName = {};
-  var statusRows = [], tickets = [], cands = [], msgById = {}, insList = [], insById = {};
+  var goodMap = null, statusRows = [], tickets = [], cands = [], msgById = {}, insList = [], insById = {};
   var coachStats = null;   // 異常回覆輔導版本統計 { 單據id: 統計列 }；null＝資料庫函式尚未啟用或讀取失敗，畫面就不顯示版本資訊
   var busy = false, dyn = [], insShown = 30;
   var INS_PAGE = 30;
@@ -382,7 +383,7 @@ dialog::backdrop{background:var(--scrim)}
       var y = Number(r.yellow_month) || 0;
       var st = y > 0 ? '<span class="tag y">本月有異常回覆</span>' : '<span class="tag ok">正常</span>';
       return '<tr><td><b>' + esc(r.employee_label || r.employee_id) + '</b> <span class="mono sub">' + esc(r.employee_id) + '</span></td><td>' + esc(sName(r.store_code)) + '</td>' +
-        '<td><b>' + y + '</b> 張</td><td>' + st + '</td></tr>';
+        '<td><b>' + y + '</b> 張</td><td>' + (goodMap && Object.prototype.hasOwnProperty.call(goodMap, r.employee_id) ? '<b>' + goodMap[r.employee_id] + '</b> 筆' : '—') + '</td><td>' + st + '</td></tr>';
     }).join('');
     $('stEmpty').hidden = rows.length > 0;
   }
@@ -761,12 +762,13 @@ dialog::backdrop{background:var(--scrim)}
   }
   function reloadAll(withCands) {
     var jobs = [SpotApi.loadStatus(), SpotApi.loadTickets(), SpotApi.loadInspections()];
+    var goodJob = SpotApi.loadGood();
     var cs = withCands && isCS();
     if (cs) jobs.push(SpotApi.loadCandidates());
     // 版本統計只有客服部與店長讀得到；讀不到（函式未啟用等）就不顯示版本資訊，不影響頁面
     var stat = (isCS() || isMgr()) ? SpotApi.coachStats().catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([Promise.all(jobs), stat]).then(function (rr) {
-      var r = rr[0]; coachStats = rr[1];
+    return Promise.all([Promise.all(jobs), stat, goodJob]).then(function (rr) {
+      var r = rr[0]; coachStats = rr[1]; goodMap = rr[2];
       statusRows = r[0]; tickets = r[1].filter(function (t) { return t.kind === '黃'; });   // 只顯示異常回覆（紅單已停用）
       msgById = {}; insById = {}; insList = r[2];
       r[2].forEach(function (i) { msgById[i.id] = i.message; insById[i.id] = i; });

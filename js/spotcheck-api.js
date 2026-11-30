@@ -83,6 +83,14 @@
     loadStatus: function () {
       return wrap(sb.rpc('spot_status')).then(function (r) { return r.data || []; });
     },
+    // 每位正式人員的本月優良回覆數（spot_good_month；函式還沒建好或失敗就回 null，畫面顯示「—」，不影響其他功能）
+    loadGood: function () {
+      return Promise.resolve(sb.rpc('spot_good_month')).then(function (r) {
+        if (!r || r.error) return null;
+        var m = {}; (r.data || []).forEach(function (x) { m[x.employee_id] = Number(x.good_month) || 0; });
+        return m;
+      }, function () { return null; });
+    },
     // 符合抽查對象的人（只有客服部）
     loadCandidates: function () {
       return wrap(sb.rpc('spot_candidates')).then(function (r) { return r.data || []; });
