@@ -181,7 +181,7 @@ $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 -- 假的已上傳截圖：在 storage.objects 放一列（資料庫擁有者身分），回傳路徑。p_reg＝抽查 id
@@ -420,14 +420,14 @@ begin
 
   -- 2-3 待加強回覆（資料庫值「不適當」）：開黃單，原因寫進黃單；也可勾面向與截圖
   v_p3 := pg_temp.vr_obj(v_id2);
-  j := pg_temp.vr_regd('MI-9701', '不適當', '沒確認需求就報價', array['資訊正確性','問題掌握','文字品質'], '報價前沒問車款', array[v_p3], v_id2);
+  j := pg_temp.vr_regd('MI-9701', '不適當', '沒確認需求就報價', array['資訊正確性','問題掌握','文字品質與標籤姓名正確性'], '報價前沒問車款', array[v_p3], v_id2);
   perform pg_temp.vr_set('id2', v_id2::text);
   perform pg_temp.vr_eq('2 登記','待加強回覆：開 1 張黃單，沒有紅單與回考核期','有/無/無',
     pg_temp.vr_has(j, 'yellow_id') || '/' || pg_temp.vr_has(j, 'red_id') || '/' || pg_temp.vr_has(j, 'probation_id'));
   perform pg_temp.vr_eq('2 登記','黃單內容：連到這次抽查、原因同抽查、有效、開單日今天','黃/true/沒確認需求就報價/有效/' || pg_temp.vr_today()::text,
     pg_temp.vr_q1(format($q$select kind || '/' || (inspection_id = %L::uuid)::text || '/' || reason || '/' || status || '/' || issued_on::text
                             from public.spot_tickets where employee_id = 'MI-9701' and kind = '黃'$q$, v_id2)));
-  perform pg_temp.vr_eq('2 登記','待加強回覆的抽查：判定存「不適當」、勾了 3 個面向、1 張截圖','不適當/資訊正確性,問題掌握,文字品質/1',
+  perform pg_temp.vr_eq('2 登記','待加強回覆的抽查：判定存「不適當」、勾了 3 個面向、1 張截圖','不適當/資訊正確性,問題掌握,文字品質與標籤姓名正確性/1',
     pg_temp.vr_q1(format($q$select verdict || '/' || array_to_string(improve_dims, ',') || '/' || cardinality(shot_paths)::text
                             from public.spot_inspections where id = %L::uuid$q$, v_id2)));
 
@@ -444,7 +444,7 @@ begin
   perform pg_temp.vr_eq('2 驗證','被擋的登記都沒有留下抽查或黃單（筆數不變）', v_n || '/1', pg_temp.vr_ic('MI-9701') || '/' || pg_temp.vr_tc('MI-9701', '黃'));
 
   -- 2-5 可改善面向
-  perform pg_temp.vr_eq('2 面向','七個面向全勾可以（回傳面向 7）','7', coalesce(pg_temp.vr_regd('MI-9701', '適當', null, array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質']) ->> 'dims_count', 'ERR'));
+  perform pg_temp.vr_eq('2 面向','七個面向全勾可以（回傳面向 7）','7', coalesce(pg_temp.vr_regd('MI-9701', '適當', null, array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質與標籤姓名正確性']) ->> 'dims_count', 'ERR'));
   perform pg_temp.vr_like('2 面向','面向名稱不在七面向內被擋','ERROR: 可改善面向「亂寫」不是七面向之一%', pg_temp.vr_regd_t('MI-9701', '適當', null, array['亂寫']));
   perform pg_temp.vr_like('2 面向','面向含空值被擋','ERROR: 可改善面向「(空)」不是七面向之一%', pg_temp.vr_regd_t('MI-9701', '適當', null, array['問題掌握', null]));
   perform pg_temp.vr_eq('2 面向','面向重複勾被擋','ERROR: 可改善面向不可重複勾選', pg_temp.vr_regd_t('MI-9701', '適當', null, array['問題掌握','問題掌握']));

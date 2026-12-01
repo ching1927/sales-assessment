@@ -25,7 +25,7 @@ eq(S.DIMS.length, 7, '七個面向');
 // ---- 面向正規化 ----
 eq(S.normalizeDims([]), [], '空陣列');
 eq(S.normalizeDims(null), [], 'null');
-eq(S.normalizeDims(['文字品質', '資訊正確性']), ['資訊正確性', '文字品質'], '依七面向順序');
+eq(S.normalizeDims(['文字品質與標籤姓名正確性', '資訊正確性']), ['資訊正確性', '文字品質與標籤姓名正確性'], '依七面向順序');
 eq(S.normalizeDims(['問題掌握', '問題掌握', '亂寫']), ['問題掌握'], '去重與去不認得');
 eq(S.normalizeDims(S.DIMS), S.DIMS, '七個全勾');
 

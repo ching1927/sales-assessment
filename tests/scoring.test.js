@@ -20,7 +20,7 @@ var ALL = Scoring.DIMENSIONS.map(function (d) { return d.name; });
 
 // ---- 基本常數 ----
 eq(Scoring.DIMENSIONS.reduce(function (s, d) { return s + d.weight; }, 0), 100, '配分合計');
-eq(ALL, ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識', '語氣與禮貌', '文字品質'], '面向順序');
+eq(ALL, ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識', '語氣與禮貌', '文字品質與標籤姓名正確性'], '面向順序');
 eq(Scoring.LEVELS, { '優良': 100, '尚可': 70, '待加強': 40, '優': 100, '良': 70, '不及格': 0 }, '等級讀取表（新舊都認得）');
 eq(Scoring.LEVEL_NAMES, ['優良', '尚可', '待加強'], '新單三級');
 
@@ -43,13 +43,13 @@ eq(a1f.verdict, '需複訓', 'V1 正式判定（77.5 落在 75–84）');
 eq(a1f.passLine, 85, 'V1 正式合格線');
 eq(a1.weakest, ['主動引導'], 'V1 整場最弱');
 
-// ---- V2：風險意識、文字品質不適用 ----
+// ---- V2：風險意識、文字品質與標籤姓名正確性不適用 ----
 var V2 = mk(['良', '優', '良', '待加強', '不適用', '良', '不適用']);
 var r2 = Scoring.scoreItem(V2);
 eq(r2.ok, true, 'V2 ok');
 eq(r2.applicableWeight, 75, 'V2 適用配分合計');
 eq(r2.score, 70.0, 'V2 題組分數');
-eq(r2.naDims, ['風險意識', '文字品質'], 'V2 不適用面向');
+eq(r2.naDims, ['風險意識', '文字品質與標籤姓名正確性'], 'V2 不適用面向');
 eq(pts(r2), [14, 15, 10.5, 6, null, 7, null], 'V2 面向得分（不適用為 null）');
 eq(r2.weakest, ['主動引導'], 'V2 題組最弱');
 eq(Scoring.scoreAssessment([V2], '新人').verdict, '及格', 'V2 新人');

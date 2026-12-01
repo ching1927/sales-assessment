@@ -135,7 +135,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 -- 直接寫入一張成績單（以資料庫擁有者身分；INSERT 不會觸發本次的 AFTER UPDATE 觸發器）。
@@ -243,7 +243,7 @@ begin
   a1 := pg_temp.vr_ins('MI-9701', 'ZZ-B1', 'draft', null, null, null);
   perform pg_temp.vr_sub(a1, '需複訓', '{主動引導}');
   a2 := pg_temp.vr_ins('MI-9702', 'ZZ-B1', 'draft', null, null, null);
-  perform pg_temp.vr_sub(a2, '不及格', '{風險意識,文字品質}');
+  perform pg_temp.vr_sub(a2, '不及格', '{風險意識,文字品質與標籤姓名正確性}');
   a3 := pg_temp.vr_ins('MI-9701', 'ZZ-B1', 'draft', null, null, null);
   perform pg_temp.vr_sub(a3, '及格', '{問題掌握}');
   a4 := pg_temp.vr_ins('MI-9702', 'ZZ-B1', 'draft', null, null, null);
@@ -257,7 +257,7 @@ begin
   perform pg_temp.vr_eq('1 自動開單','需複訓單：狀態／面向／期限（今天＋14）／門市／考生',
     'open/主動引導/' || (v_today + 14)::text || '/ZZ-B1/MI-9701', pg_temp.vr_q1(format(v_fld, a1)));
   perform pg_temp.vr_eq('1 自動開單','不及格單：面向等於成績單 weakest_dims（兩個）',
-    'open/風險意識,文字品質/' || (v_today + 14)::text || '/ZZ-B1/MI-9702', pg_temp.vr_q1(format(v_fld, a2)));
+    'open/風險意識,文字品質與標籤姓名正確性/' || (v_today + 14)::text || '/ZZ-B1/MI-9702', pg_temp.vr_q1(format(v_fld, a2)));
 
   -- 重複 UPDATE 不會重複開單
   select id into v_tid from public.improvement_tickets where assessment_id = a1;

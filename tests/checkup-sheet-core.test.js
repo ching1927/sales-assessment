@@ -34,7 +34,7 @@ eq(S.dimCounts([{ improve_dims: ['問題掌握', '亂寫'] }, { improve_dims: ['
 eq(S.dimCounts([{ improve_dims: ['問題掌握', '問題掌握'] }]), [0, 0, 1, 0, 0, 0, 0], '同一筆重複只算一次');
 eq(S.topDims([0, 0, 0, 0, 0, 0, 0]), [], '全 0 沒有被勾最多');
 eq(S.topDims([3, 0, 1, 0, 0, 0, 0]), ['資訊正確性'], '單一最多');
-eq(S.topDims([2, 0, 2, 0, 0, 0, 2]), ['資訊正確性', '問題掌握', '文字品質'], '並列全列，依七面向順序');
+eq(S.topDims([2, 0, 2, 0, 0, 0, 2]), ['資訊正確性', '問題掌握', '文字品質與標籤姓名正確性'], '並列全列，依七面向順序');
 eq(S.topDims(null), [], 'null 回空');
 
 // ---- 彙整 ----
@@ -49,7 +49,7 @@ var ROWS = [
   R('r1', 'MI-0002', '新莊', '2026-07-08', '適當', ['主動引導']),
   R('r2', 'MI-0002', '新莊', '2026-07-22', '不適當', ['資訊正確性', '風險意識'], { improve_note: '  保固報錯  ', shot_paths: ['spot/a/b.jpg'] }),
   R('r4', 'MI-0001', '中和', '2026-08-01', '適當', []),
-  R('r5', 'MI-0009', '台南', '2026-08-02', '適當', ['文字品質']),
+  R('r5', 'MI-0009', '台南', '2026-08-02', '適當', ['文字品質與標籤姓名正確性']),
   R('r6', 'MI-0003', '新莊', '2026-08-02', '適當', [])
 ];
 var sum = S.summarize(ROWS);
@@ -126,7 +126,7 @@ eq(S.yearRange(2026), { start: '2026-01-01', end: '2026-12-31' }, '年度健檢�
 eq(S.yearRange(1999), null, '年度不合法回 null');
 var CTX = [
   R('c1', 'MI-0002', '新莊', '2025-11-05', '適當', ['問題掌握']), R('c2', 'MI-0002', '新莊', '2025-12-30', '不適當', []),
-  R('c3', 'MI-0002', '新莊', '2026-02-10', '適當', ['文字品質']),
+  R('c3', 'MI-0002', '新莊', '2026-02-10', '適當', ['文字品質與標籤姓名正確性']),
   R('c4', 'MI-0002', '新莊', '2026-05-10', '不適當', ['主動引導']), R('c5', 'MI-0002', '新莊', '2026-06-30', '適當', ['主動引導', '風險意識']),
   R('c6', 'MI-0002', '新莊', '2026-07-08', '適當', ['主動引導']),
   R('c7', 'MI-0001', '中和', '2026-06-01', '適當', ['資訊正確性']),
@@ -187,7 +187,8 @@ ok(QC.svg.indexOf('stroke-width="2.5"') > 0, '本季黑粗線');
 ok(S.quarterCompareSvg(M8, null).svg.indexOf('stroke-dasharray="8 5"') < 0, '上季無紀錄只畫實線');
 var tx = texts(QC.svg);
 DIMS.forEach(function (d, i) {
-  ok(tx.some(function (t) { return t.txt === d + '（' + S.pct(sc8[i]) + '%）'; }), '軸標籤「' + d + '（百分比）」');
+  var tail8 = '（' + S.pct(sc8[i]) + '%）', cut8 = d.indexOf('與') + 1, want8 = d.length <= 8 ? [d + tail8] : [d.slice(0, cut8), d.slice(cut8) + tail8];   // 名稱超過 8 字折成兩行
+  ok(want8.every(function (w) { return tx.some(function (t) { return t.txt === w; }); }), '軸標籤「' + d + '（百分比）」');
   var sub = D.DIM_SUBTITLE[d].replace(/，/g, '');
   ok(tx.filter(function (t) { return t.fs < 17; }).map(function (t) { return t.txt; }).join('').replace(/，/g, '').indexOf(sub) >= 0, '副標出現：' + d);
 });
@@ -207,7 +208,7 @@ eq(INS.ts.map(S.pct), [64, 82, 45, 94, 76, 94, 67], '全年綜合分數（手算
 eq(INS.strong.map(function (i) { return DIMS[i]; }), ['主動引導', '語氣與禮貌'], '全年強項：最高且 ≥ 85%，並列全列');
 eq(INS.weakest.map(function (i) { return DIMS[i]; }), ['問題掌握'], '全年最低');
 eq([INS.improve.i, INS.improve.diff, INS.decline.i, INS.decline.diff], [0, 20, 6, 15], 'Q4 進步最多 ▲20、退步最多 ▼15');
-eq(S.yearCards(YQS).map(function (c) { return c.title + '：' + c.text; }), ['全年強項：主動引導、語氣與禮貌 94%', '最需要加強：問題掌握 45%', 'Q4 進步最多：資訊正確性 ▲20', 'Q4 需要留意：文字品質 ▼15'], '四張摘要卡');
+eq(S.yearCards(YQS).map(function (c) { return c.title + '：' + c.text; }), ['全年強項：主動引導、語氣與禮貌 94%', '最需要加強：問題掌握 45%', 'Q4 進步最多：資訊正確性 ▲20', 'Q4 需要留意：文字品質與標籤姓名正確性 ▼15'], '四張摘要卡');
 // 沒有符合者：卡片 text 為 null、不報錯
 var noImp = S.yearCards([null, null, null, M8]);
 eq([noImp[2].text, noImp[3].text], [null, null], '沒有第三季：進步／退步卡沒有內容');
@@ -264,7 +265,7 @@ eq(YI[0].text, '這一年辛苦了，優良回覆佔 58%，謝謝你的用心！
 ok(YI[1].text.indexOf('「主動引導」、「語氣與禮貌」全年都是 94%') === 0, '強項列點名全年強項');
 ok(YI[2].text.indexOf('「問題掌握」全年 45%，四季都是最低') === 0 && YI[2].advice === S.DIM_ADVICE['問題掌握'], '待加強列：全年最低＋四季都最低＋建議');
 ok(YI[3].text.indexOf('「資訊正確性」第四季從 50% 進步到 70%') === 0 && YI[3].advice.indexOf(S.DIM_ADVICE['資訊正確性']) >= 0, '進步列：由 50% 到 70%＋建議');
-ok(YI[4].text.indexOf('「文字品質」第四季降到 60%') === 0 && YI[4].advice === S.DIM_ADVICE['文字品質'], '留意列：降到 60%＋建議');
+ok(YI[4].text.indexOf('「文字品質與標籤姓名正確性」第四季降到 60%') === 0 && YI[4].advice === S.DIM_ADVICE['文字品質與標籤姓名正確性'], '留意列：降到 60%＋建議');
 YI.forEach(function (it) { ok(!/[（）()]/.test(it.text + (it.advice || '')), '年度分析句子沒有括號：' + it.tag); ok(!/\d+\s*次/.test(it.text), '年度分析沒有次數句：' + it.tag); ok(!!S.TAG_COLOR[it.tag], '標籤有顏色：' + it.tag); });
 ok(YI[0].advice === undefined && YI[1].advice === undefined, '感謝與強項列沒有建議');
 eq(S.yearItems([YQS[0], YQS[1], YQS[2], { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }]).map(function (it) { return it.tag; }).indexOf('留意'), -1, '沒有退步：不產生留意列');
@@ -331,7 +332,7 @@ ok(S.quarterAnalysis(below, null).indexOf('「資訊正確性」還有進步空�
 var manyLow = { checks: 10, weak: 9, counts: [5, 4, 3, 2, 6, 1, 7] };
 var ml = S.quarterAnalysis(manyLow, null);
 eq((ml.match(/還有進步空間/g) || []).length, 2, '不足面向最多 2 個');
-ok(ml.indexOf('「文字品質」還有進步空間') >= 0 && ml.indexOf('「風險意識」還有進步空間') >= 0, '不足取分數最低的兩個（文字品質 30%、風險意識 40%）');
+ok(ml.indexOf('「文字品質與標籤姓名正確性」還有進步空間') >= 0 && ml.indexOf('「風險意識」還有進步空間') >= 0, '不足取分數最低的兩個（文字品質與標籤姓名正確性 30%、風險意識 40%）');
 var manyUp = S.quarterAnalysis({ checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }, { checks: 10, weak: 9, counts: [5, 4, 3, 2, 6, 1, 7] });
 ok(manyUp.indexOf('比上季進步很多') > 0 && manyUp.indexOf('建議') < 0, '全進步且全穩：只鼓勵');
 eq(((manyUp.match(/「[^」]+」/g)) || []).length <= 3, true, '優秀面向最多 3 個');
@@ -358,7 +359,7 @@ eq(S.cardDate('2026-11-13'), { md: '11/13', wk: '（五）', text: '11/13（五�
 eq([S.cardDate('2026-01-01').text, S.cardDate('2024-02-29').text, S.cardDate('2026-10-04').text, S.cardDate('2026-07-08').text], ['1/1（四）', '2/29（四）', '10/4（日）', '7/8（三）'], '星期：元旦、閏日、週日、個位數月日不補零');
 function CR(id, day, verdict, dims, extra) { return R(id, 'MI-0002', '新莊', day, verdict, dims, extra); }
 var cardSum = S.summarize([
-  CR('k1', '2026-11-13', '不適當', ['問題掌握', '文字品質'], { improve_note: '三段對話都有漏接客人的追問。', shot_paths: ['spot/k1/a.jpg', 'spot/k1/b.jpg', 'spot/k1/c.jpg'] }),
+  CR('k1', '2026-11-13', '不適當', ['問題掌握', '文字品質與標籤姓名正確性'], { improve_note: '三段對話都有漏接客人的追問。', shot_paths: ['spot/k1/a.jpg', 'spot/k1/b.jpg', 'spot/k1/c.jpg'] }),
   CR('k2', '2026-11-05', '適當', [], { shot_paths: ['spot/k2/a.jpg'] }),
   CR('k3', '2026-10-08', '不適當', ['資訊正確性'], { improve_note: '  只有說明沒有截圖  ' }),
   CR('k4', '2026-10-09', '適當', [], { total_score: 72, improve_dims: null })
@@ -371,7 +372,7 @@ var k1 = cards.filter(function (c) { return c.recId === 'k1'; });
 eq(k1.map(function (c) { return c.seq; }), ['(1/3)', '(2/3)', '(3/3)'], '一筆三張截圖：續卡編號 (1/3)(2/3)(3/3)');
 eq(k1.map(function (c) { return c.cap; }), ['截圖 1/3', '截圖 2/3', '截圖 3/3'], '截圖 n/N 小膠囊');
 eq(k1.map(function (c) { return c.shot; }), ['spot/k1/a.jpg', 'spot/k1/b.jpg', 'spot/k1/c.jpg'], '每張卡片對應一張截圖');
-ok(k1.every(function (c) { return c.dateText === '11/13（五）' && c.verdict === '待加強回覆' && c.isWeak && c.note === '三段對話都有漏接客人的追問。' && c.dims.join() === '問題掌握,文字品質'; }), '續卡重複相同日期、判定、面向、說明');
+ok(k1.every(function (c) { return c.dateText === '11/13（五）' && c.verdict === '待加強回覆' && c.isWeak && c.note === '三段對話都有漏接客人的追問。' && c.dims.join() === '問題掌握,文字品質與標籤姓名正確性'; }), '續卡重複相同日期、判定、面向、說明');
 eq(k1[0].dimIdx, [2, 6], '面向索引（對應七色）');
 var k2 = cards.filter(function (c) { return c.recId === 'k2'; })[0];
 eq([k2.seq, k2.cap, k2.verdict, k2.isWeak, k2.dimIdx, k2.note], ['', '截圖', '優良回覆', false, [], ''], '單張截圖：不標續卡、只寫「截圖」；無面向、無說明');
@@ -520,7 +521,7 @@ for (var yi = 0; yi < 40; yi++) {
   minYR = Math.min(minYR, yf.R);
   ok(yf.R >= 150 && yf.width <= 754 && yf.height <= yf.maxH, '各種資料：星狀圖半徑 ≥ 150 且放得進 #' + yi);
 }
-var worstYear = [{ tag: '感謝', text: 't' }, { tag: '強項', text: '「資訊正確性」、「預設訊息運用」、「風險意識」全年都是 94%，是你最穩定的地方，請繼續保持。' }, { tag: '待加強', text: 'x', advice: longest }, { tag: '進步', text: '「文字品質」第四季從 50% 進步到 70%，是本季進步最多的面向，很棒！', advice: '持續保持，' + longest }, { tag: '留意', text: 'x', advice: longest }];
+var worstYear = [{ tag: '感謝', text: 't' }, { tag: '強項', text: '「資訊正確性」、「預設訊息運用」、「風險意識」全年都是 94%，是你最穩定的地方，請繼續保持。' }, { tag: '待加強', text: 'x', advice: longest }, { tag: '進步', text: '「文字品質與標籤姓名正確性」第四季從 50% 進步到 70%，是本季進步最多的面向，很棒！', advice: '持續保持，' + longest }, { tag: '留意', text: 'x', advice: longest }];
 ok(S.YEAR1.head + S.YEAR1.cards + S.YEAR1.chartTitle + S.yearItemsHeight(worstYear) + S.totalSvg(YQS, S.YEAR1.floorR).height + S.YEAR1.safety <= S.YEAR1.content, '最壞情況（分析 5 列、建議最長）加上半徑 140 的星狀圖仍放得進第 1 頁');
 ok(S.yearItemsHeight(worstYear) >= S.yearItemsHeight(S.yearItems(YQS)), '最壞分析比實際分析高');
 eq(S.YEAR1.minR, 150, '星狀圖最小半徑底線 150');

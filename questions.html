@@ -260,7 +260,7 @@ button{cursor:pointer}
         </label>
         <div class="dimfield" role="group" aria-labelledby="dimLbl"><span id="dimLbl">重點面向（選填，最多 3 個）</span>
           <div class="chips" id="dimBox"></div>
-          <div class="dimhelp" id="dimHelp">語氣與禮貌、文字品質每題都會評，不用勾選。</div>
+          <div class="dimhelp" id="dimHelp">語氣與禮貌、文字品質與標籤姓名正確性每題都會評，不用勾選。</div>
         </div>
         <div class="steps-top"><span>步驟</span><span id="stepCount">1 / 30 步</span></div>
         <div id="stepsBox"></div>
@@ -655,14 +655,14 @@ button{cursor:pointer}
   // 標記載入失敗時不能編輯，避免蓋掉看不到的舊標記
   function syncDimLock() {
     [].forEach.call($('dimBox').querySelectorAll('input'), function (i) { i.disabled = !dimsMap; });
-    $('dimHelp').textContent = dimsMap ? '語氣與禮貌、文字品質每題都會評，不用勾選。' : '重點面向暫時無法載入，這次先不能編輯，請重新整理頁面後再試。';
+    $('dimHelp').textContent = dimsMap ? '語氣與禮貌、文字品質與標籤姓名正確性每題都會評，不用勾選。' : '重點面向暫時無法載入，這次先不能編輯，請重新整理頁面後再試。';
   }
   $('dimBox').addEventListener('change', function (e) {
     var t = e.target;
     if (pickedDims().length > 3) {
       t.checked = false;
       $('dimHelp').textContent = '最多選 3 個面向。';
-    } else $('dimHelp').textContent = '語氣與禮貌、文字品質每題都會評，不用勾選。';
+    } else $('dimHelp').textContent = '語氣與禮貌、文字品質與標籤姓名正確性每題都會評，不用勾選。';
     t.parentNode.classList.toggle('on', t.checked);
   });
 

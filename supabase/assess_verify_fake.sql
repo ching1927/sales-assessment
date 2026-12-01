@@ -131,7 +131,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 -- ============================================================
@@ -160,11 +160,11 @@ begin
   perform pg_temp.vr_eq('V1','面向得分：問題掌握 15×70%','10.5',
     (select s.dim_points ->> '問題掌握' from public.assess_score_item(v_v1) s));
 
-  -- V2：風險意識、文字品質不適用 → 70.0
+  -- V2：風險意識、文字品質與標籤姓名正確性不適用 → 70.0
   perform pg_temp.vr_eq('V2','題組分數','70.0',
     (select s.item_score::text
      from public.assess_score_item(pg_temp.vr_mk('良','優','良','待加強','不適用','良','不適用')) s));
-  perform pg_temp.vr_eq('V2','不適用面向','風險意識,文字品質',
+  perform pg_temp.vr_eq('V2','不適用面向','風險意識,文字品質與標籤姓名正確性',
     (select array_to_string(s.na_dims, ',')
      from public.assess_score_item(pg_temp.vr_mk('良','優','良','待加強','不適用','良','不適用')) s));
   perform pg_temp.vr_eq('V2','最弱面向（不適用不參與）','主動引導',
@@ -181,7 +181,7 @@ begin
   -- V3：全優
   perform pg_temp.vr_eq('V3','題組分數','100.0',
     (select s.item_score::text from public.assess_score_item(pg_temp.vr_mk('優','優','優','優','優','優','優')) s));
-  perform pg_temp.vr_eq('V3','最弱七個並列（依固定順序）','資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質',
+  perform pg_temp.vr_eq('V3','最弱七個並列（依固定順序）','資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質與標籤姓名正確性',
     (select array_to_string(s.weakest_dims, ',')
      from public.assess_score_item(pg_temp.vr_mk('優','優','優','優','優','優','優')) s));
 
@@ -211,7 +211,7 @@ begin
      from public.assess_score_session(jsonb_build_array(
             v_v1, pg_temp.vr_mk('良','優','良','待加強','不適用','良','不適用'))) s));
 
-  -- 題組分數剛好 70.5（資訊正確性待加強、預設訊息運用良、文字品質不及格，其餘優：
+  -- 題組分數剛好 70.5（資訊正確性待加強、預設訊息運用良、文字品質與標籤姓名正確性不及格，其餘優：
   -- 800+1050+1500+1500+1500+700+0 = 7050，÷100），與 V2 的 70.0 平均 70.25 → 五入 70.3
   perform pg_temp.vr_eq('70.25','題組分數 70.5','70.5',
     (select s.item_score::text
@@ -233,7 +233,7 @@ begin
     $q$select * from public.assess_score_item(pg_temp.vr_mk('普通','優','優','優','優','優','優'))$q$,
     '%等級不正確%');
   perform pg_temp.vr_err('拒絕','未知面向',
-    $q$select * from public.assess_score_item((pg_temp.vr_mk('優','優','優','優','優','優','優') - '文字品質') || '{"亂寫":"優"}'::jsonb)$q$,
+    $q$select * from public.assess_score_item((pg_temp.vr_mk('優','優','優','優','優','優','優') - '文字品質與標籤姓名正確性') || '{"亂寫":"優"}'::jsonb)$q$,
     '%未知的面向%');
   perform pg_temp.vr_err('拒絕','評分不是物件',
     $q$select * from public.assess_score_item(null)$q$,
@@ -855,7 +855,7 @@ begin
   perform pg_temp.vr_eq('流程 避開','S2 三個分類各一題','3',
     (select count(distinct category)::text from pg_temp.vr_draw where tag = 'S2'));
 
-  -- S2 全部評 V2（風險意識、文字品質不適用）→ 每題組 70.0 → 總分 70.0
+  -- S2 全部評 V2（風險意識、文字品質與標籤姓名正確性不適用）→ 每題組 70.0 → 總分 70.0
   for r in select id from public.assessment_items where assessment_id = v_s2 loop
     perform public.assess_save_item(r.id, pg_temp.vr_mk('良','優','良','待加強','不適用','良','不適用'), null);
   end loop;
@@ -863,7 +863,7 @@ begin
   perform pg_temp.vr_eq('流程 submit','S2 總分（3 題組都 70.0）','70.0', r.total_score::text);
   perform pg_temp.vr_eq('流程 submit','S2 判定（新人 70.0 剛好合格線）','及格/70', r.verdict || '/' || r.pass_line::text);
   perform pg_temp.vr_eq('流程 submit','S2 整場最弱面向','主動引導', array_to_string(r.weakest_dims, ','));
-  perform pg_temp.vr_eq('流程 submit','S2 題組的不適用面向與其得分為 null','風險意識,文字品質/null',
+  perform pg_temp.vr_eq('流程 submit','S2 題組的不適用面向與其得分為 null','風險意識,文字品質與標籤姓名正確性/null',
     (select array_to_string(i.na_dims, ',') || '/' || (i.dim_points -> '風險意識')::text
        from public.assessment_items i where i.assessment_id = v_s2 limit 1));
 

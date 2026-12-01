@@ -172,6 +172,13 @@
     for (var i = 0; i < t.length; i++) w += t.charCodeAt(i) > 255 ? fs : fs * (bold ? 0.62 : 0.56);
     return w;
   }
+  // 面向名稱太長（超過 8 字，例如「文字品質與標籤姓名正確性」）就折成兩行：優先在「與」後折，否則對半折；得分百分比接在最後一行
+  function wrapName(nm, tail) {
+    nm = String(nm);
+    if (nm.length <= 8) return [nm + tail];
+    var c = nm.indexOf('與'), cut = (c > 0 && c < nm.length - 2) ? c + 1 : Math.ceil(nm.length / 2);
+    return [nm.slice(0, cut), nm.slice(cut) + tail];
+  }
   // 副標折行：超過 12 字就折成兩行，優先在逗號後折，否則對半折
   function wrapSub(t) {
     t = String(t || '');
@@ -193,7 +200,7 @@
     var mn = Math.min.apply(null, ls);
     function ang(i) { return -Math.PI / 2 + i * 2 * Math.PI / n; }
     var labels = DIMS.map(function (nm, i) {
-      var t = nm + '（' + pct(ls[i]) + '%）', hot = o.labelBold !== false && ls[i] - mn < EPS && mn < 1 - EPS;
+      var tail = '（' + pct(ls[i]) + '%）', mains = wrapName(nm, tail), t = mains[0], ex = (mains.length - 1) * fs * 1.15, hot = o.labelBold !== false && ls[i] - mn < EPS && mn < 1 - EPS;
       var em = o.emph && o.emph[i];
       var subs = showSub ? (o.subSingle ? singleSub(DIM_SUB[nm]) : wrapSub(DIM_SUB[nm])) : [];
       if (em && o.tagMode === 'replace') subs = [];
@@ -203,14 +210,14 @@
       var ns = subs.length, subH = ns ? sfs * 0.2 + lh * ns : 0;
       var a = ang(i), dx = lr * Math.cos(a), dy = lr * Math.sin(a);
       var anc = dx < -5 ? 'end' : (dx > 5 ? 'start' : 'middle');
-      var w = Math.max(textW(t, fs, hot), Math.max.apply(null, subs.map(function (s) { return textW(s.t, sfs, s.b); }).concat([0])));
+      var w = Math.max(Math.max.apply(null, mains.map(function (x) { return textW(x, fs, hot); })), Math.max.apply(null, subs.map(function (s) { return textW(s.t, sfs, s.b); }).concat([0])));
       var left = anc === 'end' ? dx - w : (anc === 'middle' ? dx - w / 2 : dx), right = anc === 'end' ? dx : (anc === 'middle' ? dx + w / 2 : dx + w);
       var b1;
-      if (Math.abs(dx) <= 5) b1 = dy < 0 ? dy - 6 - subH : dy + fs + 2;
-      else b1 = dy + (dy > lr * 0.5 ? fs * 0.8 : dy < -lr * 0.5 ? -2 : fs * 0.35);
-      var subY = subs.map(function (_, k) { return b1 + sfs * 0.2 + lh * (k + 1); });
-      var bottom = ns ? subY[ns - 1] + 4 : b1 + 4;
-      return { t: t, hot: hot, color: em ? em.color : '#111', dx: dx, b1: b1, anc: anc, left: left, right: right, subs: subs, subY: subY, bottom: bottom };
+      if (Math.abs(dx) <= 5) b1 = dy < 0 ? dy - 6 - subH - ex : dy + fs + 2;
+      else b1 = dy + (dy > lr * 0.5 ? fs * 0.8 : dy < -lr * 0.5 ? -2 - ex : fs * 0.35);   // 上半部的標籤整塊往上長，其他往下長
+      var subY = subs.map(function (_, k) { return b1 + ex + sfs * 0.2 + lh * (k + 1); });
+      var bottom = ns ? subY[ns - 1] + 4 : b1 + ex + 4;
+      return { t: t, mains: mains, hot: hot, color: em ? em.color : '#111', dx: dx, b1: b1, anc: anc, left: left, right: right, subs: subs, subY: subY, bottom: bottom };
     });
     var half = Math.max.apply(null, labels.map(function (l) { return Math.max(Math.abs(l.left), Math.abs(l.right)); }).concat([R])) + MARGIN;
     var top = Math.min.apply(null, labels.map(function (l) { return l.b1 - fs; }).concat([-R])) - MARGIN;
@@ -239,7 +246,7 @@
     });
     var lb = labels.map(function (l) {
       var x = (cx + l.dx).toFixed(1);
-      return '<text x="' + x + '" y="' + (cy + l.b1).toFixed(1) + '" text-anchor="' + l.anc + '" font-size="' + fs + '" font-weight="' + (l.hot ? '800' : '600') + '" fill="' + l.color + '">' + esc(l.t) + '</text>' +
+      return l.mains.map(function (m, j) { return '<text x="' + x + '" y="' + (cy + l.b1 + j * fs * 1.15).toFixed(1) + '" text-anchor="' + l.anc + '" font-size="' + fs + '" font-weight="' + (l.hot ? '800' : '600') + '" fill="' + l.color + '">' + esc(m) + '</text>'; }).join('') +
         l.subs.map(function (s, k) { return '<text x="' + x + '" y="' + (cy + l.subY[k]).toFixed(1) + '" text-anchor="' + l.anc + '" font-size="' + sfs + '"' + (s.b ? ' font-weight="800"' : '') + ' fill="' + s.c + '">' + esc(s.t) + '</text>'; }).join('');
     }).join('');
     var label = '面向分數，越外圈越好：' + DIMS.map(function (nm, i) { return nm + ' ' + pct(ls[i]) + '%'; }).join('、');
@@ -269,7 +276,7 @@
     '主動引導': '回答完後多問一句，帶客人往下一步，例如約看車或留聯絡方式。',
     '風險意識': '不確定的事不先承諾，容易有爭議的地方要提醒並寫清楚。',
     '語氣與禮貌': '多用「您好」「謝謝」「請」，語氣親切，結尾加一句關心。',
-    '文字品質': '送出前快速檢查錯字與斷句，分段與條列讓內容好讀。'
+    '文字品質與標籤姓名正確性': '送出前快速檢查錯字與斷句，分段與條列讓內容好讀。'
   };
   var GOOD = 0.9;   // 分數 >= 90% 算很穩、不算不足
   // ---- 配色與門檻（集中在這裡；Tx 是文字／標籤底色用的深一階顏色，對白底與對應淡底都 >= 4.5:1）----

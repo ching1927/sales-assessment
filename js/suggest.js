@@ -4,7 +4,7 @@
  *
  * 用法：
  *   Suggest.TAG_DIMS     // 可勾選、可拿來挑題的 5 個面向
- *   Suggest.ALWAYS_DIMS  // 每題都評、不勾選也不挑題的 2 個面向（語氣與禮貌、文字品質）
+ *   Suggest.ALWAYS_DIMS  // 每題都評、不勾選也不挑題的 2 個面向（語氣與禮貌、文字品質與標籤姓名正確性）
  *   Suggest.WEAK_BELOW   // 85：弱項必須得分率低於這個值（剛好 85 不算）
  *   Suggest.weakOf(profile) // 保留下來的弱項 [{dim, pct}]（5 個面向、pct < 85、由低到高、至多 2 個）；畫面顯示弱項標籤只用它
  *   Suggest.pick(profile, pool, n[, rng])
@@ -22,7 +22,7 @@
  */
 (function (root) {
   var TAG_DIMS = ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識'];
-  var ALWAYS_DIMS = ['語氣與禮貌', '文字品質'];
+  var ALWAYS_DIMS = ['語氣與禮貌', '文字品質與標籤姓名正確性'];
 
   function dimsOf(q) { return Array.isArray(q && q.dims) ? q.dims : []; }
   var WEAK_BELOW = 85;

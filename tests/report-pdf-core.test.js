@@ -308,7 +308,7 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
 
 // ---- 三級制：成績單 PDF 的面向備註（只有客服部的資料才帶；舊單沒有備註就沒有 notes）----
 (function () {
-  var lvNew = { '資訊正確性': '優良', '預設訊息運用': '尚可', '問題掌握': '待加強', '主動引導': '優良', '風險意識': '優良', '語氣與禮貌': '優良', '文字品質': '不適用' };
+  var lvNew = { '資訊正確性': '優良', '預設訊息運用': '尚可', '問題掌握': '待加強', '主動引導': '優良', '風險意識': '優良', '語氣與禮貌': '優良', '文字品質與標籤姓名正確性': '不適用' };
   var withNotes = { id: 'n1', seq: 1, category: '分類甲', code: 'ZZ1', levels: lvNew, item_score: Scoring.scoreItem(lvNew).score, isExtra: false, title: '假題名',
     dimNotes: { '預設訊息運用': '沒依客人狀況改寫', '資訊正確性': '優良不顯示', '問題掌握': '沒問清楚時機' } };
   var cs = C.itemRows([withNotes], { showTitle: true })[0];
@@ -325,7 +325,7 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
 })();
 // ---- 完整版（店長／主管）：PDF 多帶題組備註 note（opts.showNote）；不帶就沒有；永遠不含信箱 ----
 (function () {
-  var lvNew = { '資訊正確性': '優良', '預設訊息運用': '尚可', '問題掌握': '待加強', '主動引導': '優良', '風險意識': '優良', '語氣與禮貌': '優良', '文字品質': '不適用' };
+  var lvNew = { '資訊正確性': '優良', '預設訊息運用': '尚可', '問題掌握': '待加強', '主動引導': '優良', '風險意識': '優良', '語氣與禮貌': '優良', '文字品質與標籤姓名正確性': '不適用' };
   var it1 = { id: 'f1', seq: 1, category: '分類甲', code: 'ZZ1', levels: lvNew, item_score: Scoring.scoreItem(lvNew).score, isExtra: false, title: '假題名',
     note: '  題組備註甲  ', dimNotes: { '預設訊息運用': '沒依客人狀況改寫' }, examiner_email: 'x@example.invalid' };
   var full = C.itemRows([it1], { showTitle: true, showNote: true })[0];
@@ -340,7 +340,7 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
   eq(Object.prototype.hasOwnProperty.call(noTitle, 'title'), false, '精簡版仍不帶題名');
   var blank = Object.assign({}, it1, { note: '   ' });
   eq(Object.prototype.hasOwnProperty.call(C.itemRows([blank], { showTitle: true, showNote: true })[0], 'note'), false, '題組備註全空白不帶');
-  var legacy = Object.assign({}, it1, { levels: { '資訊正確性': '優', '預設訊息運用': '良', '問題掌握': '不及格', '主動引導': '優', '風險意識': '優', '語氣與禮貌': '優', '文字品質': '不適用' }, dimNotes: {}, note: '舊單整題一則備註' });
+  var legacy = Object.assign({}, it1, { levels: { '資訊正確性': '優', '預設訊息運用': '良', '問題掌握': '不及格', '主動引導': '優', '風險意識': '優', '語氣與禮貌': '優', '文字品質與標籤姓名正確性': '不適用' }, dimNotes: {}, note: '舊單整題一則備註' });
   var lr = C.itemRows([legacy], { showTitle: true, showNote: true })[0];
   eq(lr.note, '舊單整題一則備註', '舊單：沒有面向備註仍帶題組備註');
   eq(Object.prototype.hasOwnProperty.call(lr, 'notes'), false, '舊單：沒有 notes 欄位、不報錯');

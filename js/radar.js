@@ -8,6 +8,13 @@ var Radar = (function () {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // 面向名稱超過 8 字就折成兩行（優先在「與」後折，否則對半折），避免超出畫布
+  function wrapName(nm) {
+    nm = String(nm == null ? '' : nm);
+    if (nm.length <= 8) return [nm];
+    var c = nm.indexOf('與'), cut = (c > 0 && c < nm.length - 2) ? c + 1 : Math.ceil(nm.length / 2);
+    return [nm.slice(0, cut), nm.slice(cut)];
+  }
   function fmt(x) { return String(Math.round(Number(x) * 10) / 10); }
   function pt(i, n, r) {
     var a = -Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -52,8 +59,10 @@ var Radar = (function () {
       var p = pt(i, n, R + 16), c = Math.cos(p[2]);
       var anchor = Math.abs(c) < 0.2 ? 'middle' : (c > 0 ? 'start' : 'end');
       var dy = Math.sin(p[2]) > 0.5 ? 12 : (Math.sin(p[2]) < -0.5 ? -4 : 4);
-      s += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy).toFixed(1) + '" text-anchor="' + anchor + '" font-size="13" font-weight="600" fill="' + tone(r) + '">' + esc(r.name) + '</text>' +
-        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy + 15).toFixed(1) + '" text-anchor="' + anchor + '" font-size="13" font-weight="700" fill="' + tone(r) + '">' + (r.pct === null ? '—' : fmt(r.pct) + '%') + '</text>';
+      var nl = wrapName(r.name), ex = (nl.length - 1) * 15;
+      if (Math.sin(p[2]) < -0.5) dy -= ex;   // 上半部的標籤整塊往上長，不壓到圖
+      s += nl.map(function (m, j) { return '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy + j * 15).toFixed(1) + '" text-anchor="' + anchor + '" font-size="13" font-weight="600" fill="' + tone(r) + '">' + esc(m) + '</text>'; }).join('') +
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy + ex + 15).toFixed(1) + '" text-anchor="' + anchor + '" font-size="13" font-weight="700" fill="' + tone(r) + '">' + (r.pct === null ? '—' : fmt(r.pct) + '%') + '</text>';
     });
     return s + '</svg>';
   }

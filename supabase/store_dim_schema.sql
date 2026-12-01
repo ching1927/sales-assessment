@@ -10,7 +10,7 @@
 --   2. 期間以登記日 checked_on 落在 [p_from, p_to]（含頭尾）為準。
 --   3. 依「登記當時的門市」歸屬（spot_inspections.store_code 是登記當下的快照）。
 --   4. 回傳 { 門市代碼、門市名稱、weak_records（符合條件的筆數）、dim_counts（7 個元素的次數陣列）}。
---      dim_counts 順序固定：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質。
+--      dim_counts 順序固定：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性。
 --   5. 門市清單：列出 stores 內所有門市（排除總公司），不論有沒有人、有沒有紀錄（2026-11-26 老闆指出「中和不見了」，
 --      原本比照黃單排名只列有已上線人員或有紀錄的門市，改為全列）；沒有符合紀錄的門市 weak_records = 0、dim_counts 全 0。
 --   6. 客服部、總公司主管、店長都看得到全部門市的彙總；其他角色與沒登入的人一律「沒有權限」。
@@ -58,7 +58,7 @@ as $$
 #variable_conflict use_column
 declare
   v_role text := coalesce(public.roster_my_role(), '');
-  v_dims text[] := array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質']::text[];
+  v_dims text[] := array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質與標籤姓名正確性']::text[];
 begin
   if v_role not in ('cs_admin', 'hq_viewer', 'store_manager') then
     raise exception '沒有權限';

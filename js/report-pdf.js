@@ -190,7 +190,7 @@
         '<div class="sc">' + (it.score == null ? '—' : fmt(it.score)) + '</div></div>' +
         ((it.notes || it.note) ? '<div class="qnotes">' + (it.note ? '<div><b>題組考官備註：</b>' + esc(it.note) + '</div>' : '') + (it.notes || []).map(function (n) { return '<div><b>' + esc(n.dim) + '（' + esc(n.level) + '）考官備註：</b>' + esc(n.note) + '</div>'; }).join('') + '</div>' : ''));
     });
-    h += blk('blk', '<div class="qnote">等級：優良 100％、尚可 70％、待加強 40％（改制前的舊單照原等級顯示：優 100％、良 70％、待加強 40％、不及格 0％，不換算）；面向由左至右依序為資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質。' +
+    h += blk('blk', '<div class="qnote">等級：優良 100％、尚可 70％、待加強 40％（改制前的舊單照原等級顯示：優 100％、良 70％、待加強 40％、不及格 0％，不換算）；面向由左至右依序為資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性。' +
       (m.hasExtra ? '<br><b>加考題（弱項追加題）不計入總分與判定，也不計入面向得分率。</b>' : '') + '</div>');
     var t = m.trend, tl = '歷次總分走勢：' + t.points.map(function (x) { return x.date + ' ' + fmt(x.total); }).join('、');
     h += blk('blk', '<div class="sec">歷次總分走勢</div>' + trendSvg(t.points, t.curIdx, tl), ' style="padding-top:8px" data-keep="1"', 'trend');

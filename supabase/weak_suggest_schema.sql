@@ -84,7 +84,7 @@ $$;
 
 -- ---------- 1. 資料表：題組重點面向標記 ----------
 -- 一題一列；沒有列＝未標記（未標記的題組不會被當成弱項題）。
--- 可標記的面向只有 5 個（語氣與禮貌、文字品質每題都評，不標記）。
+-- 可標記的面向只有 5 個（語氣與禮貌、文字品質與標籤姓名正確性每題都評，不標記）。
 -- dims 的合法性（只能是 5 個面向、不重複、1～3 個）在資料表層再擋一次，
 -- 即使有人繞過函式（例如以資料庫擁有者身分）寫入，也寫不進不合法的內容。
 create table if not exists public.question_dims (
@@ -199,7 +199,7 @@ $$;
 --   n          取到的成績單張數（0～3）
 --   rates      七個面向（固定順序）各自的平均得分率 [{"dim","pct"}]，沒資料的 pct 為 null
 --   weak       5 個可勾選面向中得分率最低的至多 2 個，由低到高 [{"dim","pct"}]
---   always_low 語氣與禮貌、文字品質中平均 < 70 者（依面向固定順序）[{"dim","pct"}]
+--   always_low 語氣與禮貌、文字品質與標籤姓名正確性中平均 < 70 者（依面向固定順序）[{"dim","pct"}]
 -- 得分率定義與考核後台 backoffice.html 的 dimRates 一致：
 --   以「題組」為單位，把取到的所有題組中該面向的等級百分比取平均
 --   （優 100／良 70／待加強 40／不及格 0；「不適用」與未評＝assess_level_pct 回 null，不計入）。
@@ -264,7 +264,7 @@ begin
                         jsonb_build_object('dim', l.dim, 'pct', trim_scale(round(l.pct, 1)))
                         order by l.n), '[]'::jsonb)
                     from rr l
-                    where l.dim in ('語氣與禮貌', '文字品質')
+                    where l.dim in ('語氣與禮貌', '文字品質與標籤姓名正確性')
                       and l.pct is not null and l.pct < 70)
          )
     into v_out;

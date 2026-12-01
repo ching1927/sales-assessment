@@ -869,7 +869,7 @@ begin
                         jsonb_build_object('dim', l.dim, 'pct', trim_scale(round(l.pct, 1)))
                         order by l.n), '[]'::jsonb)
                     from rr l
-                    where l.dim in ('語氣與禮貌', '文字品質')
+                    where l.dim in ('語氣與禮貌', '文字品質與標籤姓名正確性')
                       and l.pct is not null and l.pct < 70)
          )
     into v_out;

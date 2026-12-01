@@ -103,7 +103,7 @@
 
 ## 弱項建議題組（網頁已寫好，尚未連真實資料庫；需先執行 supabase/weak_suggest_schema.sql，規格見 supabase/README_weak_suggest.md）
 
-- 題組標記重點面向｜`questions.html`、`js/questions-api.js`｜新增／編輯題組表單勾選 1～3 個面向（只有 5 個：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識；語氣與禮貌、文字品質不用勾）；儲存題組後呼叫 bank_set_dims（失敗只提示、題組已存）；列表每題組顯示面向標籤或「未標記」，統計多一格「已標記／總題組數」
+- 題組標記重點面向｜`questions.html`、`js/questions-api.js`｜新增／編輯題組表單勾選 1～3 個面向（只有 5 個：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識；語氣與禮貌、文字品質與標籤姓名正確性不用勾）；儲存題組後呼叫 bank_set_dims（失敗只提示、題組已存）；列表每題組顯示面向標籤或「未標記」，統計多一格「已標記／總題組數」
 - 弱項與建議題組面板（已由「弱項追加題」取代，面板已從考核流程拿掉；下次建議考題預告保留）｜`assess.html`、`js/suggest.js`、`js/assess-api.js`｜原本選考生後依歷史成績建議題組；第一期改成固定 3 題組＋評完後的弱項追加題（見「第一期」一節），`js/suggest.js` 選題函式與 `weakProfile`／`suggestPool`／`pick` 封裝仍保留給追加題與結果頁預告使用
 - 下次建議考題預告｜`assess.html`｜送出成功的結果頁多一區「下次建議考題」（最新弱項 3 題，僅預覽）；沒有弱項或載入失敗就不顯示
 - 選題函式測試｜`js/suggest.js`、`tests/suggest.test.js`｜`node tests/suggest.test.js` 印出「通過 97 項」且結束碼 0（涵蓋無弱項、1／2 個弱項、題數 2／3／4、標記不足補隨機、考過不選、drawn 優先、全部考過才 repeated、swap、預設同分類最多一題、語氣與文字不進弱項；新增 `opts.allowSameCategory` 允許同分類的追加題選題與換題）
@@ -224,3 +224,4 @@
 - 導覽列順序（老闆 2026-11-27，全角色）｜`roster.html`、`assess.html`、`backoffice.html`、`questions.html`、`accounts.html`、`spotcheck.html`、`requests.html`、`checkup.html`、`advice.html`｜導覽列「待考回報」在「成績單&考核後台」前面：人員名冊、進行考核（客服部）、待考回報、成績單&考核後台、登記&健檢、題庫管理（客服部）、帳號管理（客服部）；店長、客服部、總公司主管都一樣（先前只改店長的 JS 版本已退回）｜驗證：任一頁導覽列順序如上；`node tests/appbar-badge.test.js` 通過
 - 人員登記狀態「本月優良回覆」欄＋統計範圍小字（老闆 2026-11-30）｜`spotcheck.html`（人員登記狀態表）、`js/spotcheck-api.js`（loadGood）、`supabase/spot_good_month_schema.sql`（新函式 spot_good_month，需貼進 Supabase 執行）｜本月判定「適當」的登記筆數，按人算（含調店前），範圍同異常回覆；函式未建好時該欄顯示「—」；表格下方小字說明單據清單只顯示該門市登記的
 - 導覽列分色（老闆 2026-11-30，款式二）｜`app.css`（.ab-tab.grp-new／.grp-formal）、9 個頁面的導覽列 a 標籤｜進行考核、待考回報、成績單&考核後台、題庫管理＝藍底藍線（所在頁實心藍＋白內框）；登記&健檢＝淡黃底黃線（所在頁實心亮黃）；人員名冊、帳號管理不分色（所在頁仍亮黃）；導覽順序、紅點、連結不變
+- 面向改名「文字品質與標籤姓名正確性」｜全系統（評分頁、成績單、各雷達圖、題庫、PDF）、supabase/rename_dim_text_quality.sql｜名稱超過 8 字的軸標籤自動折兩行（radar.js、checkup-sheet-core.js），各門市星狀圖簡稱用「文字標籤」；node tests 全過；遷移 SQL 在 Supabase 執行後最後一列「殘留合計」＝0

@@ -328,7 +328,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', a, '問題掌握', a, '主動引導', a,
-                            '風險意識', a, '語氣與禮貌', a, '文字品質', a);
+                            '風險意識', a, '語氣與禮貌', a, '文字品質與標籤姓名正確性', a);
 $$;
 
 create or replace function pg_temp.vr_submit(p_aid uuid)

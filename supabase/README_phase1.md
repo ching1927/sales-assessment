@@ -8,7 +8,7 @@
 2. **新人標籤**：到職 3 個月（90 天）內顯示「新人」，**只是辨認用**，與能不能回覆無關。標籤顯示規則：考核期者顯示「考核期」；到職 90 天內另顯示「新人」；其他顯示「已上線」。
 3. **回考核期**（現有 `probation_since` 機制，之後由客服部手動拉回，第一期不改它的觸發方式）：回考核期者同樣是考核期，補考合格線仍是 **85**（正式員工標準，沿用現有 `tenure_source = '考核期'` 的行為）；通過 85 分除了清除 `probation_since`，也要進入「待開通回覆權限」清單。**（老闆 2026-11-03 追加）** `period_status` 是「是否考核期」的單一事實：抽查拉回考核期（`spot_register` 觸發回考核期）時，同步設 `period_status = '考核期'`；客服部取消回考核期（`spot_cancel_probation`，誤判復原）時，同步把 `period_status` 設回 `已上線`；已通過的回考核期不可取消的既有規則不變。**（審查建議，老闆 2026-11-03 追加）** 考核期的人（`period_status = '考核期'`）不能回覆顧客、不抽查：`spot_candidates` 名單排除、`spot_register` 拒絕（訊息沿用「該員工目前在考核期，不能抽查」）。
 4. **固定 3 題組**：一場考核固定考基礎、進階、綜合各 1 題（共 3 個「核心題組」）。分類清單存 `app_settings` 的 `exam_core_categories`（逗號分隔，預設 `基礎,進階,綜合`），日後新增分類只改設定。
-5. **弱項追加題**：核心題組評完後，用「這一場」核心題組的成績找弱項（5 個可標記面向：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識，得分率最低的至多 2 個，且得分率必須 < 85%；語氣與禮貌、文字品質不拿來挑題），針對弱項從題庫隨機再出題（沿用「弱項建議題組」的標記與選題邏輯，**允許與核心題組同分類**）。追加題**不算入總分、判定、弱項最弱面向、七面向分析與改善單**，只記在成績單上當輔導參考。沒有弱項（全部 ≥ 85%）就不追加。追加題只記「追加開始時間」，不做倒數。
+5. **弱項追加題**：核心題組評完後，用「這一場」核心題組的成績找弱項（5 個可標記面向：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識，得分率最低的至多 2 個，且得分率必須 < 85%；語氣與禮貌、文字品質與標籤姓名正確性不拿來挑題），針對弱項從題庫隨機再出題（沿用「弱項建議題組」的標記與選題邏輯，**允許與核心題組同分類**）。追加題**不算入總分、判定、弱項最弱面向、七面向分析與改善單**，只記在成績單上當輔導參考。沒有弱項（全部 ≥ 85%）就不追加。追加題只記「追加開始時間」，不做倒數。
 6. **待開通清單**：考核通過（新人 ≥ 70；回考核期 ≥ 85）時自動新增一筆「待開通」；客服部去 LINE 官方帳號開通後，按「已開通」留紀錄（日期、人）。
 7. **待考回報**：資格改成：`新人` 回報＝在職、納入考核、`period_status = '考核期'` 且 `probation_since is null`（不再用到職 90 天判斷）；`回考核期` 回報＝在職、納入考核、`probation_since is not null`；`複檢` 不變。
 
@@ -20,7 +20,7 @@
 - `assess_core_categories()` → text[]：客服部；讀 `app_settings.exam_core_categories`（解析、去空白、去重；沒設定回預設三類）。
 - `assess_start`（修改，保留全部既有行為）：員工 `period_status = '考核期'` 且 `probation_since is null` → `tenure = '新人'`（合格線 70），`tenure_source` 維持 `'自動'`；`probation_since is not null` 維持既有（正式、`考核期`、85）；`period_status = '已上線'` 者維持既有判斷。
 - `assess_draw`（不改）；網頁用核心分類清單當 `p_cats` 一次抽 3 題。
-- `assess_draft_weak(p_assessment_id uuid)` → jsonb：客服部、自己的草稿；只用 `is_extra = false` 的題組、必須每題都已評完；回傳 `{ "rates": [{dim,pct}（七個面向）], "weak": [{dim,pct}（5 面向中 < 85 的最低至多 2 個）], "always_low": [{dim,pct}（語氣與禮貌、文字品質 < 70）] }`。
+- `assess_draft_weak(p_assessment_id uuid)` → jsonb：客服部、自己的草稿；只用 `is_extra = false` 的題組、必須每題都已評完；回傳 `{ "rates": [{dim,pct}（七個面向）], "weak": [{dim,pct}（5 面向中 < 85 的最低至多 2 個）], "always_low": [{dim,pct}（語氣與禮貌、文字品質與標籤姓名正確性 < 70）] }`。
 - `assess_add_extra(p_assessment_id uuid, p_question_ids bigint[])` → 回傳欄位與 `assess_draw` 相同（以 `assess_pick` 為範本，同一把鎖）：客服部、自己的草稿；核心題組（`is_extra=false`）必須已有且全部評完；題組不存在、重複、已在這場考核內都拒絕；一次最多 4 題、整場追加題最多 4 題；寫入 `is_extra = true`，**不受每分類一題限制**，第一次呼叫時寫 `assessments.extra_started_at`；同樣更新 drawn／category_last 並判斷 repeated。
 - `assess_submit`（修改，保留全部既有行為）：總分、題組分數平均、判定、`weakest_dims` **只用 `is_extra = false` 的題組**；追加題一樣要求評完才能送出；送出後依規則 1、3 處理考核期：新人（`tenure = '新人'`）總分 ≥ 70 且員工 `period_status = '考核期'` → 設 `已上線`、`passed_on`、新增 `reply_activations`；回考核期者（`tenure_source = '考核期'`）總分 ≥ 85 → 既有清除 `probation_since` 行為不變，另設 `已上線`、`passed_on`、新增待開通。**同一張成績單不可重複新增待開通**。
 - 所有以 `assessment_items` 計算「面向平均得分率、弱項分析、改善單判定」的檢視與函式（backoffice_schema.sql 的 analytics 檢視、`assessment_summaries`、`assess_weak_profile`、`improvement_*`、成績單相關函式等）都必須排除 `is_extra = true`（`item_count` 也只算核心題組）。要逐一盤點並在 README 列出清單。

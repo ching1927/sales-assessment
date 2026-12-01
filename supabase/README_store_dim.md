@@ -7,7 +7,7 @@
 `public.checkup_store_dims(p_from date, p_to date)`
 回傳 `table(store_code text, store_name text, weak_records int, dim_counts int[])`
 
-`dim_counts` 固定 7 個元素，順序：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質。
+`dim_counts` 固定 7 個元素，順序：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性。
 
 ## 規則
 - 只計待加強回覆（verdict＝'不適當'）且至少勾 1 個面向的登記；優良回覆、舊制紀錄、沒勾面向的都不算（分子分母皆不算）。

@@ -194,7 +194,7 @@ $$;
 create or replace function pg_temp.vr_top()
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', '優良', '預設訊息運用', '優良', '問題掌握', '優良', '主動引導', '優良',
-                            '風險意識', '優良', '語氣與禮貌', '優良', '文字品質', '優良');
+                            '風險意識', '優良', '語氣與禮貌', '優良', '文字品質與標籤姓名正確性', '優良');
 $$;
 
 -- ---------- 本腳本專用工具 ----------
@@ -1857,7 +1857,7 @@ declare
   s1 int;
   s2 int;
   v_lvs jsonb := jsonb_build_array(pg_temp.vr_top() || '{"預設訊息運用":"尚可"}'::jsonb,
-                                   pg_temp.vr_top() || '{"問題掌握":"待加強","文字品質":"不適用"}'::jsonb,
+                                   pg_temp.vr_top() || '{"問題掌握":"待加強","文字品質與標籤姓名正確性":"不適用"}'::jsonb,
                                    pg_temp.vr_top());
   v_ts text;
   v_r text;
@@ -1980,7 +1980,7 @@ declare
   e1 constant text := 'vr-ex1@2motor.tw';
   e2 constant text := 'vr-ex2@2motor.tw';
   e3 constant text := 'vr-cs3@2motor.tw';
-  v_lvs jsonb := jsonb_build_array(pg_temp.vr_top() || '{"問題掌握":"待加強","文字品質":"不適用","預設訊息運用":"尚可"}'::jsonb);
+  v_lvs jsonb := jsonb_build_array(pg_temp.vr_top() || '{"問題掌握":"待加強","文字品質與標籤姓名正確性":"不適用","預設訊息運用":"尚可"}'::jsonb);
   v_q1 bigint := (select min(id) from public.questions where category = '基礎' and code like 'ZDB%');
   v_q2 bigint := (select min(id) from public.questions where category = '進階' and code like 'ZDA%');
   v_q3 bigint := (select min(id) from public.questions where category = '綜合' and code like 'ZDC%');

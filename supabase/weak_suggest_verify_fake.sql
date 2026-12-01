@@ -452,10 +452,10 @@ begin
     '%最多只能選 3 個%');
   perform pg_temp.vr_csdeny('2 驗證', '非法面向「語氣與禮貌」被拒（只能勾 5 個）', format(v_set, q1, $q$array['語氣與禮貌']$q$),
     '%面向不正確%語氣與禮貌%');
-  perform pg_temp.vr_csdeny('2 驗證', '非法面向「文字品質」被拒', format(v_set, q1, $q$array['文字品質']$q$),
-    '%面向不正確%文字品質%');
+  perform pg_temp.vr_csdeny('2 驗證', '非法面向「文字品質與標籤姓名正確性」被拒', format(v_set, q1, $q$array['文字品質與標籤姓名正確性']$q$),
+    '%面向不正確%文字品質與標籤姓名正確性%');
   perform pg_temp.vr_csdeny('2 驗證', '亂寫的面向被拒', format(v_set, q1, $q$array['亂寫']$q$), '%面向不正確%亂寫%');
-  perform pg_temp.vr_csdeny('2 驗證', '合法面向混一個非法面向被拒', format(v_set, q1, $q$array['問題掌握','文字品質']$q$),
+  perform pg_temp.vr_csdeny('2 驗證', '合法面向混一個非法面向被拒', format(v_set, q1, $q$array['問題掌握','文字品質與標籤姓名正確性']$q$),
     '%面向不正確%');
   perform pg_temp.vr_csdeny('2 驗證', '重複的面向被拒', format(v_set, q1, $q$array['問題掌握','問題掌握']$q$), '%面向不可重複%');
   perform pg_temp.vr_csdeny('2 驗證', '含 null 元素被拒', format(v_set, q1, $q$array['問題掌握', null]::text[]$q$), '%面向不可有空值%');
@@ -488,7 +488,7 @@ begin
     case when pg_temp.vr_owner(format($q$insert into public.question_dims (question_id, dims) values (%s, array['資訊正確性','預設訊息運用','問題掌握','主動引導'])$q$, q2))
               like '%violates check constraint%question_dims_dims_valid%' then 'ERROR: 約束' else 'other' end);
   perform pg_temp.vr_eq('2 資料表約束', '擁有者直接 insert：非法面向被約束擋下', 'ERROR: 約束',
-    case when pg_temp.vr_owner(format($q$insert into public.question_dims (question_id, dims) values (%s, array['文字品質'])$q$, q2))
+    case when pg_temp.vr_owner(format($q$insert into public.question_dims (question_id, dims) values (%s, array['文字品質與標籤姓名正確性'])$q$, q2))
               like '%violates check constraint%question_dims_dims_valid%' then 'ERROR: 約束' else 'other' end);
   perform pg_temp.vr_eq('2 資料表約束', '擁有者直接 insert：空陣列被約束擋下', 'ERROR: 約束',
     case when pg_temp.vr_owner(format($q$insert into public.question_dims (question_id, dims) values (%s, array[]::text[])$q$, q2))
@@ -512,7 +512,7 @@ declare
   v_list text := $q$select coalesce(string_agg((t.w ->> 'dim') || ':' || coalesce(t.w ->> 'pct', 'null'), ',' order by t.ord), '')
                       from jsonb_array_elements(public.assess_weak_profile(%L) -> %L) with ordinality as t(w, ord)$q$;
   v_n text := $q$select (public.assess_weak_profile(%L) ->> 'n')$q$;
-  v_nulls text := '資訊正確性:null,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質:null';
+  v_nulls text := '資訊正確性:null,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質與標籤姓名正確性:null';
   v_id uuid;
 begin
   perform set_config('request.jwt.claims', '', true);
@@ -540,15 +540,15 @@ begin
 
   -- ===== 1 張成績單（MI-9822）：不適用與未評不計入；weak 取 5 個面向最低的 2 個 =====
   perform pg_temp.vr_mkrep('MI-9822', 'submitted', now() - interval '1 day', jsonb_build_array(
-    '{"資訊正確性":"優","預設訊息運用":"良","問題掌握":"待加強","主動引導":"不及格","風險意識":"優","語氣與禮貌":"優","文字品質":"優"}'::jsonb,
+    '{"資訊正確性":"優","預設訊息運用":"良","問題掌握":"待加強","主動引導":"不及格","風險意識":"優","語氣與禮貌":"優","文字品質與標籤姓名正確性":"優"}'::jsonb,
     '{"資訊正確性":"良","預設訊息運用":"不適用","問題掌握":"良","主動引導":"待加強","風險意識":"不適用"}'::jsonb));
   perform pg_temp.vr_eq('3 弱項', '1 張成績單：n = 1', '1', pg_temp.vr_cs(format(v_n, 'MI-9822')));
   perform pg_temp.vr_eq('3 弱項', '1 張成績單：各面向以題組平均（不適用、未評不計入；優100良70待加強40不及格0）',
-    '資訊正確性:85,預設訊息運用:70,問題掌握:55,主動引導:20,風險意識:100,語氣與禮貌:100,文字品質:100',
+    '資訊正確性:85,預設訊息運用:70,問題掌握:55,主動引導:20,風險意識:100,語氣與禮貌:100,文字品質與標籤姓名正確性:100',
     pg_temp.vr_cs(format(v_list, 'MI-9822', 'rates')));
   perform pg_temp.vr_eq('3 弱項', '1 張成績單：weak 是最低的 2 個，由低到高', '主動引導:20,問題掌握:55',
     pg_temp.vr_cs(format(v_list, 'MI-9822', 'weak')));
-  perform pg_temp.vr_eq('3 弱項', '1 張成績單：語氣、文字品質都很高 → always_low 空', '',
+  perform pg_temp.vr_eq('3 弱項', '1 張成績單：語氣、文字品質與標籤姓名正確性都很高 → always_low 空', '',
     pg_temp.vr_cs(format(v_list, 'MI-9822', 'always_low')));
 
   -- ===== 5 張已送出＋1 張更新的作廢＋1 張更新的草稿（MI-9823）：只取最近 3 張已送出 =====
@@ -562,7 +562,7 @@ begin
   perform pg_temp.vr_mkrep('MI-9823', 'draft',     null, '[{"資訊正確性":"優"}]'::jsonb);
   perform pg_temp.vr_eq('3 弱項', '3 張以上：n 最多 3', '3', pg_temp.vr_cs(format(v_n, 'MI-9823')));
   perform pg_temp.vr_eq('3 弱項', '3 張以上：只取最近 3 張已送出（待加強、優、良＝70；含舊的 2 張不及格會變 42，含作廢會變 80）',
-    '資訊正確性:70,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質:null',
+    '資訊正確性:70,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質與標籤姓名正確性:null',
     pg_temp.vr_cs(format(v_list, 'MI-9823', 'rates')));
   perform pg_temp.vr_eq('3 弱項', '3 張以上：weak 只有有資料的 1 個（不足 2 個就取有的）', '資訊正確性:70',
     pg_temp.vr_cs(format(v_list, 'MI-9823', 'weak')));
@@ -574,7 +574,7 @@ begin
   perform pg_temp.vr_mkrep('MI-9824', 'draft',     null, '[{"問題掌握":"不及格"}]'::jsonb);
   perform pg_temp.vr_eq('3 弱項', '作廢與草稿不計：n = 1', '1', pg_temp.vr_cs(format(v_n, 'MI-9824')));
   perform pg_temp.vr_eq('3 弱項', '作廢與草稿不計：資訊正確性 70（含作廢會變 85）、問題掌握仍是 null',
-    '資訊正確性:70,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質:null',
+    '資訊正確性:70,預設訊息運用:null,問題掌握:null,主動引導:null,風險意識:null,語氣與禮貌:null,文字品質與標籤姓名正確性:null',
     pg_temp.vr_cs(format(v_list, 'MI-9824', 'rates')));
 
   -- ===== 以題組為單位平均（MI-9825）：A 張 3 題都優、B 張 1 題不及格 → 75（若先算每張平均再平均會是 50）=====
@@ -584,32 +584,32 @@ begin
   perform pg_temp.vr_eq('3 弱項', '以題組為單位平均：(100×3＋0)÷4 = 75', '資訊正確性:75',
     pg_temp.vr_cs(format(v_list, 'MI-9825', 'weak')));
 
-  -- ===== 語氣與禮貌、文字品質不進 weak（MI-9826）=====
+  -- ===== 語氣與禮貌、文字品質與標籤姓名正確性不進 weak（MI-9826）=====
   perform pg_temp.vr_mkrep('MI-9826', 'submitted', now() - interval '1 day',
-    '[{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"良","主動引導":"良","風險意識":"優","語氣與禮貌":"待加強","文字品質":"不及格"}]'::jsonb);
+    '[{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"良","主動引導":"良","風險意識":"優","語氣與禮貌":"待加強","文字品質與標籤姓名正確性":"不及格"}]'::jsonb);
   perform pg_temp.vr_eq('3 弱項', '語氣 40、文字 0 是全部最低，但 weak 只從 5 個面向取（並列依固定順序）', '問題掌握:70,主動引導:70',
     pg_temp.vr_cs(format(v_list, 'MI-9826', 'weak')));
-  perform pg_temp.vr_eq('3 弱項', '語氣與文字品質偏低 → 進 always_low（依固定順序）', '語氣與禮貌:40,文字品質:0',
+  perform pg_temp.vr_eq('3 弱項', '語氣與文字品質與標籤姓名正確性偏低 → 進 always_low（依固定順序）', '語氣與禮貌:40,文字品質與標籤姓名正確性:0',
     pg_temp.vr_cs(format(v_list, 'MI-9826', 'always_low')));
 
-  -- ===== 邊界（MI-9827）：文字品質剛好 70 不算低；語氣 900÷13＝69.23 算低 =====
+  -- ===== 邊界（MI-9827）：文字品質與標籤姓名正確性剛好 70 不算低；語氣 900÷13＝69.23 算低 =====
   -- 平均值是 10 的倍數除以題組數，要剛好 69.9 需要 100 題以上，做不出來；
   -- 這裡用 13 題做出 69.23（6 優、2 良、4 待加強、1 不及格）當「剛好低於 70」，用兩題（優、待加強）做出剛好 70。
   perform pg_temp.vr_mkrep('MI-9827', 'submitted', now() - interval '1 day',
     (select jsonb_agg(
-              case when t.n = 1 then jsonb_build_object('語氣與禮貌', t.lv, '文字品質', '優')
-                   when t.n = 2 then jsonb_build_object('語氣與禮貌', t.lv, '文字品質', '待加強')
+              case when t.n = 1 then jsonb_build_object('語氣與禮貌', t.lv, '文字品質與標籤姓名正確性', '優')
+                   when t.n = 2 then jsonb_build_object('語氣與禮貌', t.lv, '文字品質與標籤姓名正確性', '待加強')
                    else jsonb_build_object('語氣與禮貌', t.lv) end
               order by t.n)
        from unnest(array['優','優','優','優','優','優','良','良','待加強','待加強','待加強','待加強','不及格'])
             with ordinality as t(lv, n)));
-  perform pg_temp.vr_eq('3 弱項', '邊界：語氣 69.23 < 70 進 always_low（輸出四捨五入到小數 1 位）；文字品質剛好 70 不進',
+  perform pg_temp.vr_eq('3 弱項', '邊界：語氣 69.23 < 70 進 always_low（輸出四捨五入到小數 1 位）；文字品質與標籤姓名正確性剛好 70 不進',
     '語氣與禮貌:69.2', pg_temp.vr_cs(format(v_list, 'MI-9827', 'always_low')));
-  perform pg_temp.vr_eq('3 弱項', '邊界：文字品質剛好 70（優 100、待加強 40 平均）', '文字品質:70',
+  perform pg_temp.vr_eq('3 弱項', '邊界：文字品質與標籤姓名正確性剛好 70（優 100、待加強 40 平均）', '文字品質與標籤姓名正確性:70',
     pg_temp.vr_cs($q$select (t.w ->> 'dim') || ':' || (t.w ->> 'pct')
                        from jsonb_array_elements(public.assess_weak_profile('MI-9827') -> 'rates') as t(w)
-                      where t.w ->> 'dim' = '文字品質'$q$));
-  perform pg_temp.vr_eq('3 弱項', '邊界：5 個面向都沒資料 → weak 空陣列（語氣、文字品質不補位）', '',
+                      where t.w ->> 'dim' = '文字品質與標籤姓名正確性'$q$));
+  perform pg_temp.vr_eq('3 弱項', '邊界：5 個面向都沒資料 → weak 空陣列（語氣、文字品質與標籤姓名正確性不補位）', '',
     pg_temp.vr_cs(format(v_list, 'MI-9827', 'weak')));
 exception when others then
   perform pg_temp.vr_rec('區段 3','assess_weak_profile 測試意外中斷','無例外', sqlerrm, false);
@@ -894,8 +894,8 @@ begin
       perform pg_temp.vr_csok('5 完整流程', '第 ' || v_it.seq || ' 題暫存評分（assess_save_item 對 pick 出來的題組正常）',
         format($q$select public.assess_save_item(%L::uuid, %L::jsonb, null)$q$, v_it.id,
                case v_it.seq
-                 when 1 then '{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"優","主動引導":"不及格","風險意識":"優","語氣與禮貌":"優","文字品質":"優"}'
-                 else        '{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"待加強","主動引導":"優","風險意識":"優","語氣與禮貌":"優","文字品質":"優"}'
+                 when 1 then '{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"優","主動引導":"不及格","風險意識":"優","語氣與禮貌":"優","文字品質與標籤姓名正確性":"優"}'
+                 else        '{"資訊正確性":"優","預設訊息運用":"優","問題掌握":"待加強","主動引導":"優","風險意識":"優","語氣與禮貌":"優","文字品質與標籤姓名正確性":"優"}'
                end));
     end loop;
     v_cnt := pg_temp.vr_cs(format($q$select item_count::text from public.assess_submit(%L::uuid)$q$, v_d6));

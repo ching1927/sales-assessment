@@ -143,7 +143,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 -- 直接寫入一張草稿成績單（考官 vr-ncs1；以資料庫擁有者身分）

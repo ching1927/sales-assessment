@@ -13,7 +13,7 @@ function ranks(rs) { return rs.map(function (r) { return r.rank; }); }
 
 eq(D.DIMS.length, 7, '七個面向');
 eq(D.DIMS[0], '資訊正確性', '第一個面向');
-eq(D.DIMS[6], '文字品質', '最後一個面向');
+eq(D.DIMS[6], '文字品質與標籤姓名正確性', '最後一個面向');
 
 // ---- 排序鍵 ----
 eq(D.normKey('total'), 'total', 'total');
@@ -76,7 +76,7 @@ var tp = D.rank([row('m', 5, [0, 2, 0, 2, 1, 0, 0]), row('n', 5, [0, 0, 0, 0, 0,
 function byCode(rs, c) { return rs.filter(function (r) { return r.store_code === c; })[0]; }
 eq(byCode(tp, 'm').tops, ['預設訊息運用', '主動引導'], '最常被勾並列全列');
 eq(byCode(tp, 'n').tops, [], '全 0 沒有最常被勾');
-eq(byCode(tp, 'o').tops, ['文字品質'], '只有一個最常被勾');
+eq(byCode(tp, 'o').tops, ['文字品質與標籤姓名正確性'], '只有一個最常被勾');
 
 // ---- mine 標記 ----
 var mn = D.rank(A, 0, '新莊');

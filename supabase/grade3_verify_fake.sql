@@ -130,7 +130,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 
@@ -435,7 +435,7 @@ begin
   perform pg_temp.vr_save(i1, pg_temp.vr_mk('優良','尚可','優良','優良','優良','優良','優良'), '{"預設訊息運用":"有備註"}'::jsonb);
   perform pg_temp.vr_save(i2, pg_temp.vr_mk('優良','優良','優良','優良','優良','優良','待加強'), null);
   perform pg_temp.vr_deny('4 新人','第 2 個題組缺備註被擋，訊息指出第 2 個題組與面向','authenticated', 'vr-gcs1@2motor.tw',
-    format($q$select * from public.assess_submit(%L::uuid)$q$, a), '%新人考核：第 2 個題組的「文字品質」評為「待加強」%');
+    format($q$select * from public.assess_submit(%L::uuid)$q$, a), '%新人考核：第 2 個題組的「文字品質與標籤姓名正確性」評為「待加強」%');
 
   -- 4-6 新人：追加題（is_extra）缺備註一樣被擋，補上後可送（追加題不計總分）
   a := pg_temp.vr_asm('MI-9879', 'ZZ-G1', '新人'); i1 := pg_temp.vr_it(a, 1, 'ZZ分類A', false, null); ix := pg_temp.vr_it(a, 2, 'ZZ分類X', true, null);
@@ -474,15 +474,15 @@ declare
   old_i uuid := pg_temp.vr_get('old_item1')::uuid;
 begin
   perform pg_temp.vr_eq('5 舊單','舊單等級字串原樣（優／良／不及格／待加強）','優/良/不及格/待加強',
-    pg_temp.vr_q1(format($q$select concat_ws('/', levels->>'資訊正確性', levels->>'預設訊息運用', levels->>'風險意識', levels->>'文字品質') from public.assessment_items where id = %L$q$, old_i)));
+    pg_temp.vr_q1(format($q$select concat_ws('/', levels->>'資訊正確性', levels->>'預設訊息運用', levels->>'風險意識', levels->>'文字品質與標籤姓名正確性') from public.assessment_items where id = %L$q$, old_i)));
   perform pg_temp.vr_eq('5 舊單','舊單用函式重算題組分數＝70.0（20+10.5+10.5+15+0+10+4，不及格＝0）','70.0',
     pg_temp.vr_q1(format($q$select item_score::text from public.assess_score_item((select levels from public.assessment_items where id = %L))$q$, old_i)));
-  perform pg_temp.vr_eq('5 舊單','檢視 analytics_dim_rates（近期考核／雷達圖資料）：舊單 風險意識＝0、資訊正確性＝100、預設訊息運用＝70、文字品質＝40','0/100/70/40',
+  perform pg_temp.vr_eq('5 舊單','檢視 analytics_dim_rates（近期考核／雷達圖資料）：舊單 風險意識＝0、資訊正確性＝100、預設訊息運用＝70、文字品質與標籤姓名正確性＝40','0/100/70/40',
     pg_temp.vr_q1(format($q$select concat_ws('/',
         (select level_pct from public.analytics_dim_rates where item_id = %L and dim = '風險意識'),
         (select level_pct from public.analytics_dim_rates where item_id = %L and dim = '資訊正確性'),
         (select level_pct from public.analytics_dim_rates where item_id = %L and dim = '預設訊息運用'),
-        (select level_pct from public.analytics_dim_rates where item_id = %L and dim = '文字品質'))$q$, old_i, old_i, old_i, old_i)));
+        (select level_pct from public.analytics_dim_rates where item_id = %L and dim = '文字品質與標籤姓名正確性'))$q$, old_i, old_i, old_i, old_i)));
   perform pg_temp.vr_eq('5 新單','同一檢視裡新單：尚可＝70、優良＝100（MI-9876 的成績單）','70/100',
     pg_temp.vr_q1($q$select concat_ws('/',
         (select level_pct from public.analytics_dim_rates r join public.assessments a on a.id = r.assessment_id where a.employee_id = 'MI-9876' and r.dim = '預設訊息運用'),

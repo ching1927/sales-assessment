@@ -94,7 +94,7 @@ begin
                   and conname = 'spot_inspections_dims_valid') then
     alter table public.spot_inspections
       add constraint spot_inspections_dims_valid
-      check (improve_dims <@ array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質']::text[]);
+      check (improve_dims <@ array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質與標籤姓名正確性']::text[]);
   end if;
   if not exists (select 1 from pg_constraint where conrelid = 'public.spot_inspections'::regclass
                   and conname = 'spot_inspections_dims_count') then

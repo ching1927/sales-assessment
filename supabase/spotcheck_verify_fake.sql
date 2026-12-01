@@ -186,7 +186,7 @@ end $$;
 create or replace function pg_temp.vr_mk(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 -- 抽查用的等級：適當＝全優（100.0）；不適當＝64.0 分、最弱面向「問題掌握」
@@ -682,7 +682,7 @@ begin
   perform pg_temp.vr_eq('3 驗證','判定不適當、原因只有全形空白被拒','true',
     (pg_temp.vr_rawreg('MI-9814', pg_temp.vr_lv('不適當'), '不適當', chr(12288) || chr(12288)) like 'ERROR: %原因不可空白%')::text);
   perform pg_temp.vr_eq('3 驗證','七面向缺一個被拒','true',
-    (pg_temp.vr_rawreg('MI-9814', pg_temp.vr_lv('適當') - '文字品質', '適當', null) like 'ERROR: %七個面向必須全部有值%')::text);
+    (pg_temp.vr_rawreg('MI-9814', pg_temp.vr_lv('適當') - '文字品質與標籤姓名正確性', '適當', null) like 'ERROR: %七個面向必須全部有值%')::text);
   perform pg_temp.vr_eq('3 驗證','不適用 3 個（超過 2 個）被拒','true',
     (pg_temp.vr_rawreg('MI-9814', pg_temp.vr_mk('不適用','不適用','不適用','優','優','優','優'), '適當', null)
        like 'ERROR: %不適用最多 2%')::text);
@@ -714,7 +714,7 @@ begin
   perform pg_temp.vr_eq('3 網址','網址驗證排在其他驗證之後：七面向缺一個時先報等級錯誤','true',
     (pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw',
        format($q$select public.spot_register('MI-9814', current_date, 'bad', %L::jsonb, '適當', null)::text$q$,
-              (pg_temp.vr_lv('適當') - '文字品質')::text), true)
+              (pg_temp.vr_lv('適當') - '文字品質與標籤姓名正確性')::text), true)
        like 'ERROR: %七個面向必須全部有值%')::text);
   perform pg_temp.vr_eq('3 驗證','所有被拒的登記都沒有留下抽查或單據（9814）','0/0',
     pg_temp.vr_q1($q$select (select count(*) from public.spot_inspections where employee_id = 'MI-9814')::text

@@ -92,13 +92,13 @@ begin
 
   -- 甲店
   perform pg_temp.vr_insp('MI-9801', 'ZZ-D1', date '2026-01-01', '不適當', array['資訊正確性','問題掌握']);
-  perform pg_temp.vr_insp('MI-9802', 'ZZ-D1', date '2026-03-31', '不適當', array['問題掌握','文字品質']);
+  perform pg_temp.vr_insp('MI-9802', 'ZZ-D1', date '2026-03-31', '不適當', array['問題掌握','文字品質與標籤姓名正確性']);
   perform pg_temp.vr_insp('MI-9801', 'ZZ-D1', date '2026-02-01', '適當',   array['資訊正確性']);          -- 優良回覆勾面向：不算
   perform pg_temp.vr_insp('MI-9802', 'ZZ-D1', date '2026-02-02', '不適當', '{}'::text[]);                 -- 沒勾面向：不算
   perform pg_temp.vr_insp('MI-9801', 'ZZ-D1', date '2026-04-01', '不適當', array['語氣與禮貌']);
   -- 乙店：七個面向全勾
   perform pg_temp.vr_insp('MI-9803', 'ZZ-D2', date '2026-01-10', '不適當',
-    array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質']);
+    array['資訊正確性','預設訊息運用','問題掌握','主動引導','風險意識','語氣與禮貌','文字品質與標籤姓名正確性']);
   -- 丁店：沒有任何員工，只有 1 筆紀錄（也要列出）
   perform pg_temp.vr_insp('MI-9803', 'ZZ-D4', date '2026-06-30', '不適當', array['風險意識']);
 exception when others then
@@ -160,7 +160,7 @@ begin
     pg_temp.vr_as('authenticated', cs, $q$select string_agg(s::text, ',' order by i)
       from (select i, sum(dim_counts[i]) as s from public.checkup_store_dims(date '2026-01-01', date '2026-12-31'),
             generate_series(1, 7) as i where store_code like 'ZZ-D%' group by i) z$q$));
-  perform pg_temp.vr_eq('順序', '乙店七面向各勾 1 次，丁店只勾第 5 個（風險意識）→ 順序為 資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質',
+  perform pg_temp.vr_eq('順序', '乙店七面向各勾 1 次，丁店只勾第 5 個（風險意識）→ 順序為 資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性',
     '[1-1-1-1-1-1-1]|[0-0-0-0-1-0-0]|[1-0-2-0-0-1-1]',
     pg_temp.vr_as('authenticated', cs, $q$select
       (select '[' || array_to_string(dim_counts, '-') || ']' from public.checkup_store_dims(date '2026-01-01', date '2026-12-31') where store_code = 'ZZ-D2') || '|' ||

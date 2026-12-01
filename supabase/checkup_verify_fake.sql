@@ -179,11 +179,11 @@ $$;
 
 -- 以下是本檔專用的小工具（暫存物件，rollback 後消失）
 
--- 七個面向的評分物件：依序＝資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質
+-- 七個面向的評分物件：依序＝資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性
 create or replace function pg_temp.p1_lv(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 create or replace function pg_temp.p1_all(a text)

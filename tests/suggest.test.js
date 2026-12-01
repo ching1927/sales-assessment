@@ -23,7 +23,7 @@ function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; 
 
 // ---- 常數 ----
 eq(D, ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識'], '5 個可勾選面向');
-eq(Suggest.ALWAYS_DIMS, ['語氣與禮貌', '文字品質'], '每題都評的面向');
+eq(Suggest.ALWAYS_DIMS, ['語氣與禮貌', '文字品質與標籤姓名正確性'], '每題都評的面向');
 
 // ---- 無弱項 ----
 var POOL = [
@@ -35,10 +35,10 @@ eq(Suggest.pick(null, POOL, 3, first).empty, true, 'profile 為 null 視為無�
 eq(Suggest.pick(prof(['主動引導']), POOL, 0, first).empty, true, '題數 0 視為 empty');
 
 // ---- 語氣與文字不進 weak ----
-eq(Suggest.pick(prof(['語氣與禮貌', '文字品質']), POOL, 3, first).empty, true, '只有語氣與文字 -> 沒有弱項');
+eq(Suggest.pick(prof(['語氣與禮貌', '文字品質與標籤姓名正確性']), POOL, 3, first).empty, true, '只有語氣與文字 -> 沒有弱項');
 var mixed = Suggest.pick(prof(['語氣與禮貌', '主動引導']), POOL, 3, first);
 eq(mixed.items.filter(function (x) { return x.kind === 'weak'; }).every(function (x) { return x.dim === '主動引導'; }), true, '語氣不被當弱項面向');
-eq(mixed.items.some(function (x) { return x.dim === '語氣與禮貌' || x.dim === '文字品質'; }), false, '結果不含語氣／文字面向');
+eq(mixed.items.some(function (x) { return x.dim === '語氣與禮貌' || x.dim === '文字品質與標籤姓名正確性'; }), false, '結果不含語氣／文字面向');
 
 // ---- 1 個弱項 ----
 var r1 = Suggest.pick(prof(['主動引導']), POOL, 3, first);
@@ -179,7 +179,7 @@ eq(Suggest.weakOf(profP([['風險意識', 84.9]])).length, 1, '84.9 算弱項');
 eq(Suggest.weakOf(profP([['風險意識', 90], ['主動引導', 100]])), [], '全部 >= 85：沒有弱項');
 eq(Suggest.weakOf(profP([['風險意識', null], ['主動引導', 70]])).map(function (w) { return w.dim; }), ['主動引導'], 'pct 為 null 的忽略');
 eq(Suggest.weakOf(profP([['主動引導', 80], ['風險意識', 60]])).map(function (w) { return w.dim; }), ['風險意識', '主動引導'], '由低到高');
-eq(Suggest.weakOf(profP([['語氣與禮貌', 10], ['文字品質', 20]])), [], '語氣與文字不算弱項');
+eq(Suggest.weakOf(profP([['語氣與禮貌', 10], ['文字品質與標籤姓名正確性', 20]])), [], '語氣與文字不算弱項');
 var pe = Suggest.pick(profP([['風險意識', 85], ['主動引導', 95]]), POOL, 3, first);
 eq(pe, { items: [], short: false, fewCats: false, empty: true }, '全部 >= 85 -> empty');
 eq(Suggest.pick(profP([['風險意識', null]]), POOL, 3, first).empty, true, '只有 null -> empty');
@@ -192,7 +192,7 @@ eq(Suggest.swap(profP([['風險意識', 50]]), POOL, p1.items, 0, first).dim, '�
 // always_low 不受影響：不論弱項是否保留，profile.always_low 原樣
 var lowP = profP([['風險意識', 90]], [{ dim: '語氣與禮貌', pct: 55 }]);
 eq(lowP.always_low, [{ dim: '語氣與禮貌', pct: 55 }], 'always_low 保持原樣');
-eq(Suggest.pick(profP([['風險意識', 50]], [{ dim: '文字品質', pct: 60 }]), POOL, 3, first).empty, false, 'always_low 不影響弱項判斷');
+eq(Suggest.pick(profP([['風險意識', 50]], [{ dim: '文字品質與標籤姓名正確性', pct: 60 }]), POOL, 3, first).empty, false, 'always_low 不影響弱項判斷');
 
 // ---- 追加題：opts.allowSameCategory 允許同分類（預設行為不變）----
 var SAME = [q(1, ['主動引導'], { cat: 'A' }), q(2, ['主動引導'], { cat: 'A' }), q(3, ['主動引導'], { cat: 'A' }), q(4, [], { cat: 'A' }), q(5, [], { cat: 'A' })];

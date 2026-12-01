@@ -36,7 +36,7 @@
   var isNode = typeof module !== 'undefined' && module.exports;
   var CheckupCore = isNode ? require('./checkup-core.js') : root.CheckupCore;
 
-  var DIMS = ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識', '語氣與禮貌', '文字品質'];
+  var DIMS = ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識', '語氣與禮貌', '文字品質與標籤姓名正確性'];
 
   function cnt(n) { n = Math.floor(Number(n)); return isFinite(n) && n > 0 ? n : 0; }
 
@@ -119,7 +119,7 @@
   }
 
   // ===== 月份期間 =====
-  var SHORT = ['資訊正確', '預設訊息', '問題掌握', '主動引導', '風險意識', '語氣禮貌', '文字品質'];
+  var SHORT = ['資訊正確', '預設訊息', '問題掌握', '主動引導', '風險意識', '語氣禮貌', '文字標籤'];
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function parseMonth(s) {
     var m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(s == null ? '' : s));

@@ -178,11 +178,11 @@ $$;
 
 -- 以下是本檔專用的小工具（暫存物件，rollback 後消失）
 
--- 七個面向的評分物件：依序＝資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質
+-- 七個面向的評分物件：依序＝資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識、語氣與禮貌、文字品質與標籤姓名正確性
 create or replace function pg_temp.p1_lv(a text, b text, c text, d text, e text, f text, g text)
 returns jsonb language sql as $$
   select jsonb_build_object('資訊正確性', a, '預設訊息運用', b, '問題掌握', c, '主動引導', d,
-                            '風險意識', e, '語氣與禮貌', f, '文字品質', g);
+                            '風險意識', e, '語氣與禮貌', f, '文字品質與標籤姓名正確性', g);
 $$;
 
 create or replace function pg_temp.p1_all(a text)
@@ -812,7 +812,7 @@ begin
     perform pg_temp.p1_emp('MI-95' || i, 'ZZ-P1', 400, '已上線');
   end loop;
 
-  -- S1：問題掌握 60、主動引導 70、預設訊息運用 80；語氣與禮貌 40（偏低）；文字品質 70（不算偏低）
+  -- S1：問題掌握 60、主動引導 70、預設訊息運用 80；語氣與禮貌 40（偏低）；文字品質與標籤姓名正確性 70（不算偏低）
   s1 := jsonb_build_array(
     pg_temp.p1_lv('優','優','待加強','良','優','待加強','良'),
     pg_temp.p1_lv('優','良','良','良','優','待加強','良'),
@@ -821,12 +821,12 @@ begin
   v_s1 := pg_temp.vr_cs(format('select public.assess_draft_weak(%L::uuid)::text', v_a));
   perform pg_temp.vr_eq('6 弱項', 'S1：weak 只取 5 面向中最低的 2 個（問題掌握 60、主動引導 70；預設訊息運用 80 排第三不取）', '問題掌握:60,主動引導:70',
     pg_temp.p1_jl((v_s1::jsonb) -> 'weak'));
-  perform pg_temp.vr_eq('6 弱項', 'S1：always_low 只有語氣與禮貌 40（文字品質 70 不算偏低）', '語氣與禮貌:40',
+  perform pg_temp.vr_eq('6 弱項', 'S1：always_low 只有語氣與禮貌 40（文字品質與標籤姓名正確性 70 不算偏低）', '語氣與禮貌:40',
     pg_temp.p1_jl((v_s1::jsonb) -> 'always_low'));
-  perform pg_temp.vr_eq('6 弱項', 'S1：rates 七個面向、固定順序', '7/資訊正確性/文字品質',
+  perform pg_temp.vr_eq('6 弱項', 'S1：rates 七個面向、固定順序', '7/資訊正確性/文字品質與標籤姓名正確性',
     (jsonb_array_length((v_s1::jsonb) -> 'rates'))::text || '/' || ((v_s1::jsonb) -> 'rates' -> 0 ->> 'dim') || '/' || ((v_s1::jsonb) -> 'rates' -> 6 ->> 'dim'));
   perform pg_temp.vr_eq('6 弱項', 'S1：rates 數值（資訊 100、預設 80、問題 60、主動 70、風險 100、語氣 40、文字 70）',
-    '資訊正確性:100,預設訊息運用:80,問題掌握:60,主動引導:70,風險意識:100,語氣與禮貌:40,文字品質:70',
+    '資訊正確性:100,預設訊息運用:80,問題掌握:60,主動引導:70,風險意識:100,語氣與禮貌:40,文字品質與標籤姓名正確性:70',
     pg_temp.p1_jl((v_s1::jsonb) -> 'rates'));
   perform pg_temp.vr_eq('6 弱項', 'S1：回傳只有 rates／weak／always_low 三個鍵', 'always_low,rates,weak',
     (select string_agg(k, ',' order by k) from jsonb_object_keys(v_s1::jsonb) k));
@@ -861,7 +861,7 @@ begin
   v_a := pg_temp.p1_mkrep('MI-9555', 'draft', null, jsonb_build_array(pg_temp.p1_all('良'), pg_temp.p1_all('良'), pg_temp.p1_all('良')), null, '正式', 'vr-cs@2motor.tw');
   v_s1 := pg_temp.vr_cs(format('select public.assess_draft_weak(%L::uuid)::text', v_a));
   perform pg_temp.vr_eq('6 弱項', 'S5：五個面向並列 70 → 依面向固定順序取資訊正確性、預設訊息運用', '資訊正確性:70,預設訊息運用:70', pg_temp.p1_jl((v_s1::jsonb) -> 'weak'));
-  perform pg_temp.vr_eq('6 弱項', 'S5：語氣與禮貌、文字品質剛好 70 → always_low 為空', '(空)', pg_temp.p1_jl((v_s1::jsonb) -> 'always_low'));
+  perform pg_temp.vr_eq('6 弱項', 'S5：語氣與禮貌、文字品質與標籤姓名正確性剛好 70 → always_low 為空', '(空)', pg_temp.p1_jl((v_s1::jsonb) -> 'always_low'));
 
   -- S6：語氣、文字很低 → 只進 always_low，不進 weak；風險意識 13.3（四捨五入到小數 1 位）
   v_a := pg_temp.p1_mkrep('MI-9556', 'draft', null, jsonb_build_array(
@@ -870,7 +870,7 @@ begin
       pg_temp.p1_lv('優','優','優','優','不及格','不及格','待加強')),
       null, '正式', 'vr-cs@2motor.tw');
   v_s1 := pg_temp.vr_cs(format('select public.assess_draft_weak(%L::uuid)::text', v_a));
-  perform pg_temp.vr_eq('6 弱項', 'S6：語氣 0、文字 40 → always_low（固定順序）；weak 只有風險意識 13.3', '語氣與禮貌:0,文字品質:40/風險意識:13.3',
+  perform pg_temp.vr_eq('6 弱項', 'S6：語氣 0、文字 40 → always_low（固定順序）；weak 只有風險意識 13.3', '語氣與禮貌:0,文字品質與標籤姓名正確性:40/風險意識:13.3',
     pg_temp.p1_jl((v_s1::jsonb) -> 'always_low') || '/' || pg_temp.p1_jl((v_s1::jsonb) -> 'weak'));
 
   -- S7：追加題不計入（追加題再低、沒評完都不影響）
@@ -1158,7 +1158,7 @@ begin
   -- C：核心全優、追加題全不及格 → 仍是 100／優秀；追加題全優、核心全良 → 70／不及格（不被追加題拉高）
   perform pg_temp.p1_full('MI-9573', c_all_top, v_ex_low);
   perform pg_temp.vr_eq('8 送出', 'C 核心全優＋追加全不及格：100.0/優秀/85/3/正式', '100.0/優秀/85/3/正式', pg_temp.vr_get('res_MI-9573'));
-  perform pg_temp.vr_eq('8 送出', 'C 最弱面向（全部並列）七個都在，不受追加題影響', '資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質',
+  perform pg_temp.vr_eq('8 送出', 'C 最弱面向（全部並列）七個都在，不受追加題影響', '資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質與標籤姓名正確性',
     (select array_to_string(a.weakest_dims, ',') from public.assessments a where a.employee_id = 'MI-9573'));
   perform pg_temp.p1_full('MI-9574', c_all_good, v_ex_hi);
   perform pg_temp.vr_eq('8 送出', 'D 核心全良＋追加全優：70.0/不及格/85/3/正式（正式 70 分為不及格；追加題沒把它拉高）', '70.0/不及格/85/3/正式', pg_temp.vr_get('res_MI-9574'));
@@ -1171,7 +1171,7 @@ begin
               from public.improvement_tickets t join public.assessments a on a.id = t.assessment_id where a.employee_id = 'MI-9575');
   perform pg_temp.vr_eq('8 送出', '不及格自動開改善單（既有觸發器）：有追加題與沒追加題開出的改善單內容相同', 'true',
     (v_tk1 is not null and v_tk1 = v_tk2)::text);
-  perform pg_temp.vr_eq('8 送出', '改善單：目標面向＝核心最弱面向（全部七個）、待改善、14 天內', '資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質/open/true', v_tk1);
+  perform pg_temp.vr_eq('8 送出', '改善單：目標面向＝核心最弱面向（全部七個）、待改善、14 天內', '資訊正確性,預設訊息運用,問題掌握,主動引導,風險意識,語氣與禮貌,文字品質與標籤姓名正確性/open/true', v_tk1);
   -- 作廢不及格成績單 → 改善單自動取消（既有行為）
   perform pg_temp.vr_ok('8 送出', '客服部作廢 D 的成績單（既有 assess_void）', 'vr-cs@2motor.tw',
     format($q$select public.assess_void(%L::uuid, '測試作廢')$q$, pg_temp.vr_get('aid_MI-9574')));

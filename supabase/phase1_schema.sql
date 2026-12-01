@@ -556,7 +556,7 @@ $$;
 -- 客服部、自己的草稿；只用 is_extra = false 的題組、每題都必須已評完（七面向齊全）。
 -- 回傳 { "rates": [{dim,pct}]（七個面向，固定順序，沒資料的 pct 為 null）,
 --        "weak": [{dim,pct}]（5 個可標記面向中得分率 < 85 的最低至多 2 個，由低到高；剛好 85 不算）,
---        "always_low": [{dim,pct}]（語氣與禮貌、文字品質 < 70） }。
+--        "always_low": [{dim,pct}]（語氣與禮貌、文字品質與標籤姓名正確性 < 70） }。
 -- 得分率定義與 assess_weak_profile 完全一致（各題組該面向的等級百分比取平均；不適用不計入；
 -- 判斷用未四捨五入的平均，輸出的 pct 四捨五入到小數 1 位）。weak 並列時依面向固定順序取先者。
 create or replace function public.assess_draft_weak(p_assessment_id uuid)
@@ -630,7 +630,7 @@ begin
                         jsonb_build_object('dim', l.dim, 'pct', trim_scale(round(l.pct, 1)))
                         order by l.n), '[]'::jsonb)
                     from rr l
-                    where l.dim in ('語氣與禮貌', '文字品質')
+                    where l.dim in ('語氣與禮貌', '文字品質與標籤姓名正確性')
                       and l.pct is not null and l.pct < 70)
          )
     into v_out;
@@ -1399,7 +1399,7 @@ begin
                         jsonb_build_object('dim', l.dim, 'pct', trim_scale(round(l.pct, 1)))
                         order by l.n), '[]'::jsonb)
                     from rr l
-                    where l.dim in ('語氣與禮貌', '文字品質')
+                    where l.dim in ('語氣與禮貌', '文字品質與標籤姓名正確性')
                       and l.pct is not null and l.pct < 70)
          )
     into v_out;
