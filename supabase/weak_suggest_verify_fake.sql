@@ -153,7 +153,7 @@ begin
                          v_r like 'ERROR: ' || p_pattern);
 end $$;
 
--- 客服部（vr-cs）身分的捷徑
+-- 客戶關係部門（vr-cs）身分的捷徑
 create or replace function pg_temp.vr_cs(p_sql text, p_scalar boolean default true)
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', 'vr-cs@2motor.tw', p_sql, p_scalar);
@@ -298,7 +298,7 @@ $$;
 
 -- ============================================================
 -- 區段 1：權限與資料表保護
---   角色（客服部／總公司主管／店長／未開通／沒登入者／anon）× 四個新函式；
+--   角色（客戶關係部門／總公司主管／店長／未開通／沒登入者／anon）× 四個新函式；
 --   question_dims 的 select 與直接寫入；函式授權、security definer、RLS
 -- ============================================================
 do $$
@@ -344,9 +344,9 @@ begin
                                    || '/' || (select count(*) from public.drawn where question_id = %s)::text$q$,
                          v_draft, v_pq)));
 
-  -- question_dims 的 select：只有客服部看得到
+  -- question_dims 的 select：只有客戶關係部門看得到
   v_sig := format('select count(*)::text from public.question_dims where question_id = %s', v_pq);
-  perform pg_temp.vr_eq('1 權限', 'question_dims：客服部讀得到標記（1 筆）', '1',
+  perform pg_temp.vr_eq('1 權限', 'question_dims：客戶關係部門讀得到標記（1 筆）', '1',
     pg_temp.vr_as('authenticated', 'vr-cs@2motor.tw', v_sig, true));
   perform pg_temp.vr_eq('1 權限', 'question_dims：總公司主管讀不到（0 筆）', '0',
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', v_sig, true));
@@ -358,15 +358,15 @@ begin
     pg_temp.vr_as('authenticated', null, v_sig, true));
   perform pg_temp.vr_deny('1 權限', 'question_dims：anon 讀取被拒', 'anon', null, v_sig, '%permission denied%');
 
-  -- 直接寫入一律被拒（含客服部）
-  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客服部直接 insert 被拒',
+  -- 直接寫入一律被拒（含客戶關係部門）
+  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客戶關係部門直接 insert 被拒',
     format($q$insert into public.question_dims (question_id, dims) values (%s, array['問題掌握'])$q$, v_pq),
     '%permission denied%');
-  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客服部直接 update 被拒',
+  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客戶關係部門直接 update 被拒',
     $q$update public.question_dims set dims = array['問題掌握']$q$, '%permission denied%');
-  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客服部直接 delete 被拒',
+  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客戶關係部門直接 delete 被拒',
     'delete from public.question_dims', '%permission denied%');
-  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客服部直接 truncate 被拒',
+  perform pg_temp.vr_csdeny('1 權限', 'question_dims：客戶關係部門直接 truncate 被拒',
     'truncate public.question_dims', '%permission denied%');
   perform pg_temp.vr_deny('1 權限', 'question_dims：總公司主管直接 update 被拒', 'authenticated', 'vr-hq@2motor.tw',
     $q$update public.question_dims set dims = array['問題掌握']$q$, '%permission denied%');
@@ -475,7 +475,7 @@ begin
   perform pg_temp.vr_eq('2 刪除標記', '清除一題不影響別題（另一題仍是「風險意識」）', '風險意識', pg_temp.vr_d(q3));
 
   -- 連帶刪除：刪題組（用既有的 bank_delete_question），標記跟著消失
-  perform pg_temp.vr_csok('2 連帶刪除', '客服部刪除題組（既有 bank_delete_question）',
+  perform pg_temp.vr_csok('2 連帶刪除', '客戶關係部門刪除題組（既有 bank_delete_question）',
     format('select public.bank_delete_question(%s)', q3));
   perform pg_temp.vr_eq('2 連帶刪除', '題組刪除後：標記一併刪除（cascade）', '0',
     pg_temp.vr_q1(format('select count(*)::text from public.question_dims where question_id = %s', q3)));
@@ -504,7 +504,7 @@ $$;
 -- ============================================================
 -- 區段 3：assess_weak_profile（得分率與弱項）
 --   成績單一律以擁有者身分直接寫入（可指定 submitted_at、作廢、草稿），
---   再用客服部身分呼叫函式，把結果攤成「面向:百分比」字串比對。
+--   再用客戶關係部門身分呼叫函式，把結果攤成「面向:百分比」字串比對。
 -- ============================================================
 do $$
 declare
@@ -666,7 +666,7 @@ begin
                        from public.assess_suggest_pool('MI-9830') p where p.category like 'ZZ池%'$q$));
 
   -- 洗牌（既有 bank_reset）後 drawn_this_round 跟著變
-  perform pg_temp.vr_csok('4 建議題庫', '客服部洗牌「ZZ池甲」（既有 bank_reset）', $q$select public.bank_reset('ZZ池甲')$q$);
+  perform pg_temp.vr_csok('4 建議題庫', '客戶關係部門洗牌「ZZ池甲」（既有 bank_reset）', $q$select public.bank_reset('ZZ池甲')$q$);
   perform pg_temp.vr_eq('4 建議題庫', '洗牌後：P2 的 drawn_this_round 變 N，其餘照舊',
     '假題組P1:問題掌握+主動引導:Y:N,假題組P2::N:N,假題組P3:風險意識:Y:N,假題組P4::N:N',
     pg_temp.vr_cs(format(v_str, 'MI-9828')));
@@ -713,8 +713,8 @@ begin
   qd2 := pg_temp.vr_mkq('ZZ選D', 'D2');
 
   -- 草稿：全部經真正的 assess_start 建立
-  v_d1  := pg_temp.vr_cs($q$select public.assess_start('MI-9831')::text$q$)::uuid;                                   -- 客服部 1 的主草稿
-  v_d1b := pg_temp.vr_as('authenticated', 'vr-cs2@2motor.tw', $q$select public.assess_start('MI-9831')::text$q$, true)::uuid;  -- 客服部 2 對同一人的草稿
+  v_d1  := pg_temp.vr_cs($q$select public.assess_start('MI-9831')::text$q$)::uuid;                                   -- 客戶關係部門 1 的主草稿
+  v_d1b := pg_temp.vr_as('authenticated', 'vr-cs2@2motor.tw', $q$select public.assess_start('MI-9831')::text$q$, true)::uuid;  -- 客戶關係部門 2 對同一人的草稿
   v_d2  := pg_temp.vr_cs($q$select public.assess_start('MI-9839')::text$q$)::uuid;
   v_d3  := pg_temp.vr_cs($q$select public.assess_start('MI-9840')::text$q$)::uuid;
   v_d4  := pg_temp.vr_cs($q$select public.assess_start('MI-9842')::text$q$)::uuid;
@@ -834,7 +834,7 @@ begin
 
   -- ---------- 被拒 ----------
   -- 別人的草稿
-  perform pg_temp.vr_csdeny('5 被拒', '只能對自己的草稿：對另一位客服部的草稿被拒',
+  perform pg_temp.vr_csdeny('5 被拒', '只能對自己的草稿：對另一位客戶關係部門的草稿被拒',
     format($q$select count(*) from public.assess_pick(%L::uuid, array[%s]::bigint[])$q$, v_d1b, qa2), '%只有建立者本人%');
   perform pg_temp.vr_eq('5 被拒', '被拒後：別人的草稿沒被塞進題組', '0',
     pg_temp.vr_q1(format('select count(*)::text from public.assessment_items where assessment_id = %L::uuid', v_d1b)));

@@ -111,16 +111,16 @@ var SCHED = { employee_id: 'MI-0002', status: '已排定', assessment_id: null, 
 var DRAFT = { employee_id: 'MI-0003', status: '已排定', assessment_id: 'as-d', assessment_status: 'draft', checkup_id: 'ck-2' };
 var DONE = { employee_id: 'MI-0004', status: '已完成', assessment_id: 'as-9', assessment_status: 'submitted', checkup_id: 'ck-3' };
 
-eq(kinds(C.rosterActions(TODO, 'cs_admin', 2026, 4)), ['schedule'], '客服部：待排定只有排定');
-eq(kinds(C.rosterActions(SCHED, 'cs_admin', 2026, 4)), ['unschedule', 'begin'], '客服部：已排定無草稿 取消排定＋開始健檢');
+eq(kinds(C.rosterActions(TODO, 'cs_admin', 2026, 4)), ['schedule'], '客戶關係部門：待排定只有排定');
+eq(kinds(C.rosterActions(SCHED, 'cs_admin', 2026, 4)), ['unschedule', 'begin'], '客戶關係部門：已排定無草稿 取消排定＋開始健檢');
 eq(C.rosterActions(SCHED, 'cs_admin', 2026, 4).buttons[1].href, 'assess.html?mode=checkup&emp=MI-0002&year=2026&quarter=4', '開始健檢連結');
 eq(C.rosterActions(SCHED, 'cs_admin', 2026, 4).hint, '', '無草稿沒有提示');
 var d = C.rosterActions(DRAFT, 'cs_admin', 2026, 4);
-eq(kinds(d), ['continue'], '客服部：有草稿只有繼續健檢，不可取消排定');
+eq(kinds(d), ['continue'], '客戶關係部門：有草稿只有繼續健檢，不可取消排定');
 eq(d.buttons[0].href, 'assess.html?mode=checkup&emp=MI-0003&year=2026&quarter=4', '繼續健檢連結');
 eq(/放棄草稿/.test(d.hint), true, '有草稿提示先放棄草稿');
 var dn = C.rosterActions(DONE, 'cs_admin', 2026, 4);
-eq(kinds(dn), ['advice'], '客服部：已完成查看建議單');
+eq(kinds(dn), ['advice'], '客戶關係部門：已完成查看建議單');
 eq(dn.buttons[0].href, 'advice.html?assessment=as-9', '建議單連結');
 eq(kinds(C.rosterActions(DONE, 'hq_viewer', 2026, 4)), ['advice'], '主管：已完成可查看建議單');
 eq(kinds(C.rosterActions(DONE, 'store_manager', 2026, 4)), ['advice'], '店長：已完成可查看建議單');

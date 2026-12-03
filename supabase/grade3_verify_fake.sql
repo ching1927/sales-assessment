@@ -6,7 +6,7 @@
 --
 -- 怎麼跑：Supabase SQL Editor → New query → 貼上整份 → Run。
 -- 做了什麼：begin 之後建立假門市／假員工／假帳號（vr-gxxx@2motor.tw）／假成績單，
---   用真正的 assess_save_item、assess_save_dim_notes、assess_submit 以客服部身分跑完所有驗證，
+--   用真正的 assess_save_item、assess_save_dim_notes、assess_submit 以客戶關係部門身分跑完所有驗證，
 --   結果記在暫存表，最後 rollback（假資料全部消失）。
 --   「改制前就存在的舊單／舊草稿」以資料庫擁有者身分直接寫入（寫入當下暫時停用等級觸發器、寫完立刻恢復，
 --   整段在交易內，rollback 後一切復原）。
@@ -165,7 +165,7 @@ begin
   return v_id;
 end $$;
 
--- 以客服部 vr-gcs1 存評分與面向備註（走真正的函式）；p_notes 為 null 時不呼叫備註函式。回傳第一個失敗的結果文字，全成功回 OK
+-- 以客戶關係部門 vr-gcs1 存評分與面向備註（走真正的函式）；p_notes 為 null 時不呼叫備註函式。回傳第一個失敗的結果文字，全成功回 OK
 create or replace function pg_temp.vr_save(p_item uuid, p_levels jsonb, p_notes jsonb)
 returns text language plpgsql as $$
 declare
@@ -181,7 +181,7 @@ begin
   return case when r1 <> 'OK' then r1 else r2 end;
 end $$;
 
--- 以客服部 vr-gcs1 送出成績單；成功回「總分/判定/合格線」，失敗回 ERROR: 訊息
+-- 以客戶關係部門 vr-gcs1 送出成績單；成功回「總分/判定/合格線」，失敗回 ERROR: 訊息
 create or replace function pg_temp.vr_submit(p_asm uuid)
 returns text language plpgsql as $$
 begin
@@ -381,7 +381,7 @@ begin
   perform pg_temp.vr_eq('3 備註','問題掌握改成優良後，該面向備註被丟掉、預設訊息運用的保留','1/仍是尚可',
     pg_temp.vr_q1(format($q$select (select count(*) from jsonb_object_keys(dim_notes))::text || '/' || (dim_notes->>'預設訊息運用') from public.assessment_item_secrets where item_id = %L$q$, i)));
 
-  perform pg_temp.vr_deny('3 權限','另一位客服部（非建立者）被拒','authenticated', 'vr-gcs2@2motor.tw', format(v_nt, i, '{}'::jsonb), '%建立者本人%');
+  perform pg_temp.vr_deny('3 權限','另一位客戶關係部門（非建立者）被拒','authenticated', 'vr-gcs2@2motor.tw', format(v_nt, i, '{}'::jsonb), '%建立者本人%');
   perform pg_temp.vr_deny('3 權限','總公司主管被拒','authenticated', 'vr-ghq@2motor.tw', format(v_nt, i, '{}'::jsonb), '%沒有權限%');
   perform pg_temp.vr_deny('3 權限','店長被拒','authenticated', 'vr-gsm1@2motor.tw', format(v_nt, i, '{}'::jsonb), '%沒有權限%');
   perform pg_temp.vr_deny('3 權限','沒帳號的登入者被拒','authenticated', 'vr-gnobody@2motor.tw', format(v_nt, i, '{}'::jsonb), '%沒有權限%');
@@ -559,7 +559,7 @@ begin
     pg_temp.vr_as('authenticated', 'vr-gsm1@2motor.tw', $q$select count(*)::text from public.assessment_item_secrets where dim_notes <> '{}'::jsonb$q$, true));
   perform pg_temp.vr_eq('6 可見性','總公司主管讀機密表看到 0 筆','0',
     pg_temp.vr_as('authenticated', 'vr-ghq@2motor.tw', $q$select count(*)::text from public.assessment_item_secrets where dim_notes <> '{}'::jsonb$q$, true));
-  perform pg_temp.vr_eq('6 可見性','客服部讀得到面向備註（至少 1 筆）','true',
+  perform pg_temp.vr_eq('6 可見性','客戶關係部門讀得到面向備註（至少 1 筆）','true',
     pg_temp.vr_as('authenticated', 'vr-gcs1@2motor.tw', $q$select (count(*) >= 1)::text from public.assessment_item_secrets where dim_notes <> '{}'::jsonb$q$, true));
   perform pg_temp.vr_deny('6 可見性','店長不能直接改面向備註','authenticated', 'vr-gsm1@2motor.tw',
     $q$update public.assessment_item_secrets set dim_notes = '{}'::jsonb$q$, '%');

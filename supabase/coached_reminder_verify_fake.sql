@@ -265,10 +265,10 @@ begin
 
   perform pg_temp.vr_req('MI-9804', 'ZZ-C1', '待處理');
   perform pg_temp.vr_req('MI-9805', 'ZZ-C1', '已排定');
-  perform pg_temp.vr_req('MI-9806', 'ZZ-C1', '已取消', '客服部');
+  perform pg_temp.vr_req('MI-9806', 'ZZ-C1', '已取消', '客戶關係部門');
   perform pg_temp.vr_req('MI-9807', 'ZZ-C1', '已取消', '店長');
   perform pg_temp.vr_req('MI-9814', 'ZZ-C1', '已完成');
-  perform pg_temp.vr_req('MI-9815', 'ZZ-C1', '已取消', '客服部');
+  perform pg_temp.vr_req('MI-9815', 'ZZ-C1', '已取消', '客戶關係部門');
   perform pg_temp.vr_req('MI-9815', 'ZZ-C1', '待處理');
   -- 開單前就存在、且已完成的舊回報不影響判斷：給 9801 一筆「開單前」的已完成回報
   insert into public.exam_requests
@@ -314,7 +314,7 @@ begin
     $q$select public.coached_reminder_run()$q$, '%permission denied%');
   perform pg_temp.vr_deny('0 結構', 'authenticated 直接呼叫 coached_pending_rows 被拒', 'authenticated', 'vr-cs1@2motor.tw',
     $q$select * from public.coached_pending_rows()$q$, '%permission denied%');
-  perform pg_temp.vr_deny('0 結構', '客服部也不能直接改改善單的 last_reminded_at', 'authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('0 結構', '客戶關係部門也不能直接改改善單的 last_reminded_at', 'authenticated', 'vr-cs1@2motor.tw',
     $q$update public.improvement_tickets set last_reminded_at = now()$q$, '%permission denied%');
   perform pg_temp.vr_deny('0 結構', 'anon 呼叫 coached_pending 被拒', 'anon', null,
     $q$select * from public.coached_pending()$q$, '%permission denied%');
@@ -377,7 +377,7 @@ $$;
 -- ============================================================
 do $$
 begin
-  perform pg_temp.vr_eq('2 角色', '客服部看到全部尚未約考', 'MI-9801,MI-9802,MI-9803,MI-9806,MI-9807,MI-9813,MI-9816,MI-9817',
+  perform pg_temp.vr_eq('2 角色', '客戶關係部門看到全部尚未約考', 'MI-9801,MI-9802,MI-9803,MI-9806,MI-9807,MI-9813,MI-9816,MI-9817',
     pg_temp.vr_pend('vr-cs1@2motor.tw'));
   perform pg_temp.vr_eq('2 角色', '總公司主管看到全部', 'MI-9801,MI-9802,MI-9803,MI-9806,MI-9807,MI-9813,MI-9816,MI-9817',
     pg_temp.vr_pend('vr-hq@2motor.tw'));
@@ -388,7 +388,7 @@ begin
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', $q$select public.coached_pending_count()::text$q$, true));
   perform pg_temp.vr_eq('2 角色', '紅點數：店長乙 1 人', '1',
     pg_temp.vr_as('authenticated', 'vr-sm2@2motor.tw', $q$select public.coached_pending_count()::text$q$, true));
-  perform pg_temp.vr_eq('2 角色', '紅點數：客服部、主管不加（0）', '0/0',
+  perform pg_temp.vr_eq('2 角色', '紅點數：客戶關係部門、主管不加（0）', '0/0',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw', $q$select public.coached_pending_count()::text$q$, true) || '/' ||
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select public.coached_pending_count()::text$q$, true));
   perform pg_temp.vr_eq('2 角色', '店長甲看不到 9801 以外門市的預填資料（9813 不在清單）', '0',
@@ -402,7 +402,7 @@ begin
   perform pg_temp.vr_own($q$update public.exam_requests set mgr_seen = false where employee_id = 'MI-9805'$q$);
   perform pg_temp.vr_eq('2 角色', '既有 exam_req_badge 不變：店長甲有 1 筆未看回覆→1', '1',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
-  perform pg_temp.vr_eq('2 角色', '既有 exam_req_badge 不變：客服部＝待處理總數', pg_temp.vr_q1($q$select count(*)::text from public.exam_requests where status = '待處理'$q$),
+  perform pg_temp.vr_eq('2 角色', '既有 exam_req_badge 不變：客戶關係部門＝待處理總數', pg_temp.vr_q1($q$select count(*)::text from public.exam_requests where status = '待處理'$q$),
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
   perform pg_temp.vr_eq('2 角色', '既有 exam_req_badge 不變：主管 0', '0',
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
@@ -459,11 +459,11 @@ begin
   perform pg_temp.vr_eq('3 排程', '9816（X3 沒有店長帳號）：留一筆 skipped 並寫明原因', 'skipped/true',
     pg_temp.vr_q1(format($q$select status || '/' || (last_error like '%%沒有可寄送的收件人%%')::text from public.mail_outbox
       where kind = 'coached_reminder' and request_id = %L::uuid limit 1$q$, pg_temp.vr_get('t9816'))));
-  perform pg_temp.vr_eq('3 排程', '寄信紀錄：客服部看得到提醒信，且收件人欄位只含 2motor.tw 信箱', 'true',
+  perform pg_temp.vr_eq('3 排程', '寄信紀錄：客戶關係部門看得到提醒信，且收件人欄位只含 2motor.tw 信箱', 'true',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw',
       $q$select (count(*) >= 8 and bool_and(coalesce(array_to_string(to_emails, ',') ~ '^([a-z0-9._%+-]+@2motor\.tw(,|$))*$', false)))::text
          from public.mail_outbox where kind = 'coached_reminder'$q$, true));
-  perform pg_temp.vr_eq('3 排程', '店長看不到寄信紀錄（只有客服部）', '0',
+  perform pg_temp.vr_eq('3 排程', '店長看不到寄信紀錄（只有客戶關係部門）', '0',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', $q$select count(*)::text from public.mail_outbox$q$, true));
 
   -- 第 4 天
@@ -480,8 +480,8 @@ begin
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw',
       format($q$select public.exam_req_create('複檢', 'MI-9801', array[%L::date], null, '假備註', %L::uuid)::text$q$,
              (now() at time zone 'Asia/Taipei')::date + 3, pg_temp.vr_get('t9801')), false));
-  -- 9802：客服部作廢（取消）改善單；9803：結案
-  perform pg_temp.vr_eq('3 排程', '客服部取消 9802 的改善單、結案 9803 的改善單（直接改狀態模擬）', 'OK/OK',
+  -- 9802：客戶關係部門作廢（取消）改善單；9803：結案
+  perform pg_temp.vr_eq('3 排程', '客戶關係部門取消 9802 的改善單、結案 9803 的改善單（直接改狀態模擬）', 'OK/OK',
     pg_temp.vr_own($q$update public.improvement_tickets set status = 'cancelled', cancelled_at = now(), cancel_reason = '假取消' where employee_id = 'MI-9802'$q$) || '/' ||
     pg_temp.vr_own($q$update public.improvement_tickets set status = 'closed', closed_at = now() where employee_id = 'MI-9803'$q$));
   -- 9806：店長重填輔導紀錄（coached_at 改成 11-15 10:00，比上次提醒新）

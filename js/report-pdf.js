@@ -12,7 +12,7 @@
               'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   var LIB_TIMEOUT = 20000, IMG_TIMEOUT = 5000;
   var LIB_ERR = 'PDF 產生工具載入失敗，請檢查網路後再試一次。';
-  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客服部。';
+  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客戶關係部門。';
   var PAGE_W = 794, PAGE_H = 1123, TOP = 34, BOT = 44, CONTENT_H = PAGE_H - TOP - BOT, SCALE = 2;
   var LOGO = 'img/logo.png';
   var SHORT = ['資訊', '預設', '掌握', '引導', '風險', '語氣', '文字'];
@@ -294,7 +294,7 @@
   }
 
   // ===== 取資料 =====
-  // opts: { person:{name,id,hire}, assessmentId, withTitle(完整版 true：客服部、店長、總公司主管), viaRpc(店長與主管 true：題名與備註走 fullreport_items，並多印題組備註), storeName(code)->名稱 }
+  // opts: { person:{name,id,hire}, assessmentId, withTitle(完整版 true：客戶關係部門、店長、總公司主管), viaRpc(店長與主管 true：題名與備註走 fullreport_items，並多印題組備註), storeName(code)->名稱 }
   function loadModel(opts) {
     var Api = root.BackofficeApi;
     return Api.loadEmployeeAssessments(opts.person.id).then(function (rows) {

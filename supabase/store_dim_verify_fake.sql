@@ -114,7 +114,7 @@ declare
   yr text := 'ZZ-D1=3[1-0-2-0-0-1-1];ZZ-D2=1[1-1-1-1-1-1-1];ZZ-D3=0[0-0-0-0-0-0-0];ZZ-D4=1[0-0-0-0-1-0-0]';
 begin
   -- 1. 三種角色皆可呼叫（結果相同＝店長也看全部門市）
-  perform pg_temp.vr_eq('角色', '客服部可呼叫', yr, pg_temp.vr_dims('authenticated', cs, date '2026-01-01', date '2026-12-31'));
+  perform pg_temp.vr_eq('角色', '客戶關係部門可呼叫', yr, pg_temp.vr_dims('authenticated', cs, date '2026-01-01', date '2026-12-31'));
   perform pg_temp.vr_eq('角色', '總公司主管可呼叫', yr, pg_temp.vr_dims('authenticated', 'vd-hq@2motor.tw', date '2026-01-01', date '2026-12-31'));
   perform pg_temp.vr_eq('角色', '店長（甲店）也看到全部門市', yr, pg_temp.vr_dims('authenticated', 'vd-sm@2motor.tw', date '2026-01-01', date '2026-12-31'));
   -- 2. 非授權角色被擋

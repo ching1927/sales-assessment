@@ -1,7 +1,7 @@
 /*
  * 帳號管理資料層（只給 accounts.html 用）：登入檢查、帳號清單、新增／修改／移除、操作紀錄、白話錯誤訊息。
  * 資料表、檢視、欄位名稱以 supabase/accounts_schema.sql 與 roster_schema.sql 為準。
- * 護欄（至少留一位客服部、不能移除或降級自己、信箱網域）由資料庫把關，這裡只負責把訊息白話顯示。
+ * 護欄（至少留一位客戶關係部門、不能移除或降級自己、信箱網域）由資料庫把關，這裡只負責把訊息白話顯示。
  * 不把 session／token 寫進 console 或網址列。
  */
 (function () {
@@ -36,7 +36,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }

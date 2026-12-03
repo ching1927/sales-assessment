@@ -142,7 +142,7 @@ begin
                          v_r like 'ERROR: ' || p_pattern);
 end $$;
 
--- 客服部身分的捷徑
+-- 客戶關係部門身分的捷徑
 create or replace function pg_temp.vr_cs(p_sql text, p_scalar boolean default true)
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', 'vr-cs@2motor.tw', p_sql, p_scalar);
@@ -297,14 +297,14 @@ begin
     'TABLE(id bigint, category text, code text, title text, steps jsonb, drawn boolean)',
     pg_temp.vr_q1($q$select pg_get_function_result('public.bank_list_questions()'::regprocedure)$q$));
 
-  perform pg_temp.vr_eq('2 列表', '客服部：依分類第一次出現順序、再依 id 排序，drawn 旗標正確',
+  perform pg_temp.vr_eq('2 列表', '客戶關係部門：依分類第一次出現順序、再依 id 排序，drawn 旗標正確',
     'K1:N,K2:Y,K3:N,L1:Y,L2:N,M1:N',
     pg_temp.vr_cs($q$
       select string_agg(t.code || ':' || case when t.drawn then 'Y' else 'N' end, ',' order by t.n)
       from public.bank_list_questions() with ordinality as t(id, category, code, title, steps, drawn, n)
       where t.category like 'ZZ序%'$q$));
 
-  perform pg_temp.vr_eq('2 列表', '客服部：能讀到題組名稱與步驟（含考點）', '6',
+  perform pg_temp.vr_eq('2 列表', '客戶關係部門：能讀到題組名稱與步驟（含考點）', '6',
     pg_temp.vr_cs($q$
       select count(*)::text from public.bank_list_questions() t
       where t.category like 'ZZ序%' and t.title like '假題組%'
@@ -432,7 +432,7 @@ begin
   d2 := pg_temp.vr_mkq('ZZ刪', 'D2');
   insert into public.drawn (question_id) values (d1), (d2);
 
-  perform pg_temp.vr_csok('4 刪除', '客服部刪除題組成功', format('select public.bank_delete_question(%s)', d1));
+  perform pg_temp.vr_csok('4 刪除', '客戶關係部門刪除題組成功', format('select public.bank_delete_question(%s)', d1));
   perform pg_temp.vr_eq('4 刪除', '該題已不存在', '0',
     pg_temp.vr_q1(format('select count(*)::text from public.questions where id = %s', d1)));
   perform pg_temp.vr_eq('4 刪除', '該題的已抽記錄一併清除', '0',
@@ -627,7 +627,7 @@ begin
   loop
     for w in
       select * from (values
-        ('客服部（已登入）', 'authenticated', 'vr-cs@2motor.tw'),
+        ('客戶關係部門（已登入）', 'authenticated', 'vr-cs@2motor.tw'),
         ('anon',             'anon',          null::text)
       ) as r(label, rol, email)
     loop
@@ -753,17 +753,17 @@ begin
       '報錯，訊息含：permission denied', v_r, v_r like 'ERROR: permission denied%');
   end loop;
 
-  -- assess_* 與 bank_* 仍可用（客服部）
+  -- assess_* 與 bank_* 仍可用（客戶關係部門）
   v_r := pg_temp.vr_cs('select count(*)::text from public.assess_categories()');
-  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：assess_categories 客服部仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
+  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：assess_categories 客戶關係部門仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
   v_r := pg_temp.vr_cs('select count(*)::text from public.assess_candidates()');
-  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：assess_candidates 客服部仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
+  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：assess_candidates 客戶關係部門仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
   v_r := pg_temp.vr_cs('select count(*)::text from public.bank_list_questions()');
-  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：bank_list_questions 客服部仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
+  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：bank_list_questions 客戶關係部門仍可用', '數字', v_r, v_r ~ '^[0-9]+$');
   v_r := pg_temp.vr_cs($q$select public.bank_save_question(null, 'ZZ庫停用', 'Z1', '停用後新增', '[{"action":"a","point":"b"}]'::jsonb)::text$q$);
-  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：bank_save_question 客服部仍可新增', '數字', v_r, v_r ~ '^[0-9]+$');
+  perform pg_temp.vr_rec('9 停用舊抽選器', '停用後：bank_save_question 客戶關係部門仍可新增', '數字', v_r, v_r ~ '^[0-9]+$');
   v_r := pg_temp.vr_cs($q$select public.bank_reset('ZZ庫停用')$q$, false);
-  perform pg_temp.vr_eq('9 停用舊抽選器', '停用後：bank_reset 客服部仍可用', 'OK', v_r);
+  perform pg_temp.vr_eq('9 停用舊抽選器', '停用後：bank_reset 客戶關係部門仍可用', 'OK', v_r);
 
   -- 不刪函式、不動 app_secret 與題庫資料
   select count(*) into v_n from pg_proc p

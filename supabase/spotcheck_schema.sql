@@ -136,7 +136,7 @@ $$;
 
 -- ---------- 3. 資料表 ----------
 
--- 一次抽查（客服部登記）
+-- 一次抽查（客戶關係部門登記）
 create table if not exists public.spot_inspections (
   id uuid primary key default gen_random_uuid(),
   employee_id text not null references public.employees(id) on update cascade,
@@ -250,7 +250,7 @@ grant select on public.spot_inspections to authenticated;
 grant select on public.spot_tickets     to authenticated;
 grant select on public.spot_probations  to authenticated;
 
--- 客服部、總公司主管：全看；店長：只看 store_code 等於自己門市；其他（含沒帳號）什麼都看不到
+-- 客戶關係部門、總公司主管：全看；店長：只看 store_code 等於自己門市；其他（含沒帳號）什麼都看不到
 drop policy if exists spot_inspections_select on public.spot_inspections;
 create policy spot_inspections_select on public.spot_inspections
   for select to authenticated
@@ -344,7 +344,7 @@ $$;
 
 -- ---------- 7. 對外函式 ----------
 
--- 抽查對象名單（客服部）：在職、納入考核、不是新人（到職日起 90 天內算新人；沒填到職日視為正式）、目前不在考核期
+-- 抽查對象名單（客戶關係部門）：在職、納入考核、不是新人（到職日起 90 天內算新人；沒填到職日視為正式）、目前不在考核期
 create or replace function public.spot_candidates()
 returns table(id text, nickname text, full_name text, store_code text, job_title text, hire_date date)
 language plpgsql
@@ -367,7 +367,7 @@ begin
 end;
 $$;
 
--- 登記一次抽查（客服部）。
+-- 登記一次抽查（客戶關係部門）。
 -- 驗證人員資格、七面向等級（缺一不可、不適用最多 2 個）、不適當必填原因；寫入抽查；
 -- p_message ＝「訊息抽檢-LINE聊天室網址」：去頭尾空白後必填、符合 ^https?://[^[:space:]]+$（不分大小寫）、長度 <= 500，
 -- 存去空白後的值；這項驗證排在其他所有驗證之後（其他錯誤優先）。
@@ -498,9 +498,9 @@ begin
 end;
 $$;
 
--- 作廢單據（客服部）：原因必填；不刪除；已作廢不可再作廢。
+-- 作廢單據（客戶關係部門）：原因必填；不刪除；已作廢不可再作廢。
 -- 次數永遠由「有效單」即時計算，作廢後自動少算；
--- 作廢不會倒回去取消已開出的紅單或回考核期（那要靠客服部自己作廢紅單、取消回考核期）。
+-- 作廢不會倒回去取消已開出的紅單或回考核期（那要靠客戶關係部門自己作廢紅單、取消回考核期）。
 create or replace function public.spot_void_ticket(p_ticket_id uuid, p_reason text)
 returns void
 language plpgsql
@@ -541,7 +541,7 @@ begin
 end;
 $$;
 
--- 回填輔導（客服部，或該門市的店長）：日期、備註必填；作廢的單不能回填；可重填修改。
+-- 回填輔導（客戶關係部門，或該門市的店長）：日期、備註必填；作廢的單不能回填；可重填修改。
 -- 店長對「找不到、別間門市」的單一律只回同一句通用訊息，不讓店長藉單號探知別間門市的單是否存在。
 create or replace function public.spot_coach(p_ticket_id uuid, p_coached_on date, p_note text)
 returns void
@@ -586,7 +586,7 @@ begin
 end;
 $$;
 
--- 標記已執行（客服部）：待執行 → 已執行，記日期（台北今天）與人
+-- 標記已執行（客戶關係部門）：待執行 → 已執行，記日期（台北今天）與人
 create or replace function public.spot_mark_executed(p_probation_id uuid)
 returns void
 language plpgsql
@@ -621,7 +621,7 @@ begin
 end;
 $$;
 
--- 取消回考核期（客服部，誤判時用）：狀態改已取消、清除 employees.probation_since；原因必填；已通過者不可取消
+-- 取消回考核期（客戶關係部門，誤判時用）：狀態改已取消、清除 employees.probation_since；原因必填；已通過者不可取消
 create or replace function public.spot_cancel_probation(p_probation_id uuid, p_reason text)
 returns void
 language plpgsql

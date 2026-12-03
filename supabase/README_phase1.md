@@ -6,27 +6,27 @@
 
 1. **考核期**：新進同仁在「考核期」不能回覆顧客。新人考核合格線一律 **70 分**（初考、補考相同），通過就轉為「已上線」，並進入「待開通回覆權限」清單。不管到職多久，沒通過就一直是考核期。
 2. **新人標籤**：到職 3 個月（90 天）內顯示「新人」，**只是辨認用**，與能不能回覆無關。標籤顯示規則：考核期者顯示「考核期」；到職 90 天內另顯示「新人」；其他顯示「已上線」。
-3. **回考核期**（現有 `probation_since` 機制，之後由客服部手動拉回，第一期不改它的觸發方式）：回考核期者同樣是考核期，補考合格線仍是 **85**（正式員工標準，沿用現有 `tenure_source = '考核期'` 的行為）；通過 85 分除了清除 `probation_since`，也要進入「待開通回覆權限」清單。**（老闆 2026-11-03 追加）** `period_status` 是「是否考核期」的單一事實：抽查拉回考核期（`spot_register` 觸發回考核期）時，同步設 `period_status = '考核期'`；客服部取消回考核期（`spot_cancel_probation`，誤判復原）時，同步把 `period_status` 設回 `已上線`；已通過的回考核期不可取消的既有規則不變。**（審查建議，老闆 2026-11-03 追加）** 考核期的人（`period_status = '考核期'`）不能回覆顧客、不抽查：`spot_candidates` 名單排除、`spot_register` 拒絕（訊息沿用「該員工目前在考核期，不能抽查」）。
+3. **回考核期**（現有 `probation_since` 機制，之後由客戶關係部門手動拉回，第一期不改它的觸發方式）：回考核期者同樣是考核期，補考合格線仍是 **85**（正式員工標準，沿用現有 `tenure_source = '考核期'` 的行為）；通過 85 分除了清除 `probation_since`，也要進入「待開通回覆權限」清單。**（老闆 2026-11-03 追加）** `period_status` 是「是否考核期」的單一事實：抽查拉回考核期（`spot_register` 觸發回考核期）時，同步設 `period_status = '考核期'`；客戶關係部門取消回考核期（`spot_cancel_probation`，誤判復原）時，同步把 `period_status` 設回 `已上線`；已通過的回考核期不可取消的既有規則不變。**（審查建議，老闆 2026-11-03 追加）** 考核期的人（`period_status = '考核期'`）不能回覆顧客、不抽查：`spot_candidates` 名單排除、`spot_register` 拒絕（訊息沿用「該員工目前在考核期，不能抽查」）。
 4. **固定 3 題組**：一場考核固定考基礎、進階、綜合各 1 題（共 3 個「核心題組」）。分類清單存 `app_settings` 的 `exam_core_categories`（逗號分隔，預設 `基礎,進階,綜合`），日後新增分類只改設定。
 5. **弱項追加題**：核心題組評完後，用「這一場」核心題組的成績找弱項（5 個可標記面向：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識，得分率最低的至多 2 個，且得分率必須 < 85%；語氣與禮貌、文字品質與標籤姓名正確性不拿來挑題），針對弱項從題庫隨機再出題（沿用「弱項建議題組」的標記與選題邏輯，**允許與核心題組同分類**）。追加題**不算入總分、判定、弱項最弱面向、七面向分析與改善單**，只記在成績單上當輔導參考。沒有弱項（全部 ≥ 85%）就不追加。追加題只記「追加開始時間」，不做倒數。
-6. **待開通清單**：考核通過（新人 ≥ 70；回考核期 ≥ 85）時自動新增一筆「待開通」；客服部去 LINE 官方帳號開通後，按「已開通」留紀錄（日期、人）。
+6. **待開通清單**：考核通過（新人 ≥ 70；回考核期 ≥ 85）時自動新增一筆「待開通」；客戶關係部門去 LINE 官方帳號開通後，按「已開通」留紀錄（日期、人）。
 7. **待考回報**：資格改成：`新人` 回報＝在職、納入考核、`period_status = '考核期'` 且 `probation_since is null`（不再用到職 90 天判斷）；`回考核期` 回報＝在職、納入考核、`probation_since is not null`；`複檢` 不變。
 
 ## 二、資料庫物件（`security definer`、`set search_path`、`revoke … from public, anon` 再 `grant execute … to authenticated`；函式內驗角色；錯誤訊息繁中）
 
 - `employees.period_status text not null default '已上線'`（check：`考核期`/`已上線`）、`employees.passed_on date null`。**既有資料遷移**：目前 `employees_with_tenure.tenure_group = '新人'`（到職 90 天內）、在職、納入考核、且「沒有任何已送出未作廢、判定為及格或優秀的成績單」者 → `考核期`；其餘 → `已上線`；`probation_since is not null` 者一律 `考核期`。遷移要寫在腳本內並可重複執行（重跑不得把已上線的人改回考核期）。`employees_with_tenure` 要重建以帶出新欄位（drop 後重建並重做權限，內容與最新版相同再加新欄位）。
 - `assessment_items.is_extra boolean not null default false`；`assessments.extra_started_at timestamptz null`。`assessment_items` 原本「同一場每個分類最多一個題組」的唯一限制，改成**只對 `is_extra = false` 生效**（部分唯一索引）。
-- 新表 `reply_activations`：id uuid pk、employee_id、employee_label、store_code、assessment_id uuid、passed_on date、status（`待開通`/`已開通`）、done_on date null、done_by（信箱）null、created_at。RLS：客服部、總公司主管全部 select；店長自己門市；直接寫入全收回。
-- `assess_core_categories()` → text[]：客服部；讀 `app_settings.exam_core_categories`（解析、去空白、去重；沒設定回預設三類）。
+- 新表 `reply_activations`：id uuid pk、employee_id、employee_label、store_code、assessment_id uuid、passed_on date、status（`待開通`/`已開通`）、done_on date null、done_by（信箱）null、created_at。RLS：客戶關係部門、總公司主管全部 select；店長自己門市；直接寫入全收回。
+- `assess_core_categories()` → text[]：客戶關係部門；讀 `app_settings.exam_core_categories`（解析、去空白、去重；沒設定回預設三類）。
 - `assess_start`（修改，保留全部既有行為）：員工 `period_status = '考核期'` 且 `probation_since is null` → `tenure = '新人'`（合格線 70），`tenure_source` 維持 `'自動'`；`probation_since is not null` 維持既有（正式、`考核期`、85）；`period_status = '已上線'` 者維持既有判斷。
 - `assess_draw`（不改）；網頁用核心分類清單當 `p_cats` 一次抽 3 題。
-- `assess_draft_weak(p_assessment_id uuid)` → jsonb：客服部、自己的草稿；只用 `is_extra = false` 的題組、必須每題都已評完；回傳 `{ "rates": [{dim,pct}（七個面向）], "weak": [{dim,pct}（5 面向中 < 85 的最低至多 2 個）], "always_low": [{dim,pct}（語氣與禮貌、文字品質與標籤姓名正確性 < 70）] }`。
-- `assess_add_extra(p_assessment_id uuid, p_question_ids bigint[])` → 回傳欄位與 `assess_draw` 相同（以 `assess_pick` 為範本，同一把鎖）：客服部、自己的草稿；核心題組（`is_extra=false`）必須已有且全部評完；題組不存在、重複、已在這場考核內都拒絕；一次最多 4 題、整場追加題最多 4 題；寫入 `is_extra = true`，**不受每分類一題限制**，第一次呼叫時寫 `assessments.extra_started_at`；同樣更新 drawn／category_last 並判斷 repeated。
+- `assess_draft_weak(p_assessment_id uuid)` → jsonb：客戶關係部門、自己的草稿；只用 `is_extra = false` 的題組、必須每題都已評完；回傳 `{ "rates": [{dim,pct}（七個面向）], "weak": [{dim,pct}（5 面向中 < 85 的最低至多 2 個）], "always_low": [{dim,pct}（語氣與禮貌、文字品質與標籤姓名正確性 < 70）] }`。
+- `assess_add_extra(p_assessment_id uuid, p_question_ids bigint[])` → 回傳欄位與 `assess_draw` 相同（以 `assess_pick` 為範本，同一把鎖）：客戶關係部門、自己的草稿；核心題組（`is_extra=false`）必須已有且全部評完；題組不存在、重複、已在這場考核內都拒絕；一次最多 4 題、整場追加題最多 4 題；寫入 `is_extra = true`，**不受每分類一題限制**，第一次呼叫時寫 `assessments.extra_started_at`；同樣更新 drawn／category_last 並判斷 repeated。
 - `assess_submit`（修改，保留全部既有行為）：總分、題組分數平均、判定、`weakest_dims` **只用 `is_extra = false` 的題組**；追加題一樣要求評完才能送出；送出後依規則 1、3 處理考核期：新人（`tenure = '新人'`）總分 ≥ 70 且員工 `period_status = '考核期'` → 設 `已上線`、`passed_on`、新增 `reply_activations`；回考核期者（`tenure_source = '考核期'`）總分 ≥ 85 → 既有清除 `probation_since` 行為不變，另設 `已上線`、`passed_on`、新增待開通。**同一張成績單不可重複新增待開通**。
 - 所有以 `assessment_items` 計算「面向平均得分率、弱項分析、改善單判定」的檢視與函式（backoffice_schema.sql 的 analytics 檢視、`assessment_summaries`、`assess_weak_profile`、`improvement_*`、成績單相關函式等）都必須排除 `is_extra = true`（`item_count` 也只算核心題組）。要逐一盤點並在 README 列出清單。
-- `activation_mark_done(p_id uuid)`：客服部；`待開通` → `已開通`，記 done_on（台北日期）與 done_by；已開通者拒絕。
+- `activation_mark_done(p_id uuid)`：客戶關係部門；`待開通` → `已開通`，記 done_on（台北日期）與 done_by；已開通者拒絕。
 - `exam_req_candidates` 與 `exam_req_create`（修改，保留既有行為）：新人資格依規則 7。
-- `exam_req_badge()`（修改）：客服部＝待處理回報數 ＋ 待開通數；其餘角色不變。
+- `exam_req_badge()`（修改）：客戶關係部門＝待處理回報數 ＋ 待開通數；其餘角色不變。
 - `spot_register`（修改，老闆追加）：觸發回考核期時，除了設 `probation_since`，也設 `period_status = '考核期'`，其餘行為不變。
 - `spot_cancel_probation`（修改，老闆追加）：取消時，除了清除 `probation_since`，也把該員 `period_status` 設回 `已上線`，其餘行為不變。
 - `spot_candidates`（修改，老闆追加）：名單多一個條件 `period_status <> '考核期'`，其餘條件不變。
@@ -36,9 +36,9 @@
 
 ## 三、網頁
 
-- `assess.html`：選考生並按「準備考核」後，**自動用 `assess_core_categories()` 一次抽 3 題**，進入評分（不再讓客服部選分類、不再顯示「弱項與建議題組」面板；若核心分類在題庫裡缺題導致抽不出來，顯示明確錯誤並可退回舊的選分類流程）；核心 3 題評完按「分析弱項」→ 呼叫 `assess_draft_weak`；有弱項就顯示弱項與建議追加題（用 `js/suggest.js` 選題，新增選項允許同分類）、客服部可換題、按「追加弱項題」呼叫 `assess_add_extra` 後繼續評分（追加題標示「追加題・不算總分」，並顯示追加開始時間）；沒有弱項或客服部選「不追加」就直接送出。結果頁：總分與判定只看核心題組，追加題另列，通過者顯示「已加入待開通」；未通過顯示可再約補考。
+- `assess.html`：選考生並按「準備考核」後，**自動用 `assess_core_categories()` 一次抽 3 題**，進入評分（不再讓客戶關係部門選分類、不再顯示「弱項與建議題組」面板；若核心分類在題庫裡缺題導致抽不出來，顯示明確錯誤並可退回舊的選分類流程）；核心 3 題評完按「分析弱項」→ 呼叫 `assess_draft_weak`；有弱項就顯示弱項與建議追加題（用 `js/suggest.js` 選題，新增選項允許同分類）、客戶關係部門可換題、按「追加弱項題」呼叫 `assess_add_extra` 後繼續評分（追加題標示「追加題・不算總分」，並顯示追加開始時間）；沒有弱項或客戶關係部門選「不追加」就直接送出。結果頁：總分與判定只看核心題組，追加題另列，通過者顯示「已加入待開通」；未通過顯示可再約補考。
 - `reports.html` 成績單詳情：追加題區塊獨立顯示（「弱項追加題・不算入總分」）；雷達圖只用核心題組。
-- `requests.html`（客服部）：新增「待開通回覆權限」區塊（清單、已開通按鈕、狀態篩選）；導覽紅點含待開通數（`exam_req_badge`）。
+- `requests.html`（客戶關係部門）：新增「待開通回覆權限」區塊（清單、已開通按鈕、狀態篩選）；導覽紅點含待開通數（`exam_req_badge`）。
 - `roster.html`：標籤顯示規則依第一節第 2 點（考核期、新人、已上線）；名冊與其他處原有「新人／正式」顯示若與此衝突，以此為準，但不得破壞既有篩選。「考核期」標籤只看 `period_status`（資料庫已讓它與 `probation_since` 同步，不必再 OR 判斷）；**網頁新增人員時要明確帶 `period_status = '考核期'`**（資料庫預設是已上線）。
 - 「待考回報」的三項前置條件**尚未確認，第一期不做**，維持現有影片勾選。
 
@@ -67,10 +67,10 @@
 
 **新增**
 - 欄位：`employees.period_status`（text not null default `'已上線'`，check 只收考核期／已上線，約束名 `employees_period_status_check`）、`employees.passed_on`（date）、`assessment_items.is_extra`（boolean not null default false）、`assessments.extra_started_at`（timestamptz）。
-- 資料表 `reply_activations`（欄位照規格；`assessment_id` 可空、外鍵 `on delete set null`；`employee_id` 外鍵 `on update cascade on delete cascade`；check `reply_activations_status_fields`：待開通不可有開通資料、已開通必須有日期與人）。索引：`reply_activations_status_idx`、`reply_activations_store_idx`、`reply_activations_one_per_assessment`（同一張成績單最多一筆，唯一部分索引）。RLS policy `reply_activations_select`（客服部、總公司主管全部；店長本店；其他沒有）；`authenticated` 只有 select，`anon` 全無，直接寫入全收回。
+- 資料表 `reply_activations`（欄位照規格；`assessment_id` 可空、外鍵 `on delete set null`；`employee_id` 外鍵 `on update cascade on delete cascade`；check `reply_activations_status_fields`：待開通不可有開通資料、已開通必須有日期與人）。索引：`reply_activations_status_idx`、`reply_activations_store_idx`、`reply_activations_one_per_assessment`（同一張成績單最多一筆，唯一部分索引）。RLS policy `reply_activations_select`（客戶關係部門、總公司主管全部；店長本店；其他沒有）；`authenticated` 只有 select，`anon` 全無，直接寫入全收回。
 - 唯一部分索引 `assessment_items_one_core_per_category`（`(assessment_id, category) where not is_extra`），取代原本的 `unique (assessment_id, category)` 約束（用查出來的名稱 drop，不寫死）。
 - `app_settings` 新增兩列：`exam_core_categories`（`基礎,進階,綜合`，已有就不動）、`phase1_migrated_on`（遷移完成記號，值為遷移當天台北日期）。
-- 函式：`assess_core_categories()`、`assess_draft_weak(uuid)`、`assess_add_extra(uuid, bigint[])`、`activation_mark_done(uuid)`（授權 `authenticated`，函式內驗客服部）；內部 `phase1_migrate_period_status()`（任何網頁角色都不能呼叫）。全部 `security definer`、固定 `search_path = public, pg_temp`、`revoke … from public, anon` 再 `grant execute … to authenticated`。
+- 函式：`assess_core_categories()`、`assess_draft_weak(uuid)`、`assess_add_extra(uuid, bigint[])`、`activation_mark_done(uuid)`（授權 `authenticated`，函式內驗客戶關係部門）；內部 `phase1_migrate_period_status()`（任何網頁角色都不能呼叫）。全部 `security definer`、固定 `search_path = public, pg_temp`、`revoke … from public, anon` 再 `grant execute … to authenticated`。
 
 **修改（簽名與回傳型別都不變）**
 - `assess_start`：以 spotcheck 版為基礎，只多一段 `elsif period_status = '考核期'`（probation_since 為空）→ 新人／自動，不管到職日、不用手動指定。
@@ -100,7 +100,7 @@
 
 ### 與規格的差異／實作時的解讀（沒有改規格正文；以下請老闆或規格作者確認）
 
-1. **遷移只做一次（用記號）**：規格要求「重跑不得把已上線的人改回考核期」。實作成：遷移完成後在 `app_settings` 寫 `phase1_migrated_on`，之後重跑看到記號就整段略過。好處是連客服部之後手動調整的結果也不會被重跑覆蓋。為此多了一個內部函式 `phase1_migrate_period_status()` 與這一列設定（規格沒列，屬實作細節）。**若要刻意重新遷移，需先刪掉那一列設定**。
+1. **遷移只做一次（用記號）**：規格要求「重跑不得把已上線的人改回考核期」。實作成：遷移完成後在 `app_settings` 寫 `phase1_migrated_on`，之後重跑看到記號就整段略過。好處是連客戶關係部門之後手動調整的結果也不會被重跑覆蓋。為此多了一個內部函式 `phase1_migrate_period_status()` 與這一列設定（規格沒列，屬實作細節）。**若要刻意重新遷移，需先刪掉那一列設定**。
 2. **`employees_with_tenure` 的「再加新欄位」**：規格「內容與最新版相同再加新欄位」，我解讀為 `period_status`、`passed_on` 兩個新欄位（由 `e.*` 自動帶出），沒有再多加計算欄位（標籤文字由網頁依規則組合）。
 3. **`exam_req_create` 新人資格的錯誤訊息**改為「這位人員不是新人（考核期者才能以「新人」回報，已上線者不行）」。仍含「不是新人」三字，所以舊訊息比對仍成立；其餘訊息不變。
 4. **`assess_core_categories` 同時接受半形「,」與全形「，」**（規格只寫逗號分隔）；沒設定、空字串、只有逗號與空白都回預設三類。
@@ -113,7 +113,7 @@
 ### 已知限制與注意事項
 
 1. **新增人員的資料庫預設是「已上線」**（規格指定）。網頁（`roster.html` 新增人員）**會明確帶 `period_status = '考核期'`**（老闆已確認）；若哪天有別的入口（SQL Editor 直接新增、匯入腳本）沒帶，新人就不會進考核期。上線後建議定期查：`select id, hire_date from public.employees where status = '在職' and include_in_assessment and period_status = '已上線' and passed_on is null and hire_date >= (now() at time zone 'Asia/Taipei')::date - 90;`（列出的人要不是遷移前就已上線，就是漏帶考核期）。
-2. **取消回考核期把人設回「已上線」的前提**：被抽查拉回考核期的都是「已上線的正式業務」。若異常資料中有人是「考核期新人」又同時有 `probation_since`（例如遷移時新人也有 `probation_since`），客服部取消他的回考核期，會一併把他設成已上線。這種人在實務上不該存在，若有請先人工確認。
+2. **取消回考核期把人設回「已上線」的前提**：被抽查拉回考核期的都是「已上線的正式業務」。若異常資料中有人是「考核期新人」又同時有 `probation_since`（例如遷移時新人也有 `probation_since`），客戶關係部門取消他的回考核期，會一併把他設成已上線。這種人在實務上不該存在，若有請先人工確認。
 3. **舊驗證腳本 `exam_request_verify_fake.sql` 已依新人規則更新**（老闆決定）：假新人建立時就是考核期；原本「全優送出後同一人可再回報新人」改成「通過後轉已上線，不可再以新人回報」；新增「已上線的新人標籤者（到職 10 天）不能報新人」；開頭多一個前置檢查（要先執行 `phase1_schema.sql`）。在新環境重跑 **388/388 全過**。`README_exam_request.md` 裡寫的「N＝386」已過期，現在是 388（那份文件不在本次修改範圍，沒改）。
 4. **驗證腳本會暫時動到約束與遷移記號**（整段在交易內、最後 rollback，沒有任何殘留）：區段 2 會暫時拿掉遷移完成記號重跑遷移、暫時 drop 再加回 `accounts_employees_job_title_len` 約束（為了測職稱超過 20 字的保護），其餘都是直接寫入假資料。因為這些動作會對 `employees` 取鎖，**請在沒人使用系統的時段執行**；腳本開頭有 5 秒 `lock_timeout`，拿不到鎖會整段停下（不會卡住別人，rollback 後無影響）。
 5. 轉為已上線／待開通不會倒回：作廢成績單（`assess_void`）後員工仍是已上線、待開通仍在（規格「作廢不倒回」）。

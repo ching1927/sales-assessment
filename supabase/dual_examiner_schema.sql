@@ -184,7 +184,7 @@ create table if not exists public.assessment_examiners (
 );
 
 comment on table public.assessment_examiners is
-  '雙考官考核的兩位考官（抽籤結果，開考時寫入並鎖定）。信箱只有客服部讀得到。';
+  '雙考官考核的兩位考官（抽籤結果，開考時寫入並鎖定）。信箱只有客戶關係部門讀得到。';
 
 alter table public.assessment_examiners enable row level security;
 revoke all on table public.assessment_examiners from public, anon, authenticated;
@@ -456,7 +456,7 @@ begin
       raise exception '該員工已有一張舊式單人考核草稿，請先完成或放棄它，才能開始雙考官考核';
     end if;
 
-    -- 考官名單：恰好 2 位啟用中，且都是客服部帳號
+    -- 考官名單：恰好 2 位啟用中，且都是客戶關係部門帳號
     select array_agg(p.email order by p.email), array_agg(p.display_name order by p.email)
       into v_pool, v_names
     from public.assess_examiner_pool p
@@ -464,7 +464,7 @@ begin
     if coalesce(cardinality(v_pool), 0) <> 2
        or (select count(*) from public.app_users u
             where u.email = any(v_pool) and u.role = 'cs_admin') <> 2 then
-      raise exception '考官名單設定不正確：需要恰好 2 位啟用中的考官，且都必須是客服部帳號';
+      raise exception '考官名單設定不正確：需要恰好 2 位啟用中的考官，且都必須是客戶關係部門帳號';
     end if;
 
     select * into v_tenure, v_source from public.assess_resolve_tenure(v_emp, p_tenure_override);
@@ -509,7 +509,7 @@ end;
 $$;
 
 -- ---------- D4. assess_my_drafts：我是考官之一的雙考官草稿 ----------
--- 只回傳「我在 assessment_examiners 裡」的草稿（所以不是考官的客服部看到空陣列）；
+-- 只回傳「我在 assessment_examiners 裡」的草稿（所以不是考官的客戶關係部門看到空陣列）；
 -- 不含任何信箱，對方只給暱稱；進度＝已評完七面向的題組數／該位考官負責的題組數。
 create or replace function public.assess_my_drafts()
 returns jsonb
@@ -914,7 +914,7 @@ select '新函式權限：登入者可執行、anon 不可',
 --   C. 改寫 assess_save_item（4 參數）、assess_save_dim_notes、assess_add_image、assess_remove_image：
 --        擁有者檢查改呼叫 assess_owns_item；雙考官時對考核列只取共享鎖（for share）並更新自己的 last_saved_at。
 --        他人題組不可寫、自己已交卷不可寫。非雙考官路徑逐行不變。
---   D. assess_abandon：雙考官草稿任何客服部可放棄整張；只要有任何一位考官已交卷就拒絕（請先撤回送出，撤回函式在第三段）。
+--   D. assess_abandon：雙考官草稿任何客戶關係部門可放棄整張；只要有任何一位考官已交卷就拒絕（請先撤回送出，撤回函式在第三段）。
 --   E. assess_draft_weak、assess_add_extra：雙考官草稿一律拒絕（規則5：不做弱項追加題）
 --   F. assess_start（舊單人開考）：該員工已有進行中的雙考官草稿 → 拒絕
 --   G. storage policy assess_notes_insert、assess_notes_delete：改用題組擁有者判斷（條數、名稱不變；delete 保留清孤兒檔那一支）
@@ -1351,7 +1351,7 @@ begin
     raise exception '只有草稿可以放棄';
   end if;
 
-  -- 【雙考官】任何客服部都可放棄整張（上面 assess_assert_cs 已限客服部）；但只要有任何一位考官已交卷就拒絕，
+  -- 【雙考官】任何客戶關係部門都可放棄整張（上面 assess_assert_cs 已限客戶關係部門）；但只要有任何一位考官已交卷就拒絕，
   -- 要先「撤回送出」。鎖順序：考核（上面 for update）→ 考官表 → 題組（下面 cascade 刪除）。
   if v_a.is_dual then
     perform 1 from public.assessment_examiners e where e.assessment_id = v_a.id for update;

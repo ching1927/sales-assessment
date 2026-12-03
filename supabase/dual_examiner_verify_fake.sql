@@ -5,7 +5,7 @@
 -- ⚠️ 尚未在真實 Supabase 執行，待老闆同意後才執行（且必須先執行過 dual_examiner_schema.sql 第一段）。
 --
 -- 怎麼跑：Supabase SQL Editor → New query → 貼上整份 → Run。
--- 做了什麼：begin 之後建立假門市／假員工／假帳號（vr-ex1、vr-ex2＝假考官，vr-cs3＝不在名單的客服部，vr-hq、vr-sm1），
+-- 做了什麼：begin 之後建立假門市／假員工／假帳號（vr-ex1、vr-ex2＝假考官，vr-cs3＝不在名單的客戶關係部門，vr-hq、vr-sm1），
 --   把「考官名單」在交易內暫時換成兩位假考官（若已套用本機種子名單，真實考官在交易內暫時停用，rollback 後原樣還原），
 --   用 set_config('request.jwt.claims', …) ＋ set local role 模擬各角色登入，真的呼叫 assess_start_dual、assess_my_drafts、
 --   assess_draw、assess_pick、assess_start，把每一項斷言的結果記在暫存表，最後 rollback（假資料全部消失）。
@@ -16,7 +16,7 @@
 --   assess_my_drafts 內容與權限、RLS、健檢與舊單人流程行為不變。
 -- 【第二段（DB-2）驗證：區段 11～16；需先執行過 dual_examiner_schema.sql 的第二段】
 --   擁有者改寫：他人題組不可寫、已交卷不可寫、自己題組可寫並更新 last_saved_at（評分／備註／面向備註／附圖）、
---   storage policy（insert／delete）、放棄各情境（考官A、考官B、第三位客服部、已有人交卷被拒、單人草稿不變）、
+--   storage policy（insert／delete）、放棄各情境（考官A、考官B、第三位客戶關係部門、已有人交卷被拒、單人草稿不變）、
 --   雙考官追加題被拒、舊 assess_start 守衛、單人／健檢／新人流程逐項不變。
 --   假員工另外用到 MI-9934～MI-9940。
 -- 【第三段（DB-3）驗證：區段 17～23；需先執行過 dual_examiner_schema.sql 的第三段】
@@ -723,9 +723,9 @@ declare
   v_a0 text := pg_temp.vr_q1('select count(*)::text from public.assessments');
   j jsonb;
 begin
-  perform pg_temp.vr_eq('6 身分','不在考官名單的客服部（vr-cs3）不可開考','true',
+  perform pg_temp.vr_eq('6 身分','不在考官名單的客戶關係部門（vr-cs3）不可開考','true',
     pg_temp.vr_lk(pg_temp.vr_sd('vr-cs3@2motor.tw', 'MI-9952') ->> 'error', '%只有考官名單內%'));
-  perform pg_temp.vr_eq('6 身分','不在名單的客服部，即使該員工已有雙考官草稿也不能「開」（不回傳別人的草稿）','true',
+  perform pg_temp.vr_eq('6 身分','不在名單的客戶關係部門，即使該員工已有雙考官草稿也不能「開」（不回傳別人的草稿）','true',
     pg_temp.vr_lk(pg_temp.vr_sd('vr-cs3@2motor.tw', 'MI-9901') ->> 'error', '%只有考官名單內%'));
   perform pg_temp.vr_deny('6 身分','總公司主管不可開考','authenticated', 'vr-hq@2motor.tw', $q$select public.assess_start_dual('MI-9952')$q$, '%沒有權限%');
   perform pg_temp.vr_deny('6 身分','店長不可開考','authenticated', 'vr-sm1@2motor.tw', $q$select public.assess_start_dual('MI-9952')$q$, '%沒有權限%');
@@ -777,8 +777,8 @@ begin
   delete from public.assess_examiner_pool where email = 'vr-cs3@2motor.tw';
 
   update public.assess_examiner_pool set email = 'vr-ghost@2motor.tw' where email = 'vr-ex2@2motor.tw';
-  perform pg_temp.vr_eq('6 名單','名單裡有人在 app_users 沒有帳號（不是客服部）：報名單設定不正確','true',
-    pg_temp.vr_lk(pg_temp.vr_sd('vr-ex1@2motor.tw', 'MI-9952') ->> 'error', '%考官名單設定不正確%客服部帳號%'));
+  perform pg_temp.vr_eq('6 名單','名單裡有人在 app_users 沒有帳號（不是客戶關係部門）：報名單設定不正確','true',
+    pg_temp.vr_lk(pg_temp.vr_sd('vr-ex1@2motor.tw', 'MI-9952') ->> 'error', '%考官名單設定不正確%客戶關係部門帳號%'));
   update public.assess_examiner_pool set email = 'vr-ex2@2motor.tw' where email = 'vr-ghost@2motor.tw';
 
   insert into public.app_users (email, role, store_code) values ('vr-ghost@2motor.tw', 'hq_viewer', null);
@@ -814,7 +814,7 @@ begin
     format($q$select count(*) from public.assess_draw(%L::uuid, array['ZZ分類D'])$q$, a), '%雙考官考核的題組在開考時已自動抽好%抽題%');
   perform pg_temp.vr_deny('7 守衛','assess_draw：另一位考官也被拒','authenticated', 'vr-ex2@2motor.tw',
     format($q$select count(*) from public.assess_draw(%L::uuid, array['ZZ分類D'])$q$, a), '%雙考官考核的題組在開考時已自動抽好%');
-  perform pg_temp.vr_deny('7 守衛','assess_draw：第三位客服部也被拒','authenticated', 'vr-cs3@2motor.tw',
+  perform pg_temp.vr_deny('7 守衛','assess_draw：第三位客戶關係部門也被拒','authenticated', 'vr-cs3@2motor.tw',
     format($q$select count(*) from public.assess_draw(%L::uuid, array['ZZ分類D'])$q$, a), '%雙考官考核的題組在開考時已自動抽好%');
   perform pg_temp.vr_deny('7 守衛','assess_pick：開考者對雙考官草稿被拒（中文訊息）','authenticated', 'vr-ex1@2motor.tw',
     format($q$select count(*) from public.assess_pick(%L::uuid, array[%s::bigint])$q$, a, v_q1), '%雙考官考核的題組在開考時已自動抽好%選題%');
@@ -923,8 +923,8 @@ begin
     ((k ->> 'my_slot')::int = v_s2)::text || '/' || (k ->> 'opened_by_me') || '/' || (k ->> 'other_name')
     || '/' || ((k ->> 'my_submitted_at') is not null)::text || '/' || (k ->> 'other_submitted'));
 
-  -- 非考官的客服部看不到別人的 slot 資訊
-  perform pg_temp.vr_eq('8 草稿清單','不在考官名單的客服部（vr-cs3）：清單是空陣列','[]',
+  -- 非考官的客戶關係部門看不到別人的 slot 資訊
+  perform pg_temp.vr_eq('8 草稿清單','不在考官名單的客戶關係部門（vr-cs3）：清單是空陣列','[]',
     pg_temp.vr_cs('vr-cs3@2motor.tw', 'select public.assess_my_drafts()::text'));
   perform pg_temp.vr_deny('8 草稿清單','總公司主管被拒','authenticated', 'vr-hq@2motor.tw', 'select public.assess_my_drafts()', '%沒有權限%');
   perform pg_temp.vr_deny('8 草稿清單','店長被拒','authenticated', 'vr-sm1@2motor.tw', 'select public.assess_my_drafts()', '%沒有權限%');
@@ -943,7 +943,7 @@ end
 $$;
 
 -- ============================================================
--- 區段 9：RLS（店長、主管讀不到考官表；考官名單只有客服部）與直接寫入權限
+-- 區段 9：RLS（店長、主管讀不到考官表；考官名單只有客戶關係部門）與直接寫入權限
 -- ============================================================
 do $$
 declare
@@ -951,38 +951,38 @@ declare
   v_all text := pg_temp.vr_q1('select count(*)::text from public.assessment_examiners');
   v_pool text := pg_temp.vr_q1('select count(*)::text from public.assess_examiner_pool');
 begin
-  perform pg_temp.vr_eq('9 RLS','客服部（考官）讀得到全部考官表','true',
+  perform pg_temp.vr_eq('9 RLS','客戶關係部門（考官）讀得到全部考官表','true',
     (pg_temp.vr_cs('vr-ex1@2motor.tw', 'select count(*)::text from public.assessment_examiners') = v_all and v_all::int > 0)::text);
-  perform pg_temp.vr_eq('9 RLS','客服部（非考官 vr-cs3）也讀得到考官表（設計：只開 cs_admin select）','true',
+  perform pg_temp.vr_eq('9 RLS','客戶關係部門（非考官 vr-cs3）也讀得到考官表（設計：只開 cs_admin select）','true',
     (pg_temp.vr_cs('vr-cs3@2motor.tw', 'select count(*)::text from public.assessment_examiners') = v_all)::text);
   perform pg_temp.vr_eq('9 RLS','店長讀不到考官表（0 列）','0', pg_temp.vr_cs('vr-sm1@2motor.tw', 'select count(*)::text from public.assessment_examiners'));
   perform pg_temp.vr_eq('9 RLS','總公司主管讀不到考官表（0 列）','0', pg_temp.vr_cs('vr-hq@2motor.tw', 'select count(*)::text from public.assessment_examiners'));
   perform pg_temp.vr_eq('9 RLS','有登入但未開通帳號讀不到考官表（0 列）','0', pg_temp.vr_cs('vr-nobody@2motor.tw', 'select count(*)::text from public.assessment_examiners'));
   perform pg_temp.vr_deny('9 RLS','未登入（anon）讀考官表被拒','anon', null, 'select count(*) from public.assessment_examiners', '%permission denied%');
-  perform pg_temp.vr_deny('9 RLS','客服部不能直接新增考官列','authenticated', 'vr-ex1@2motor.tw',
+  perform pg_temp.vr_deny('9 RLS','客戶關係部門不能直接新增考官列','authenticated', 'vr-ex1@2motor.tw',
     format($q$insert into public.assessment_examiners (assessment_id, slot, email, display_name, scope) values (%L::uuid, 1, 'x@2motor.tw', 'x', '基礎')$q$, a), '%permission denied%');
-  perform pg_temp.vr_deny('9 RLS','客服部不能直接修改考官列（抽籤結果、交卷時間都只能由函式改）','authenticated', 'vr-ex1@2motor.tw',
+  perform pg_temp.vr_deny('9 RLS','客戶關係部門不能直接修改考官列（抽籤結果、交卷時間都只能由函式改）','authenticated', 'vr-ex1@2motor.tw',
     format($q$update public.assessment_examiners set submitted_at = now() where assessment_id=%L::uuid$q$, a), '%permission denied%');
-  perform pg_temp.vr_deny('9 RLS','客服部不能直接刪除考官列','authenticated', 'vr-ex1@2motor.tw',
+  perform pg_temp.vr_deny('9 RLS','客戶關係部門不能直接刪除考官列','authenticated', 'vr-ex1@2motor.tw',
     format($q$delete from public.assessment_examiners where assessment_id=%L::uuid$q$, a), '%permission denied%');
 
-  perform pg_temp.vr_eq('9 RLS','考官名單：客服部讀得到','true', (pg_temp.vr_cs('vr-cs3@2motor.tw', 'select count(*)::text from public.assess_examiner_pool') = v_pool)::text);
+  perform pg_temp.vr_eq('9 RLS','考官名單：客戶關係部門讀得到','true', (pg_temp.vr_cs('vr-cs3@2motor.tw', 'select count(*)::text from public.assess_examiner_pool') = v_pool)::text);
   perform pg_temp.vr_eq('9 RLS','考官名單：店長、主管、未開通帳號都讀不到（0 列）','0/0/0',
     pg_temp.vr_cs('vr-sm1@2motor.tw', 'select count(*)::text from public.assess_examiner_pool') || '/'
     || pg_temp.vr_cs('vr-hq@2motor.tw', 'select count(*)::text from public.assess_examiner_pool') || '/'
     || pg_temp.vr_cs('vr-nobody@2motor.tw', 'select count(*)::text from public.assess_examiner_pool'));
   perform pg_temp.vr_deny('9 RLS','考官名單：未登入（anon）被拒','anon', null, 'select count(*) from public.assess_examiner_pool', '%permission denied%');
-  perform pg_temp.vr_deny('9 RLS','考官名單：客服部不能直接修改（只能在 SQL Editor 改）','authenticated', 'vr-ex1@2motor.tw',
+  perform pg_temp.vr_deny('9 RLS','考官名單：客戶關係部門不能直接修改（只能在 SQL Editor 改）','authenticated', 'vr-ex1@2motor.tw',
     $q$update public.assess_examiner_pool set active = false$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 RLS','考官名單：客服部不能直接新增','authenticated', 'vr-ex1@2motor.tw',
+  perform pg_temp.vr_deny('9 RLS','考官名單：客戶關係部門不能直接新增','authenticated', 'vr-ex1@2motor.tw',
     $q$insert into public.assess_examiner_pool (email, display_name) values ('x@2motor.tw', 'x')$q$, '%permission denied%');
 
-  perform pg_temp.vr_eq('9 RLS','雙考官草稿：店長、主管看不到那張考核與題組（草稿只有客服部）','0/0/0/0',
+  perform pg_temp.vr_eq('9 RLS','雙考官草稿：店長、主管看不到那張考核與題組（草稿只有客戶關係部門）','0/0/0/0',
     pg_temp.vr_cs('vr-sm1@2motor.tw', format($q$select count(*)::text from public.assessments where id=%L::uuid$q$, a)) || '/'
     || pg_temp.vr_cs('vr-hq@2motor.tw', format($q$select count(*)::text from public.assessments where id=%L::uuid$q$, a)) || '/'
     || pg_temp.vr_cs('vr-sm1@2motor.tw', format($q$select count(*)::text from public.assessment_items where assessment_id=%L::uuid$q$, a)) || '/'
     || pg_temp.vr_cs('vr-hq@2motor.tw', format($q$select count(*)::text from public.assessment_items where assessment_id=%L::uuid$q$, a)));
-  perform pg_temp.vr_eq('9 RLS','客服部讀得到新欄位：is_dual、slot 暱稱、examiner_slot（基礎 3 題屬考官1）','true/VX1,VX2/3',
+  perform pg_temp.vr_eq('9 RLS','客戶關係部門讀得到新欄位：is_dual、slot 暱稱、examiner_slot（基礎 3 題屬考官1）','true/VX1,VX2/3',
     pg_temp.vr_cs('vr-cs3@2motor.tw', format($q$select is_dual::text || '/' || least(slot1_name, slot2_name) || ',' || greatest(slot1_name, slot2_name) from public.assessments where id=%L::uuid$q$, a))
     || '/' || pg_temp.vr_cs('vr-cs3@2motor.tw', format($q$select count(*)::text from public.assessment_items where assessment_id=%L::uuid and examiner_slot = 1$q$, a)));
   perform pg_temp.vr_deny('9 RLS','assess_draw_dual_items 內部函式：登入者不可直接呼叫（不能繞過開考）','authenticated', 'vr-ex1@2motor.tw',
@@ -1032,7 +1032,7 @@ $$;
 
 -- ============================================================
 -- 第二段（DB-2）驗證：擁有者改寫＋放棄規則＋追加題拒絕＋assess_start 守衛（區段 11～16）
--- 假員工：MI-9934（主要流程）、MI-9935／9936／9937（放棄：考官A／考官B／第三位客服部）、MI-9938（已有人交卷的放棄）、
+-- 假員工：MI-9934（主要流程）、MI-9935／9936／9937（放棄：考官A／考官B／第三位客戶關係部門）、MI-9938（已有人交卷的放棄）、
 --         MI-9939（追加題被拒）、MI-9940（單人草稿放棄）；舊單人草稿用第一段建立的 MI-9946、健檢草稿用 MI-9948。
 -- ============================================================
 
@@ -1193,7 +1193,7 @@ begin
     (not (j ? 'error'))::text || '/' || (select count(*)::text from public.assessment_items where assessment_id = v_a and examiner_slot = s1)
     || '/' || (select count(*)::text from public.assessment_items where assessment_id = v_a and examiner_slot = 3 - s1));
 
-  perform pg_temp.vr_eq('12 擁有者','雙考官：自己的題組 true、對方的題組 false（兩個方向）、非考官客服部 false','true/false/true/false/false',
+  perform pg_temp.vr_eq('12 擁有者','雙考官：自己的題組 true、對方的題組 false（兩個方向）、非考官客戶關係部門 false','true/false/true/false/false',
     pg_temp.vr_q1(format($q$select public.assess_owns_item(%1$L::uuid, %3$L)::text || '/' || public.assess_owns_item(%1$L::uuid, %4$L)::text
       || '/' || public.assess_owns_item(%2$L::uuid, %4$L)::text || '/' || public.assess_owns_item(%2$L::uuid, %3$L)::text
       || '/' || public.assess_owns_item(%1$L::uuid, %5$L)::text$q$, m1, o1, e1, e2, e3)));
@@ -1218,7 +1218,7 @@ begin
       || '/' || public.assess_owns_item(%2$L::uuid, %3$L)::text || '/' || public.assess_owns_item(%2$L::uuid, %4$L)::text$q$, v_li, v_ci, e3, e1)));
 
   -- 給 policy 用的包裝：只回答「我自己」
-  perform pg_temp.vr_eq('12 擁有者','assess_i_own_item：考官1 看自己的題組 true、對方的 false；考官2 相反；非考官客服部 false','true/false/false/true/false',
+  perform pg_temp.vr_eq('12 擁有者','assess_i_own_item：考官1 看自己的題組 true、對方的 false；考官2 相反；非考官客戶關係部門 false','true/false/false/true/false',
     pg_temp.vr_cs(e1, format($q$select public.assess_i_own_item(%L::uuid)::text$q$, m1)) || '/'
     || pg_temp.vr_cs(e1, format($q$select public.assess_i_own_item(%L::uuid)::text$q$, o1)) || '/'
     || pg_temp.vr_cs(e2, format($q$select public.assess_i_own_item(%L::uuid)::text$q$, m1)) || '/'
@@ -1272,9 +1272,9 @@ begin
     || '/' || pg_temp.vr_ts_new(v_a, e1) || '/' || pg_temp.vr_ts_new(v_a, e2));
   perform pg_temp.vr_deny('13 評分','考官2 存考官1 的題組：被拒','authenticated', e2,
     format($q$select public.assess_save_item(%L::uuid, %L::jsonb, '偷改')$q$, m2, pg_temp.vr_top()::text), '%這個題組不是你負責的%');
-  perform pg_temp.vr_deny('13 評分','不在考官名單的客服部（vr-cs3）存任何一邊：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('13 評分','不在考官名單的客戶關係部門（vr-cs3）存任何一邊：被拒','authenticated', e3,
     format($q$select public.assess_save_item(%L::uuid, %L::jsonb, '偷改')$q$, m2, pg_temp.vr_top()::text), '%這個題組不是你負責的%');
-  perform pg_temp.vr_deny('13 評分','不在考官名單的客服部存對方那邊：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('13 評分','不在考官名單的客戶關係部門存對方那邊：被拒','authenticated', e3,
     format($q$select public.assess_save_item(%L::uuid, %L::jsonb, '偷改')$q$, o2, pg_temp.vr_top()::text), '%這個題組不是你負責的%');
   perform pg_temp.vr_denyset('13 評分','assess_save_item', format($q$select public.assess_save_item(%L::uuid, %L::jsonb, 'x')$q$, m2, pg_temp.vr_top()::text), 'hsna');
   perform pg_temp.vr_deny('13 評分','不存在的題組：找不到題組','authenticated', e1,
@@ -1304,7 +1304,7 @@ begin
   perform pg_temp.vr_ts_reset(v_a);
   perform pg_temp.vr_deny('13 面向備註','考官2 對考官1 的題組存面向備註：被拒','authenticated', e2,
     format($q$select public.assess_save_dim_notes(%L::uuid, '{"預設訊息運用":"偷改"}'::jsonb)$q$, m1), '%這個題組不是你負責的%');
-  perform pg_temp.vr_deny('13 面向備註','不在名單的客服部存面向備註：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('13 面向備註','不在名單的客戶關係部門存面向備註：被拒','authenticated', e3,
     format($q$select public.assess_save_dim_notes(%L::uuid, '{"預設訊息運用":"偷改"}'::jsonb)$q$, m1), '%這個題組不是你負責的%');
   perform pg_temp.vr_eq('13 面向備註','被拒後面向備註沒被改、最後暫存時間沒被更新','回覆太制式/false/false',
     pg_temp.vr_q1(format($q$select dim_notes ->> '預設訊息運用' from public.assessment_item_secrets where item_id=%L::uuid$q$, m1))
@@ -1323,13 +1323,13 @@ begin
   perform pg_temp.vr_ts_reset(v_a);
   perform pg_temp.vr_deny('13 附圖','考官2 在考官1 的題組新增圖片：被拒','authenticated', e2,
     format($q$select public.assess_add_image(%L::uuid, %L, 'image/jpeg', 1000)$q$, m1, pg_temp.vr_stpath(m1)), '%這個題組不是你負責的%');
-  perform pg_temp.vr_deny('13 附圖','不在名單的客服部新增圖片：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('13 附圖','不在名單的客戶關係部門新增圖片：被拒','authenticated', e3,
     format($q$select public.assess_add_image(%L::uuid, %L, 'image/jpeg', 1000)$q$, m1, pg_temp.vr_stpath(m1)), '%這個題組不是你負責的%');
   perform pg_temp.vr_deny('13 附圖','考官1 在對方的題組新增圖片：被拒','authenticated', e1,
     format($q$select public.assess_add_image(%L::uuid, %L, 'image/jpeg', 1000)$q$, o1, pg_temp.vr_stpath(o1)), '%這個題組不是你負責的%');
   perform pg_temp.vr_deny('13 附圖','考官2 刪考官1 的圖片：被拒','authenticated', e2,
     format($q$select public.assess_remove_image(%L::uuid)$q$, v_img), '%這個題組不是你負責的%');
-  perform pg_temp.vr_deny('13 附圖','不在名單的客服部刪圖片：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('13 附圖','不在名單的客戶關係部門刪圖片：被拒','authenticated', e3,
     format($q$select public.assess_remove_image(%L::uuid)$q$, v_img), '%這個題組不是你負責的%');
   perform pg_temp.vr_eq('13 附圖','被拒後圖片還在、最後暫存時間沒被更新','1/false/false',
     pg_temp.vr_q1(format($q$select count(*)::text from public.assessment_item_images where item_id=%L::uuid$q$, m1))
@@ -1414,7 +1414,7 @@ begin
     pg_temp.vr_lk(pg_temp.vr_stins(e1, pg_temp.vr_stpath(o1)), 'ERROR:%row-level security%'));
   perform pg_temp.vr_eq('14 Storage','雙考官：考官2 上傳到考官1 的題組路徑：被擋','true',
     pg_temp.vr_lk(pg_temp.vr_stins(e2, pg_temp.vr_stpath(m1)), 'ERROR:%row-level security%'));
-  perform pg_temp.vr_eq('14 Storage','雙考官：不在名單的客服部上傳到任何一邊：被擋','true/true',
+  perform pg_temp.vr_eq('14 Storage','雙考官：不在名單的客戶關係部門上傳到任何一邊：被擋','true/true',
     pg_temp.vr_lk(pg_temp.vr_stins(e3, pg_temp.vr_stpath(m1)), 'ERROR:%row-level security%') || '/'
     || pg_temp.vr_lk(pg_temp.vr_stins(e3, pg_temp.vr_stpath(o1)), 'ERROR:%row-level security%'));
   perform pg_temp.vr_eq('14 Storage','雙考官：路徑第一段是別張考核（用 MI-9901 那張的考核 id＋自己題組 id）：被擋','true',
@@ -1423,7 +1423,7 @@ begin
     pg_temp.vr_lk(pg_temp.vr_stins(e1, v_a::text || '/' || m1::text || '/' || gen_random_uuid()::text || '.gif'), 'ERROR:%row-level security%'));
 
   -- delete（RLS 擋住時刪 0 筆）
-  perform pg_temp.vr_eq('14 Storage','雙考官：考官2、非考官客服部刪考官1 題組的檔案：刪 0 筆（刪不掉）','0/0',
+  perform pg_temp.vr_eq('14 Storage','雙考官：考官2、非考官客戶關係部門刪考官1 題組的檔案：刪 0 筆（刪不掉）','0/0',
     pg_temp.vr_stdel(e2, p_m) || '/' || pg_temp.vr_stdel(e3, p_m));
   perform pg_temp.vr_eq('14 Storage','雙考官：考官1 刪對方題組的檔案：刪 0 筆','0', pg_temp.vr_stdel(e1, p_o));
 
@@ -1436,11 +1436,11 @@ begin
   perform pg_temp.vr_eq('14 Storage','雙考官：撤回後考官1 刪自己的檔案：刪 1 筆','1', pg_temp.vr_stdel(e1, p_m));
   perform pg_temp.vr_eq('14 Storage','雙考官：考官2 刪自己的檔案：刪 1 筆','1', pg_temp.vr_stdel(e2, p_o));
 
-  -- 孤兒檔：考核已不存在時，任何客服部都能清（保留原本那一支）
+  -- 孤兒檔：考核已不存在時，任何客戶關係部門都能清（保留原本那一支）
   p_orph := gen_random_uuid()::text || '/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.jpg';
   p_orph2 := gen_random_uuid()::text || '/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.jpg';
   insert into storage.objects (bucket_id, name) values ('assess-notes', p_orph), ('assess-notes', p_orph2);
-  perform pg_temp.vr_eq('14 Storage','孤兒檔（考核已不存在）：任何客服部都可刪（考官、非考官各刪一個）','1/1',
+  perform pg_temp.vr_eq('14 Storage','孤兒檔（考核已不存在）：任何客戶關係部門都可刪（考官、非考官各刪一個）','1/1',
     pg_temp.vr_stdel(e1, p_orph) || '/' || pg_temp.vr_stdel(e3, p_orph2));
   perform pg_temp.vr_eq('14 Storage','店長、主管、未開通帳號刪不掉任何檔案（0 筆）','0/0/0',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', format($q$with d as (delete from storage.objects where bucket_id='assess-notes' and name=%L returning 1) select count(*)::text from d$q$, p_m), true) || '/'
@@ -1451,9 +1451,9 @@ begin
   select id into v_leg from public.assessments where employee_id = 'MI-9946' and status = 'draft' and not is_dual;
   select id into v_li from public.assessment_items where assessment_id = v_leg order by seq limit 1;
   p_leg := pg_temp.vr_stpath(v_li);
-  perform pg_temp.vr_eq('14 Storage','單人草稿：建立者上傳成功；其他客服部（含考官）上傳被擋','OK/true',
+  perform pg_temp.vr_eq('14 Storage','單人草稿：建立者上傳成功；其他客戶關係部門（含考官）上傳被擋','OK/true',
     pg_temp.vr_stins(e3, p_leg) || '/' || pg_temp.vr_lk(pg_temp.vr_stins(e1, pg_temp.vr_stpath(v_li)), 'ERROR:%row-level security%'));
-  perform pg_temp.vr_eq('14 Storage','單人草稿：其他客服部刪不掉（0 筆）；建立者刪得掉（1 筆）','0/1',
+  perform pg_temp.vr_eq('14 Storage','單人草稿：其他客戶關係部門刪不掉（0 筆）；建立者刪得掉（1 筆）','0/1',
     pg_temp.vr_stdel(e1, p_leg) || '/' || pg_temp.vr_stdel(e3, p_leg));
   perform pg_temp.vr_eq('14 Storage','policy 仍是 3 條','3',
     pg_temp.vr_q1($q$select count(*)::text from pg_policies where schemaname='storage' and tablename='objects' and policyname like 'assess_notes_%'$q$));
@@ -1514,10 +1514,10 @@ begin
   perform pg_temp.vr_eq('15 放棄','考官B（不是開考者的那位）放棄：成功（空圖片陣列）、整張消失','{}/0/0',
     v_res || '/' || (select count(*)::text from public.assessments where id = v_b) || '/' || (select count(*)::text from public.assessment_examiners where assessment_id = v_b));
 
-  -- ===== 第三位客服部（不在考官名單的 cs_admin）放棄 MI-9937 =====
+  -- ===== 第三位客戶關係部門（不在考官名單的 cs_admin）放棄 MI-9937 =====
   v_c := (pg_temp.vr_sd(e2, 'MI-9937') ->> 'assessment_id')::uuid;
   v_res := pg_temp.vr_cs(e3, format($q$select public.assess_abandon(%L::uuid)::text$q$, v_c));
-  perform pg_temp.vr_eq('15 放棄','第三位客服部（非考官）放棄：成功、整張消失','{}/0/0/0',
+  perform pg_temp.vr_eq('15 放棄','第三位客戶關係部門（非考官）放棄：成功、整張消失','{}/0/0/0',
     v_res || '/' || (select count(*)::text from public.assessments where id = v_c) || '/' || (select count(*)::text from public.assessment_examiners where assessment_id = v_c)
     || '/' || (select count(*)::text from public.assessment_items where assessment_id = v_c));
 
@@ -1528,7 +1528,7 @@ begin
     format($q$select public.assess_abandon(%L::uuid)$q$, v_d), '%請先撤回送出%');
   perform pg_temp.vr_deny('15 放棄','已交卷的考官自己放棄也被拒','authenticated', e2,
     format($q$select public.assess_abandon(%L::uuid)$q$, v_d), '%請先撤回送出%');
-  perform pg_temp.vr_deny('15 放棄','第三位客服部放棄也被拒','authenticated', e3,
+  perform pg_temp.vr_deny('15 放棄','第三位客戶關係部門放棄也被拒','authenticated', e3,
     format($q$select public.assess_abandon(%L::uuid)$q$, v_d), '%請先撤回送出%');
   update public.assessment_examiners set submitted_at = now() where assessment_id = v_d and email = e1;
   perform pg_temp.vr_deny('15 放棄','兩位都交卷：仍被拒','authenticated', e3,
@@ -1541,7 +1541,7 @@ begin
     format($q$select public.assess_abandon(%L::uuid)$q$, v_d), '%請先撤回送出%');
   update public.assessment_examiners set submitted_at = null where assessment_id = v_d and email = e2;
   v_res := pg_temp.vr_cs(e3, format($q$select public.assess_abandon(%L::uuid)::text$q$, v_d));
-  perform pg_temp.vr_eq('15 放棄','兩位都撤回後：第三位客服部可以放棄','{}/0',
+  perform pg_temp.vr_eq('15 放棄','兩位都撤回後：第三位客戶關係部門可以放棄','{}/0',
     v_res || '/' || (select count(*)::text from public.assessments where id = v_d));
 
   -- ===== 權限 =====
@@ -1552,7 +1552,7 @@ begin
     || '/' || (select count(*)::text from public.assessment_items where assessment_id = pg_temp.vr_get('a34')::uuid)
     || '/' || (select count(*)::text from public.assessment_examiners where assessment_id = pg_temp.vr_get('a34')::uuid));
 
-  -- ===== 單人草稿：行為逐行不變（任一客服部都可放棄、回傳圖片路徑、歸還題池）=====
+  -- ===== 單人草稿：行為逐行不變（任一客戶關係部門都可放棄、回傳圖片路徑、歸還題池）=====
   v_single := pg_temp.vr_cs(e3, $q$select public.assess_start('MI-9940')::text$q$)::uuid;
   perform pg_temp.vr_cs(e3, format($q$select count(*)::text from public.assess_draw(%L::uuid, array['ZZ分類D'])$q$, v_single));
   select i.id into v_si from public.assessment_items i where i.assessment_id = v_single limit 1;
@@ -1562,7 +1562,7 @@ begin
   perform pg_temp.vr_eq('15 單人','（前置）單人草稿：1 個題組、1 張圖、沒有考官表資料','1/1/0',
     (select count(*)::text from public.assessment_items where assessment_id = v_single) || '/' || (select count(*)::text from public.assessment_item_images where item_id = v_si)
     || '/' || (select count(*)::text from public.assessment_examiners where assessment_id = v_single));
-  perform pg_temp.vr_eq('15 單人','單人草稿由另一位客服部（vr-ex2）放棄：成功並回傳圖片路徑','{' || v_path || '}',
+  perform pg_temp.vr_eq('15 單人','單人草稿由另一位客戶關係部門（vr-ex2）放棄：成功並回傳圖片路徑','{' || v_path || '}',
     pg_temp.vr_cs(e2, format($q$select public.assess_abandon(%L::uuid)::text$q$, v_single)));
   perform pg_temp.vr_eq('15 單人','單人草稿放棄後：考核與題組消失；was_drawn_before=false 才歸還題池（與舊行為一致）','0/0/true',
     (select count(*)::text from public.assessments where id = v_single) || '/' || (select count(*)::text from public.assessment_items where assessment_id = v_single)
@@ -1595,13 +1595,13 @@ begin
     format($q$select public.assess_draft_weak(%L::uuid)$q$, v_w), '%雙考官考核不支援弱項追加題%');
   perform pg_temp.vr_deny('16 追加題','assess_draft_weak：另一位考官也被拒','authenticated', e2,
     format($q$select public.assess_draft_weak(%L::uuid)$q$, v_w), '%雙考官考核不支援弱項追加題%');
-  perform pg_temp.vr_deny('16 追加題','assess_draft_weak：第三位客服部也被拒','authenticated', e3,
+  perform pg_temp.vr_deny('16 追加題','assess_draft_weak：第三位客戶關係部門也被拒','authenticated', e3,
     format($q$select public.assess_draft_weak(%L::uuid)$q$, v_w), '%雙考官考核不支援弱項追加題%');
   perform pg_temp.vr_deny('16 追加題','assess_add_extra：雙考官草稿被拒（開考者）','authenticated', e1,
     format($q$select count(*) from public.assess_add_extra(%L::uuid, array[%s::bigint])$q$, v_w, v_q), '%雙考官考核不支援弱項追加題%');
   perform pg_temp.vr_deny('16 追加題','assess_add_extra：另一位考官也被拒','authenticated', e2,
     format($q$select count(*) from public.assess_add_extra(%L::uuid, array[%s::bigint])$q$, v_w, v_q), '%雙考官考核不支援弱項追加題%');
-  perform pg_temp.vr_deny('16 追加題','assess_add_extra：第三位客服部也被拒','authenticated', e3,
+  perform pg_temp.vr_deny('16 追加題','assess_add_extra：第三位客戶關係部門也被拒','authenticated', e3,
     format($q$select count(*) from public.assess_add_extra(%L::uuid, array[%s::bigint])$q$, v_w, v_q), '%雙考官考核不支援弱項追加題%');
   perform pg_temp.vr_eq('16 追加題','被拒後沒有追加題、extra_started_at 沒被寫','0/(null)',
     pg_temp.vr_q1(format($q$select (select count(*)::text from public.assessment_items where assessment_id=%1$L::uuid and is_extra) || '/' || (select coalesce(extra_started_at::text, '(null)') from public.assessments where id=%1$L::uuid)$q$, v_w)));
@@ -1629,7 +1629,7 @@ begin
     $q$select public.assess_start('MI-9934')$q$, '%這位考生已有進行中的雙考官考核，請從草稿清單進入%');
   perform pg_temp.vr_deny('16 開考守衛','舊 assess_start：另一位考官呼叫也被拒（不會建出單人草稿）','authenticated', e2,
     $q$select public.assess_start('MI-9934')$q$, '%這位考生已有進行中的雙考官考核%');
-  perform pg_temp.vr_deny('16 開考守衛','舊 assess_start：第三位客服部呼叫也被拒','authenticated', e3,
+  perform pg_temp.vr_deny('16 開考守衛','舊 assess_start：第三位客戶關係部門呼叫也被拒','authenticated', e3,
     $q$select public.assess_start('MI-9934')$q$, '%這位考生已有進行中的雙考官考核%');
   perform pg_temp.vr_eq('16 開考守衛','被拒後沒有新增任何考核（這位員工仍只有那一張）','true',
     (pg_temp.vr_q1($q$select count(*)::text from public.assessments where employee_id = 'MI-9934'$q$) = v_cnt0)::text);
@@ -1653,18 +1653,18 @@ begin
   select id into v_li from public.assessment_items where assessment_id = v_leg order by seq limit 1;
   perform pg_temp.vr_eq('16 單人','單人草稿：建立者存評分成功（七面向＋備註）','OK/7/單人備註',
     pg_temp.vr_save(e3, v_li, '單人備註') || '/' || pg_temp.vr_q1(format($q$select (select count(*) from jsonb_object_keys(levels))::text || '/' || note from public.assessment_items where id=%L::uuid$q$, v_li)));
-  perform pg_temp.vr_deny('16 單人','單人草稿：其他客服部（含考官）存評分仍報「只有建立者本人」（訊息不變）','authenticated', e1,
+  perform pg_temp.vr_deny('16 單人','單人草稿：其他客戶關係部門（含考官）存評分仍報「只有建立者本人」（訊息不變）','authenticated', e1,
     format($q$select public.assess_save_item(%L::uuid, %L::jsonb, '偷改')$q$, v_li, pg_temp.vr_top()::text), '%只有建立者本人可以操作這張考核%');
   perform pg_temp.vr_eq('16 單人','單人草稿：不會寫考官表（沒有任何 assessment_examiners 列）','0',
     pg_temp.vr_q1(format($q$select count(*)::text from public.assessment_examiners where assessment_id=%L::uuid$q$, v_leg)));
   v_lv := pg_temp.vr_top() || '{"問題掌握":"待加強"}'::jsonb;
   perform pg_temp.vr_as('authenticated', e3, format($q$select public.assess_save_item(%L::uuid, %L::jsonb, '單人備註')$q$, v_li, v_lv::text), false);
-  perform pg_temp.vr_eq('16 單人','單人草稿：建立者存面向備註成功；其他客服部仍報「只有建立者本人」','OK/true/只有建立者',
+  perform pg_temp.vr_eq('16 單人','單人草稿：建立者存面向備註成功；其他客戶關係部門仍報「只有建立者本人」','OK/true/只有建立者',
     pg_temp.vr_as('authenticated', e3, format($q$select public.assess_save_dim_notes(%L::uuid, '{"問題掌握":"沒抓到重點"}'::jsonb)$q$, v_li), false)
     || '/' || (pg_temp.vr_q1(format($q$select dim_notes ->> '問題掌握' from public.assessment_item_secrets where item_id=%L::uuid$q$, v_li)) = '沒抓到重點')::text
     || '/' || case when pg_temp.vr_as('authenticated', e1, format($q$select public.assess_save_dim_notes(%L::uuid, '{}'::jsonb)$q$, v_li), false) like '%只有建立者本人可以操作這張考核' then '只有建立者' else '其他' end);
   v_img := pg_temp.vr_addimg(e3, v_li);
-  perform pg_temp.vr_eq('16 單人','單人草稿：建立者新增圖片成功；其他客服部新增／刪除仍報「只有建立者本人」','true/true/true',
+  perform pg_temp.vr_eq('16 單人','單人草稿：建立者新增圖片成功；其他客戶關係部門新增／刪除仍報「只有建立者本人」','true/true/true',
     (v_img not like 'ERROR%')::text
     || '/' || (pg_temp.vr_addimg(e1, v_li) like '%只有建立者本人可以操作這張考核')::text
     || '/' || (pg_temp.vr_rmimg(e1, v_img) like '%只有建立者本人可以操作這張考核')::text);
@@ -1674,7 +1674,7 @@ begin
   -- ===== 健檢草稿（MI-9948，建立者 vr-cs3）=====
   select id into v_ck from public.assessments where employee_id = 'MI-9948' and kind = 'checkup' and status = 'draft';
   select id into v_ci from public.assessment_items where assessment_id = v_ck order by seq limit 1;
-  perform pg_temp.vr_eq('16 健檢','健檢草稿：建立者存評分成功；其他客服部被拒（只有建立者本人）','OK/true',
+  perform pg_temp.vr_eq('16 健檢','健檢草稿：建立者存評分成功；其他客戶關係部門被拒（只有建立者本人）','OK/true',
     pg_temp.vr_save(e3, v_ci) || '/' || (pg_temp.vr_save(e1, v_ci) like '%只有建立者本人可以操作這張考核')::text);
   perform pg_temp.vr_eq('16 健檢','健檢草稿：附圖新增／刪除同樣只有建立者','true/true',
     (pg_temp.vr_addimg(e3, v_ci) not like 'ERROR%')::text || '/' || (pg_temp.vr_addimg(e1, v_ci) like '%只有建立者本人可以操作這張考核')::text);
@@ -1903,15 +1903,15 @@ begin
     || '/' || (pg_temp.vr_cs(e1, format($q$select (select (x ->> 'my_submitted_at') from jsonb_array_elements(public.assess_my_drafts()) x where x ->> 'assessment_id' = %L)$q$, v_a)) <> '(null)')::text);
 
   -- 不是考官／一般交卷
-  perform pg_temp.vr_deny('18 主流程','不在考官名單的客服部送出：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('18 主流程','不在考官名單的客戶關係部門送出：被拒','authenticated', e3,
     format($q$select public.assess_submit_part(%L::uuid)$q$, v_a), '%只有這張考核的考官可以送出題組%');
   perform pg_temp.vr_deny('18 主流程','開考者用一般 assess_submit：被拒（請用雙考官交卷）','authenticated', e1,
     format($q$select * from public.assess_submit(%L::uuid)$q$, v_a), '%請用雙考官交卷%');
   perform pg_temp.vr_deny('18 主流程','另一位考官用一般 assess_submit：被拒（請用雙考官交卷）','authenticated', e2,
     format($q$select * from public.assess_submit(%L::uuid)$q$, v_a), '%請用雙考官交卷%');
-  perform pg_temp.vr_deny('18 主流程','第三位客服部用一般 assess_submit：同樣被拒（請用雙考官交卷）','authenticated', e3,
+  perform pg_temp.vr_deny('18 主流程','第三位客戶關係部門用一般 assess_submit：同樣被拒（請用雙考官交卷）','authenticated', e3,
     format($q$select * from public.assess_submit(%L::uuid)$q$, v_a), '%請用雙考官交卷%');
-  perform pg_temp.vr_deny('18 主流程','不在考官名單的客服部撤回：被拒','authenticated', e3,
+  perform pg_temp.vr_deny('18 主流程','不在考官名單的客戶關係部門撤回：被拒','authenticated', e3,
     format($q$select public.assess_unsubmit_part(%L::uuid)$q$, v_a), '%只有這張考核的考官可以撤回送出%');
   perform pg_temp.vr_deny('18 主流程','對方（考官2）還沒送出就撤回：報「你還沒有送出」，且不影響考官1 的送出','authenticated', e2,
     format($q$select public.assess_unsubmit_part(%L::uuid)$q$, v_a), '%你還沒有送出自己的題組，不需要撤回%');
@@ -2198,10 +2198,10 @@ begin
     split_part(pg_temp.vr_st(v_a), '/', 1) || '/' || pg_temp.vr_q1(format($q$select count(*)::text from public.assessment_items where assessment_id = %L::uuid and item_score is not null$q$, v_a)));
 
   -- 已有人交卷：放棄被拒；撤回後才能放棄（規則 6）
-  perform pg_temp.vr_deny('22 放棄','考官1 已交卷：第三位客服部放棄被拒（請先撤回送出）','authenticated', e3,
+  perform pg_temp.vr_deny('22 放棄','考官1 已交卷：第三位客戶關係部門放棄被拒（請先撤回送出）','authenticated', e3,
     format($q$select public.assess_abandon(%L::uuid)$q$, v_a), '%請先撤回送出%');
   perform pg_temp.vr_eq('22 放棄','考官1 撤回送出成功','OK', pg_temp.vr_unpart(e1, v_a));
-  perform pg_temp.vr_eq('22 放棄','撤回後第三位客服部可以放棄整張（草稿與考官表一併消失）','OK/0/0',
+  perform pg_temp.vr_eq('22 放棄','撤回後第三位客戶關係部門可以放棄整張（草稿與考官表一併消失）','OK/0/0',
     pg_temp.vr_as('authenticated', e3, format($q$select public.assess_abandon(%L::uuid)$q$, v_a), false)
     || '/' || pg_temp.vr_q1(format($q$select count(*)::text from public.assessments where id = %L::uuid$q$, v_a))
     || '/' || pg_temp.vr_q1(format($q$select count(*)::text from public.assessment_examiners where assessment_id = %L::uuid$q$, v_a)));

@@ -203,7 +203,7 @@ button{cursor:pointer}
         <a class="ab-tab" href="accounts.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>帳號管理</a>
         </nav>
         <div class="ab-me">
-          <div class="ab-me-txt"><b id="whoEmail"></b><span class="ab-role">客服部</span></div>
+          <div class="ab-me-txt"><b id="whoEmail"></b><span class="ab-role">客戶關係部門</span></div>
           <div class="ab-avatar" id="whoAvatar" aria-hidden="true"></div>
           <button class="ab-icon" id="logout" type="button" aria-label="登出" title="登出"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
         </div>
@@ -290,7 +290,7 @@ button{cursor:pointer}
     </div>
   </div>
 
-  <p class="note">題庫內容含考點，屬機密，只有客服部能看到與修改。</p>
+  <p class="note">題庫內容含考點，屬機密，只有客戶關係部門能看到與修改。</p>
   </div>
   <p class="foot">由 貳輪嶼 製作</p>
 </div>
@@ -1063,7 +1063,7 @@ button{cursor:pointer}
     if (e.key === 'Escape') $('renameCancel').click();
   });
 
-  /* ===== 啟動：登入、網域、開通三道檢查，再確認是客服部 ===== */
+  /* ===== 啟動：登入、網域、開通三道檢查，再確認是客戶關係部門 ===== */
   $('logout').addEventListener('click', doLogout);
   $('blockedLogout').addEventListener('click', doLogout);
   QuestionsApi.onSignedOut(function () { goLogin(''); });
@@ -1077,9 +1077,9 @@ button{cursor:pointer}
     }
     $('whoEmail').textContent = email;
     return QuestionsApi.loadMe(email).then(function (row) {
-      if (!row || !{ cs_admin: 1, hq_viewer: 1, store_manager: 1 }[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !{ cs_admin: 1, hq_viewer: 1, store_manager: 1 }[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       if (row.role !== 'cs_admin') {
-        showBlocked('只有客服部可以管理題庫。即將帶你前往人員名冊。', true);
+        showBlocked('只有客戶關係部門可以管理題庫。即將帶你前往人員名冊。', true);
         setTimeout(function () { location.replace('roster.html'); }, 3000);
         return;
       }

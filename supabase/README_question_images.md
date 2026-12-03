@@ -4,10 +4,10 @@
 
 ## 內容
 - 私有 Storage bucket `question-samples`（不公開、單檔 2MB、只收 jpeg／png／webp），路徑 `{question_id}/{uuid}.jpg|png|webp`。
-- 資料表 `question_images`（RLS：只有客服部可讀；無直接寫入）。
+- 資料表 `question_images`（RLS：只有客戶關係部門可讀；無直接寫入）。
 - 函式 `bank_add_question_image`（每題最多 8 張、驗路徑前綴與副檔名）、`bank_remove_question_image`（回傳 path 由前端刪檔）、`bank_reorder_question_images`。
-- storage policy `question_samples_select／insert／delete`，全限客服部；沒有 update policy（要換圖請刪掉重傳）。
-- 圖片只有客服部看得到；主管、店長、未開通帳號、anon 一律被擋。
+- storage policy `question_samples_select／insert／delete`，全限客戶關係部門；沒有 update policy（要換圖請刪掉重傳）。
+- 圖片只有客戶關係部門看得到；主管、店長、未開通帳號、anon 一律被擋。
 
 ## 套用順序
 前提：roster、assess、bank 已執行。與雙考官互不相依，**上線時先貼本檔、再貼 dual_examiner_schema.sql**（見 `README_dual_examiner.md` 的上線順序，先備份）。

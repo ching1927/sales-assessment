@@ -135,7 +135,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="msg err" id="pageMsg" role="alert" hidden></div>
 
     <section class="glass intro">
-      <b>規則：</b>店長回報自己門市「準備好要考核」的人，客服部看到後排定線上考核的日期與時間，系統會通知並寄信給回報人。回報情況有兩種：<b>新人</b>（需先看完「線上回覆實戰全攻略」影片）、<b>回填輔導紀錄複檢</b>。同一人同一種情況已有未結案的回報時，不能重複回報。考核是線上進行，請同仁準時上線。
+      <b>規則：</b>店長回報自己門市「準備好要考核」的人，客戶關係部門看到後排定線上考核的日期與時間，系統會通知並寄信給回報人。回報情況有兩種：<b>新人</b>（需先看完「線上回覆實戰全攻略」影片）、<b>回填輔導紀錄複檢</b>。同一人同一種情況已有未結案的回報時，不能重複回報。考核是線上進行，請同仁準時上線。
     </section>
 
     <div id="mgrNotice" aria-live="polite"></div>
@@ -167,7 +167,7 @@ dialog::backdrop{background:var(--scrim)}
     <section id="mineWrap" hidden>
       <h2 class="sec">我的回報</h2>
       <section class="glass panel" style="padding:0"><div class="scroll" tabindex="0" aria-label="我的回報清單，可左右捲動"><table>
-        <thead><tr><th>送出時間</th><th>情況</th><th>人員</th><th>希望日期</th><th>狀態</th><th>客服部回覆</th><th></th></tr></thead>
+        <thead><tr><th>送出時間</th><th>情況</th><th>人員</th><th>希望日期</th><th>狀態</th><th>客戶關係部門回覆</th><th></th></tr></thead>
         <tbody id="mBody"></tbody></table></div>
         <div class="empty" id="mEmpty" hidden>目前沒有回報紀錄</div></section>
     </section>
@@ -212,7 +212,7 @@ dialog::backdrop{background:var(--scrim)}
       <div class="mail" id="mailNew" hidden></div>
       <div class="mail" id="mailSet" hidden></div>
       <div class="mail" id="mailRet" hidden></div>
-      <p class="note">預覽依最近的回報套用格式，實際內容以寄出的信為準。信件只放摘要和連結，需要登入才看得到完整內容。寄信失敗時，回報照常成功，這裡會記錄這封信寄成功或失敗，客服部仍可在系統內看到紅點與清單。</p>
+      <p class="note">預覽依最近的回報套用格式，實際內容以寄出的信為準。信件只放摘要和連結，需要登入才看得到完整內容。寄信失敗時，回報照常成功，這裡會記錄這封信寄成功或失敗，客戶關係部門仍可在系統內看到紅點與清單。</p>
     </section>
 
     <p class="note" id="roleNote" style="margin-top:var(--sp-4)"></p>
@@ -231,7 +231,7 @@ dialog::backdrop{background:var(--scrim)}
 <script>
 (function () {
   var C = RequestsCore;
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var MAIL_STATUS = {
     queued: ['wait', '排隊中'], sent: ['set', '已寄出'], failed: ['no', '寄送失敗'], skipped: ['done', '未寄出（尚未設定寄信）']
   };
@@ -284,25 +284,25 @@ dialog::backdrop{background:var(--scrim)}
   function videoTag(r) {
     return r.kind === '新人' ? (r.video_done ? '<span class="tag set">已看完影片</span>' : '<span class="tag no">未看完影片</span>') : '';
   }
-  // 客服部回覆文字（我的回報清單與店長通知共用）
+  // 客戶關係部門回覆文字（我的回報清單與店長通知共用）
   function replyText(r) {
     if (r.status === '已排定') return (r.scheduled_at ? stamp(r.scheduled_at) + ' 線上考核' : '已排定') + (r.reply_note ? '（' + r.reply_note + '）' : '');
-    if (r.status === '已取消') return r.cancel_by === '客服部' ? '客服部退回：' + (r.cancel_reason || '') : '已撤回';
+    if (r.status === '已取消') return r.cancel_by === '客戶關係部門' ? '客戶關係部門退回：' + (r.cancel_reason || '') : '已撤回';
     if (r.status === '已完成') return '考核已完成';
     return '';
   }
 
-  // ====== 畫面：店長的客服部回覆通知 ======
+  // ====== 畫面：店長的客戶關係部門回覆通知 ======
   function renderNotices() {
     $('mgrNotice').innerHTML = notices.map(function (r) {
       var name = esc(r.employee_label || r.employee_id);
       if (r.status === '已排定') {
-        return '<div class="alert">客服部已排定「' + name + '」' + esc(r.scheduled_at ? stamp(r.scheduled_at) : '') + ' 線上考核，請同仁準時上線。' +
+        return '<div class="alert">客戶關係部門已排定「' + name + '」' + esc(r.scheduled_at ? stamp(r.scheduled_at) : '') + ' 線上考核，請同仁準時上線。' +
           (r.reply_note ? '備註：' + esc(r.reply_note) : '') + '</div>';
       }
       if (r.status === '已完成') return '<div class="alert">「' + name + '」的考核已完成，成績單已送出。</div>';
-      return '<div class="alert red">' + (r.cancel_by === '客服部'
-        ? '客服部退回「' + name + '」的回報：' + esc(r.cancel_reason || '')
+      return '<div class="alert red">' + (r.cancel_by === '客戶關係部門'
+        ? '客戶關係部門退回「' + name + '」的回報：' + esc(r.cancel_reason || '')
         : '「' + name + '」的回報已撤回。') + '</div>';
     }).join('') + schedBoxes();
   }
@@ -321,7 +321,7 @@ dialog::backdrop{background:var(--scrim)}
     var list = isMgr() ? unrep : [];
     var n = list.length, now = Date.now();
     $('unrepBadge').textContent = n; $('unrepBadge').hidden = !n;
-    $('unrepBar').innerHTML = !n ? '' : '<div class="unrep" role="alert">有 ' + n + ' 位夥伴還沒回報待考<small>回報後這裡的紅點就會消失；之後由客服部排定考核日。</small></div>' +
+    $('unrepBar').innerHTML = !n ? '' : '<div class="unrep" role="alert">有 ' + n + ' 位夥伴還沒回報待考<small>回報後這裡的紅點就會消失；之後由客戶關係部門排定考核日。</small></div>' +
       list.map(function (u) {
         return '<div class="glass ucard"><div class="m"><div class="t">' + esc(C.unreportedTitle(u)) + '</div><div class="s">' + esc(C.unreportedText(u, now)) + '</div></div>' +
           '<button class="btn sm primary" type="button" data-unrep="' + esc(u.employee_id) + '">回報待考</button></div>';
@@ -406,7 +406,7 @@ dialog::backdrop{background:var(--scrim)}
   function setLog(text, isErr) { var l = $('qLog'); l.textContent = text || ''; l.className = isErr ? 'log err' : 'log'; }
   function syncVideoRow() { $('videoRow').hidden = $('qKind').value !== '新人'; }
 
-  // 人員下拉：客服部多一個門市選擇（只列有人可回報的門市，規則同抽查頁）；店長只有自己門市
+  // 人員下拉：客戶關係部門多一個門市選擇（只列有人可回報的門市，規則同抽查頁）；店長只有自己門市
   function fillCands() {
     var sorted = cands.slice().sort(function (a, b) {
       return RequestsApi.storeRank(a.store_code) - RequestsApi.storeRank(b.store_code) || cmp(a.employee_id, b.employee_id) || cmp(String(a.ticket_id || ''), String(b.ticket_id || ''));
@@ -460,7 +460,7 @@ dialog::backdrop{background:var(--scrim)}
     var label = (p && p.label) || (p && p.employee_id);
     busy = true; $('qGo').disabled = true; setLog('');
     RequestsApi.create(kind, p.employee_id, v.dates, v.video, v.note, v.ticketId).then(function () {
-      setLog('已送出回報（' + label + '），客服部會收到系統通知與信件。', false);
+      setLog('已送出回報（' + label + '），客戶關係部門會收到系統通知與信件。', false);
       $('qNote').value = ''; $('qVideo').checked = false; resetDays();
       toast('回報已送出。');
       refreshBadge();
@@ -479,7 +479,7 @@ dialog::backdrop{background:var(--scrim)}
     $('mEmpty').hidden = rows.length > 0;
   }
 
-  // ====== 畫面：客服部與主管的待考回報清單 ======
+  // ====== 畫面：客戶關係部門與主管的待考回報清單 ======
   function fillBoardStores() {
     var sel = $('fStore'), keep = sel.value, seen = {}, codes = [];
     rows.forEach(function (r) { if (!seen[r.store_code]) { seen[r.store_code] = 1; codes.push(r.store_code); } });
@@ -513,7 +513,7 @@ dialog::backdrop{background:var(--scrim)}
   }
   function rowById(id) { return rows.filter(function (r) { return r.id === id; })[0]; }
 
-  // ====== 畫面：待開通回覆權限（客服部） ======
+  // ====== 畫面：待開通回覆權限（客戶關係部門） ======
   function fillActStores() {
     var sel = $('aStore'), keep = sel.value, seen = {}, codes = [];
     acts.forEach(function (a) { if (!seen[a.store_code]) { seen[a.store_code] = 1; codes.push(a.store_code); } });
@@ -548,7 +548,7 @@ dialog::backdrop{background:var(--scrim)}
   }
   function actById(id) { return acts.filter(function (a) { return a.id === id; })[0]; }
 
-  // ====== 畫面：寄信紀錄與信件預覽（客服部） ======
+  // ====== 畫面：寄信紀錄與信件預覽（客戶關係部門） ======
   function renderMail() {
     $('mailBody').innerHTML = mail.map(function (m) {
       var st = MAIL_STATUS[m.status] || ['done', m.status || '—'];
@@ -572,14 +572,14 @@ dialog::backdrop{background:var(--scrim)}
     function datesOf(r) { return (r.desired_dates || []).join('、'); }
     var last = rows[0];
     var sch = rows.filter(function (r) { return r.status === '已排定'; })[0];
-    var ret = rows.filter(function (r) { return r.status === '已取消' && r.cancel_by === '客服部'; })[0];
-    mailBox($('mailNew'), '所有客服部帳號', last, subj('待考回報'), '有一筆新的待考回報，請到系統處理。', function (r) {
+    var ret = rows.filter(function (r) { return r.status === '已取消' && r.cancel_by === '客戶關係部門'; })[0];
+    mailBox($('mailNew'), '所有客戶關係部門帳號', last, subj('待考回報'), '有一筆新的待考回報，請到系統處理。', function (r) {
       return trow('希望考核日期', datesOf(r)) + (r.kind === '新人' ? trow('影片', '已看完線上回覆實戰全攻略影片') : '') + (String(r.note || '').trim() ? trow('備註', cut(r.note)) : '');
     });
-    mailBox($('mailSet'), '回報人', sch, subj('考核已排定'), '客服部已排定考核時間。', function (r) {
+    mailBox($('mailSet'), '回報人', sch, subj('考核已排定'), '客戶關係部門已排定考核時間。', function (r) {
       return trow('排定時間', C.formatTaipei(r.scheduled_at)) + (String(r.reply_note || '').trim() ? trow('備註', cut(r.reply_note)) : '');
     }, '<br><b>考核在線上進行，請同仁準時上線。</b>');
-    mailBox($('mailRet'), '回報人', ret, subj('待考回報已退回'), '客服部已退回這筆待考回報。', function (r) {
+    mailBox($('mailRet'), '回報人', ret, subj('待考回報已退回'), '客戶關係部門已退回這筆待考回報。', function (r) {
       return trow('希望考核日期', datesOf(r)) + trow('退回原因', cut(r.cancel_reason));
     });
   }
@@ -611,7 +611,7 @@ dialog::backdrop{background:var(--scrim)}
 
   function actWithdraw(r) {
     if (!isMgr() || r.status !== '待處理') return;
-    var D = makeDlg('<h2>撤回回報</h2><p>' + who(r) + '。撤回後客服部就不會處理這筆；需要時可以重新回報。</p>' +
+    var D = makeDlg('<h2>撤回回報</h2><p>' + who(r) + '。撤回後客戶關係部門就不會處理這筆；需要時可以重新回報。</p>' +
       '<div class="msg err" id="wErr" role="alert" hidden></div>' +
       '<div class="actions"><button class="btn" type="button" data-no="1">返回</button><button class="btn primary" type="submit" id="wOk">確認撤回</button></div>');
     D.el.querySelector('form').addEventListener('submit', function (ev) {
@@ -699,8 +699,8 @@ dialog::backdrop{background:var(--scrim)}
     $('boardWrap').hidden = isMgr();
     $('mailWrap').hidden = !isCS();
     $('actWrap').hidden = !isCS();
-    $('roleNote').textContent = isCS() ? '客服部可代為回報、排定考核日期與時間、退回回報（原因必填），標記待開通人員已開通，並查看寄信紀錄。'
-      : isMgr() ? '只顯示自己門市的回報；待處理的回報可以撤回，客服部排定或退回時會在這裡通知你。'
+    $('roleNote').textContent = isCS() ? '客戶關係部門可代為回報、排定考核日期與時間、退回回報（原因必填），標記待開通人員已開通，並查看寄信紀錄。'
+      : isMgr() ? '只顯示自己門市的回報；待處理的回報可以撤回，客戶關係部門排定或退回時會在這裡通知你。'
       : '總公司主管只能查看，不能回報、排定或退回。';
   }
 
@@ -753,7 +753,7 @@ dialog::backdrop{background:var(--scrim)}
     }
     $('whoEmail').textContent = email;
     return RequestsApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       me = row;
       return RequestsApi.loadStores().then(function (st) {
         storeName = {};
@@ -761,7 +761,7 @@ dialog::backdrop{background:var(--scrim)}
         resetDays(); syncVideoRow();
         return reloadAll();
       }).then(function () {
-        // 店長：先記下「還沒看過的客服部回覆」顯示在頁面上，再通知資料庫標記為已看
+        // 店長：先記下「還沒看過的客戶關係部門回覆」顯示在頁面上，再通知資料庫標記為已看
         if (isMgr()) {
           notices = rows.filter(function (r) { return r.mgr_seen === false && (r.status === '已排定' || r.status === '已取消' || r.status === '已完成'); });
           renderNotices();

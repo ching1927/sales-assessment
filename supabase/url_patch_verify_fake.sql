@@ -189,7 +189,7 @@ returns text language sql as $$
   select case when j ->> k is null then '無' else '有' end;
 $$;
 
--- 客服部開始一場考核並抽一個題組，回傳題組 id
+-- 客戶關係部門開始一場考核並抽一個題組，回傳題組 id
 create or replace function pg_temp.vr_item(p_emp text, p_email text)
 returns uuid language plpgsql as $$
 declare
@@ -240,7 +240,7 @@ begin
     and (pg_temp.vr_nurl(p_item) || '|' || pg_temp.vr_note(p_item)) = v_before);
 end $$;
 
--- 客服部登記一次抽查（適當、全優），自訂網址，回傳結果文字或 'ERROR: …'
+-- 客戶關係部門登記一次抽查（適當、全優），自訂網址，回傳結果文字或 'ERROR: …'
 create or replace function pg_temp.vr_regurl(p_emp text, p_url text)
 returns text language plpgsql as $$
 begin
@@ -412,7 +412,7 @@ begin
        like 'ERROR: %未知的面向%')::text);
   perform pg_temp.vr_eq('2 優先順序','壞網址＋找不到題組：先報找不到題組','true',
     (pg_temp.vr_save4('00000000-0000-0000-0000-000000000000', cs1, 'n', 'ftp://bad') like 'ERROR: %找不到題組%')::text);
-  perform pg_temp.vr_eq('2 優先順序','壞網址＋非本人：先報建立者本人（客服部 vr-cs2）','true',
+  perform pg_temp.vr_eq('2 優先順序','壞網址＋非本人：先報建立者本人（客戶關係部門 vr-cs2）','true',
     (pg_temp.vr_save4(i1, 'vr-cs2@2motor.tw', 'n', 'ftp://bad') like 'ERROR: %建立者本人%')::text);
 exception when others then
   perform pg_temp.vr_rec('區段 2','存網址意外中斷','無例外', sqlerrm, false);
@@ -436,7 +436,7 @@ begin
   perform pg_temp.vr_eq('3 約束','約束：note_url 剛好 500 字可以','OK', pg_temp.vr_own(format(v_upd, 'https://x.com/' || repeat('a', 486), i1)));
   perform pg_temp.vr_eq('3 約束','約束：note_url 為 null 可以','OK', pg_temp.vr_own(format('update public.assessment_items set note_url = null where id = %L::uuid', i1)));
 
-  perform pg_temp.vr_deny('3 權限','客服部也不能直接 update note_url（只能走函式）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('3 權限','客戶關係部門也不能直接 update note_url（只能走函式）','authenticated','vr-cs1@2motor.tw',
     format($q$update public.assessment_items set note_url = 'https://x.com/direct' where id = %L::uuid$q$, i1), '%permission denied%');
   perform pg_temp.vr_deny('3 權限','未登入（anon）不能讀 assessment_items','anon', null,
     'select note_url from public.assessment_items', '%permission denied%');
@@ -457,7 +457,7 @@ declare
 begin
   perform pg_temp.vr_denyset('4 權限','assess_save_item（四參數）',
     format($q$select public.assess_save_item(%L::uuid, '{"資訊正確性":"優"}'::jsonb, 'n', 'https://line.me/x')$q$, i1), 'hsna');
-  perform pg_temp.vr_eq('4 權限','另一位客服部（非建立者）不能改別人的草稿','true',
+  perform pg_temp.vr_eq('4 權限','另一位客戶關係部門（非建立者）不能改別人的草稿','true',
     (pg_temp.vr_save4(i1, 'vr-cs2@2motor.tw', 'n', 'https://line.me/x') like 'ERROR: %建立者本人%')::text);
   perform pg_temp.vr_eq('4 權限','被拒的呼叫沒有改到網址（仍是最後一次合法寫入前的值）','(null)', pg_temp.vr_nurl(i1));
 
@@ -478,7 +478,7 @@ begin
          voided_at = now(), voided_by = cs1, void_reason = '假作廢'
    where id = pg_temp.vr_get('a_MI-9905')::uuid;
 
-  perform pg_temp.vr_eq('4 已送出','已送出後客服部也不能改網址（沿用「只有草稿可以暫存評分」）','true',
+  perform pg_temp.vr_eq('4 已送出','已送出後客戶關係部門也不能改網址（沿用「只有草稿可以暫存評分」）','true',
     (pg_temp.vr_save4(i2, cs1, '想改', 'https://line.me/changed') like 'ERROR: %只有草稿%')::text);
   perform pg_temp.vr_eq('4 已送出','已送出後網址沒被改','https://line.me/u1', pg_temp.vr_nurl(i2));
   perform pg_temp.vr_eq('4 已送出','已送出後想清除網址也被拒、網址仍在','true/https://line.me/u1',
@@ -488,9 +488,9 @@ begin
   perform pg_temp.vr_eq('4 已送出','已送出後壞網址：先報「只有草稿」（既有檢查優先）','true',
     (pg_temp.vr_save4(i2, cs1, 'n', 'ftp://bad') like 'ERROR: %只有草稿%')::text);
 
-  -- 可見性：note_url 與備註相同——客服部全看；主管看已送出；店長看自己門市已送出；草稿與作廢只有客服部
+  -- 可見性：note_url 與備註相同——客戶關係部門全看；主管看已送出；店長看自己門市已送出；草稿與作廢只有客戶關係部門
   v_ids := format('%L, %L, %L, %L', i1, i2, i3, i4);
-  perform pg_temp.vr_eq('4 可見性','客服部看得到全部 4 題的網址（草稿、已送出、作廢）','4',
+  perform pg_temp.vr_eq('4 可見性','客戶關係部門看得到全部 4 題的網址（草稿、已送出、作廢）','4',
     pg_temp.vr_as('authenticated', cs1,
       format('select count(*)::text from public.assessment_items where id in (%s) and note_url is not null', replace(v_ids, '''', '''')), true));
   perform pg_temp.vr_eq('4 可見性','總公司主管只看到已送出的 2 題網址（看不到草稿與作廢）','u1,u2',

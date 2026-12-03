@@ -100,7 +100,7 @@ create table if not exists public.exam_requests (
   store_code text not null,                           -- 回報當下人員所屬門市的快照
   requested_by text not null
     check (requested_by = lower(btrim(requested_by)) and length(requested_by) > 0),
-  requested_role text not null check (requested_role in ('店長', '客服部')),
+  requested_role text not null check (requested_role in ('店長', '客戶關係部門')),
   desired_dates date[] not null
     check (array_ndims(desired_dates) = 1 and cardinality(desired_dates) between 1 and 3),
   video_done boolean,                                 -- 新人才有（必須 true）；其他情況 null
@@ -112,7 +112,7 @@ create table if not exists public.exam_requests (
   scheduled_at timestamptz,
   reply_note text,
   handled_by text,
-  cancel_by text check (cancel_by in ('店長', '客服部')),
+  cancel_by text check (cancel_by in ('店長', '客戶關係部門')),
   cancel_reason text,
   assessment_id uuid
     references public.assessments(id) on delete set null,
@@ -195,7 +195,7 @@ revoke all on table public.app_settings  from public, anon, authenticated;
 grant select on public.exam_requests to authenticated;
 grant select on public.mail_outbox   to authenticated;
 
--- exam_requests：客服部、總公司主管全看；店長只看自己門市
+-- exam_requests：客戶關係部門、總公司主管全看；店長只看自己門市
 drop policy if exists exam_requests_select on public.exam_requests;
 create policy exam_requests_select on public.exam_requests
   for select to authenticated
@@ -204,7 +204,7 @@ create policy exam_requests_select on public.exam_requests
     or (public.roster_my_role() = 'store_manager' and store_code = public.roster_my_store())
   );
 
--- mail_outbox：只有客服部
+-- mail_outbox：只有客戶關係部門
 drop policy if exists mail_outbox_select on public.mail_outbox;
 create policy mail_outbox_select on public.mail_outbox
   for select to authenticated
@@ -322,7 +322,7 @@ $$;
 -- ============================================================
 -- 信件內容產生（subject 與 HTML body）
 -- 全部使用者文字（門市名稱、人員、備註、原因、連結）都先 HTML escape；備註只取前 80 字。
--- p_type：new（新回報，寄客服部）／scheduled（排定，寄回報人與該門市店長；新人附考前通知）／returned（退回，寄回報人）
+-- p_type：new（新回報，寄客戶關係部門）／scheduled（排定，寄回報人與該門市店長；新人附考前通知）／returned（退回，寄回報人）
 -- ============================================================
 create or replace function public.exam_req_mail_content(p_type text, p_id uuid)
 returns table(subject text, body_html text)
@@ -377,7 +377,7 @@ begin
 
   elsif p_type = 'scheduled' then
     v_subject := '【考核已排定】' || v_store || ' ' || r.employee_label || '（' || r.kind || '）';
-    v_intro := '客服部已排定考核時間，請店長轉傳給考生。';
+    v_intro := '客戶關係部門已排定考核時間，請店長轉傳給考生。';
     v_rows := v_rows || '<tr><td style="padding:4px 12px 4px 0;color:#666">排定時間</td><td style="padding:4px 0">'
               || public.exam_req_esc(to_char(r.scheduled_at at time zone 'Asia/Taipei', 'YYYY-MM-DD HH24:MI')) || '</td></tr>';
     v_text := r.reply_note;
@@ -395,12 +395,12 @@ begin
         || '<p style="margin:4px 0">請準時上線，用手機的 LINE 官方帳號參加（時間見上方「排定時間」）。</p>'
         || '<p style="margin:4px 0">請準備：1. 手機（電量充足、網路穩定）　2. 登入 LINE 官方帳號聊天室　3. 找一個安靜、不會被打斷的地方。</p>'
         || '<p style="margin:4px 0">不需要事先複習。考官會用私人 LINE 扮演客人傳訊息給你，你用官方 LINE 像平常回客人一樣回覆，可以查公司資料。共 6 個題組，由兩位考官輪流出題，考官 1 先考完再換考官 2。</p>'
-        || '<p style="margin:4px 0">考完不用交東西，成績由客服部通知。</p>';
+        || '<p style="margin:4px 0">考完不用交東西，成績由客戶關係部門通知。</p>';
     end if;
 
   elsif p_type = 'returned' then
     v_subject := '【待考回報已退回】' || v_store || ' ' || r.employee_label || '（' || r.kind || '）';
-    v_intro := '客服部已退回這筆待考回報。';
+    v_intro := '客戶關係部門已退回這筆待考回報。';
     v_rows := v_rows || '<tr><td style="padding:4px 12px 4px 0;color:#666">希望考核日期</td><td style="padding:4px 0">'
               || public.exam_req_esc(v_dates) || '</td></tr>';
     v_text := r.cancel_reason;
@@ -561,7 +561,7 @@ create trigger mail_outbox_dispatch_trg
 -- ============================================================
 -- 觸發器：成績單送出（status 轉為 submitted）→ 該員工未結案回報自動完成
 -- 不改 assess_submit；草稿不觸發；之後作廢成績單不倒回。mgr_seen 設 false 讓店長看到。
--- 例外一律吞掉並發出警告（絕不能讓 assess_submit 失敗）；萬一漏標，由客服部手動處理（退回或撤回該回報）。
+-- 例外一律吞掉並發出警告（絕不能讓 assess_submit 失敗）；萬一漏標，由客戶關係部門手動處理（退回或撤回該回報）。
 -- 緊急時用檔頭的 drop trigger 停用。
 -- ============================================================
 create or replace function public.exam_req_auto_complete()
@@ -598,7 +598,7 @@ create trigger exam_req_auto_complete_trg
 -- 對外函式
 -- ============================================================
 
--- 可回報的人（客服部、店長；店長只列自己門市；已有未結案回報者不列）
+-- 可回報的人（客戶關係部門、店長；店長只列自己門市；已有未結案回報者不列）
 --   新人：在職、納入考核、tenure_group = '新人'、probation_since is null
 --   回考核期：在職、納入考核、probation_since is not null
 --   複檢：每張「已輔導」且尚無未結案複檢回報的改善單一列（帶 ticket_id、輔導備註）
@@ -666,7 +666,7 @@ begin
 end;
 $$;
 
--- 新增回報（客服部、店長〔限自己門市〕）。回傳新回報 id。
+-- 新增回報（客戶關係部門、店長〔限自己門市〕）。回傳新回報 id。
 create or replace function public.exam_req_create(
   p_kind text,
   p_employee_id text,
@@ -700,7 +700,7 @@ begin
   if (select count(*) from public.exam_requests r
       where r.requested_by = public.roster_my_email()
         and (r.created_at at time zone 'Asia/Taipei')::date = v_today) >= 20 then
-    raise exception '今天回報次數已達上限（20 筆），請明天再試或聯絡客服部';
+    raise exception '今天回報次數已達上限（20 筆），請明天再試或聯絡客戶關係部門';
   end if;
 
   -- 鎖住人員那一列：同一個人的並發回報在這裡排隊
@@ -797,7 +797,7 @@ begin
     values
       (p_kind, v_emp.id, public.exam_req_label(v_emp.nickname, v_emp.full_name), v_emp.store_code,
        public.roster_my_email(),
-       case when v_role = 'cs_admin' then '客服部' else '店長' end,
+       case when v_role = 'cs_admin' then '客戶關係部門' else '店長' end,
        p_dates,
        case when p_kind = '新人' then true else null end,
        v_note,
@@ -812,7 +812,7 @@ begin
 end;
 $$;
 
--- 撤回（店長：自己門市、待處理；客服部：待處理或已排定）
+-- 撤回（店長：自己門市、待處理；客戶關係部門：待處理或已排定）
 create or replace function public.exam_req_withdraw(p_id uuid)
 returns void
 language plpgsql
@@ -844,24 +844,24 @@ begin
   end if;
 
   if v_role = 'cs_admin' and r.requested_by is distinct from public.roster_my_email() then
-    -- 客服部撤回別人的回報：原因寫「客服部撤回」，並讓店長看到
+    -- 客戶關係部門撤回別人的回報：原因寫「客戶關係部門撤回」，並讓店長看到
     update public.exam_requests
        set status = '已取消',
-           cancel_by = '客服部',
-           cancel_reason = '客服部撤回',
+           cancel_by = '客戶關係部門',
+           cancel_reason = '客戶關係部門撤回',
            mgr_seen = false
      where id = p_id;
   else
     update public.exam_requests
        set status = '已取消',
-           cancel_by = case when v_role = 'cs_admin' then '客服部' else '店長' end,
+           cancel_by = case when v_role = 'cs_admin' then '客戶關係部門' else '店長' end,
            cancel_reason = '回報人撤回'
      where id = p_id;
   end if;
 end;
 $$;
 
--- 排定（客服部）：待處理或已排定 → 已排定（可重新排定）
+-- 排定（客戶關係部門）：待處理或已排定 → 已排定（可重新排定）
 create or replace function public.exam_req_schedule(p_id uuid, p_at timestamptz, p_note text)
 returns void
 language plpgsql
@@ -901,7 +901,7 @@ begin
 end;
 $$;
 
--- 退回（客服部）：待處理或已排定 → 已取消，原因必填
+-- 退回（客戶關係部門）：待處理或已排定 → 已取消，原因必填
 create or replace function public.exam_req_return(p_id uuid, p_reason text)
 returns void
 language plpgsql
@@ -929,7 +929,7 @@ begin
 
   update public.exam_requests
      set status = '已取消',
-         cancel_by = '客服部',
+         cancel_by = '客戶關係部門',
          cancel_reason = v_reason,
          handled_by = public.roster_my_email(),
          mgr_seen = false
@@ -957,7 +957,7 @@ begin
 end;
 $$;
 
--- 紅點數字：客服部＝待處理數；店長＝自己門市未看過的回覆數；主管＝0
+-- 紅點數字：客戶關係部門＝待處理數；店長＝自己門市未看過的回覆數；主管＝0
 create or replace function public.exam_req_badge()
 returns int
 language plpgsql
@@ -983,7 +983,7 @@ begin
 end;
 $$;
 
--- 依 pg_net 的回應更新寄信佇列（客服部）。回傳這次更新的筆數。
+-- 依 pg_net 的回應更新寄信佇列（客戶關係部門）。回傳這次更新的筆數。
 --   逾時（timed_out）或有錯誤訊息（error_msg）→ failed，原因寫進 last_error
 --   status_code 200～399 → sent（意思是「寄信腳本已收到請求」；Google Apps Script 常回 302 轉址，所以 3xx 也算）
 --   status_code 400 以上（或 200 以下）→ failed，last_error 記 HTTP 狀態碼與回應前 200 字

@@ -221,9 +221,9 @@ declare
 begin
   all_ids := format('%L,%L,%L,%L', a1, a2, a3, a4);
 
-  -- 1 客服部
-  perform pg_temp.vr_eq('1 客服部','客服部查四張（含草稿、作廢）共 5 題','5', pg_temp.vr_as('authenticated', cs, format(v_cnt, all_ids), true));
-  perform pg_temp.vr_eq('1 客服部','客服部讀得到草稿題目名稱','題目名稱草稿', pg_temp.vr_as('authenticated', cs, format(v_titles, format('%L', a3)), true));
+  -- 1 客戶關係部門
+  perform pg_temp.vr_eq('1 客戶關係部門','客戶關係部門查四張（含草稿、作廢）共 5 題','5', pg_temp.vr_as('authenticated', cs, format(v_cnt, all_ids), true));
+  perform pg_temp.vr_eq('1 客戶關係部門','客戶關係部門讀得到草稿題目名稱','題目名稱草稿', pg_temp.vr_as('authenticated', cs, format(v_titles, format('%L', a3)), true));
   -- 2 總公司主管
   perform pg_temp.vr_eq('2 主管','主管查四張只回已送出（A1 兩題＋A2 一題）','3', pg_temp.vr_as('authenticated', hq, format(v_cnt, all_ids), true));
   perform pg_temp.vr_eq('2 主管','主管讀得到各門市已送出的題目名稱','題目名稱F1乙、題目名稱F1甲、題目名稱F2', pg_temp.vr_as('authenticated', hq, format(v_titles, all_ids), true));
@@ -268,10 +268,10 @@ begin
   perform pg_temp.vr_eq('7 機密表','主管直接讀機密表 0 列','0', pg_temp.vr_as('authenticated', hq, 'select count(*) from public.assessment_item_secrets', true));
   perform pg_temp.vr_eq('7 機密表','店長直接讀機密表 0 列','0', pg_temp.vr_as('authenticated', sm1, 'select count(*) from public.assessment_item_secrets', true));
   perform pg_temp.vr_eq('7 機密表','店長直接讀機密表 dim_notes 0 列','0', pg_temp.vr_as('authenticated', sm1, 'select count(*) from public.assessment_item_secrets where dim_notes <> ''{}''::jsonb', true));
-  perform pg_temp.vr_eq('7 機密表','客服部直接讀機密表仍可（5 列）','5', pg_temp.vr_as('authenticated', cs, 'select count(*) from public.assessment_item_secrets where title like ''題目名稱%''', true));
+  perform pg_temp.vr_eq('7 機密表','客戶關係部門直接讀機密表仍可（5 列）','5', pg_temp.vr_as('authenticated', cs, 'select count(*) from public.assessment_item_secrets where title like ''題目名稱%''', true));
   perform pg_temp.vr_deny('7 機密表','anon 直接讀機密表被擋','anon', null, 'select count(*) from public.assessment_item_secrets', '%permission denied%');
   perform pg_temp.vr_eq('7 機密表','機密表授權沒被放寬：anon 無 select','false', pg_temp.vr_q1($q$select has_table_privilege('anon', 'public.assessment_item_secrets', 'select')::text$q$));
-  perform pg_temp.vr_eq('7 機密表','機密表 policy 仍只有一條且限客服部','1',
+  perform pg_temp.vr_eq('7 機密表','機密表 policy 仍只有一條且限客戶關係部門','1',
     pg_temp.vr_q1($q$select count(*) from pg_policies where schemaname = 'public' and tablename = 'assessment_item_secrets' and qual like '%cs_admin%'$q$));
   perform pg_temp.vr_eq('7 機密表','機密表沒有其他 policy','1',
     pg_temp.vr_q1($q$select count(*) from pg_policies where schemaname = 'public' and tablename = 'assessment_item_secrets'$q$));

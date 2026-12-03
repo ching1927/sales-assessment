@@ -11,7 +11,7 @@
 --   （表在 rollback 之前先存成預備陳述式 coach_history_vr_out，rollback 之後再 execute，做法與其他驗證腳本相同；
 --    若畫面出現兩張一樣的表，看最後一張即可。）
 -- 驗證重點：首次回填＝第 1 版、再編輯＝第 2 版且舊版不變、日期與備註都記在版本裡、被拒絕的操作不產生版本、
---   店長只能讀自己門市（別店、主管、沒帳號、未登入都被拒）、信箱只給客服部、編輯人顯示「門市-暱稱」、
+--   店長只能讀自己門市（別店、主管、沒帳號、未登入都被拒）、信箱只給客戶關係部門、編輯人顯示「門市-暱稱」、
 --   版本不可改不可刪（含直接 update／delete／truncate／insert）、既有已輔導的單補第 1 版（補資料語法與 schema 第 3 節相同）。
 -- 假門市代碼 ZZ-H1／ZZ-H2、假員工編號 MI-9751～MI-9755、假信箱 vr-cs／vr-hq／vr-sm1／vr-sm2／vr-nobody@2motor.tw
 --   若撞到真實資料，腳本會在建立假資料時報錯並停下（rollback 後不影響任何資料）。
@@ -136,7 +136,7 @@ begin
 
   insert into public.stores (code, name) values ('ZZ-H1', 'ZZ輔導甲店'), ('ZZ-H2', 'ZZ輔導乙店');
 
-  -- MI-9751：甲店店長（有暱稱）；MI-9752：客服部（只有姓名，沒有暱稱）；MI-9753：乙店店長（沒有綁員工）；
+  -- MI-9751：甲店店長（有暱稱）；MI-9752：客戶關係部門（只有姓名，沒有暱稱）；MI-9753：乙店店長（沒有綁員工）；
   -- MI-9754／9755：被輔導的考生（甲店、乙店）
   insert into public.employees (id, nickname, full_name, store_code, job_title, status, include_in_assessment) values
     ('MI-9751', '阿甲', '王甲', 'ZZ-H1', '店長', '在職', false),
@@ -188,12 +188,12 @@ begin
   perform pg_temp.vr_eq('1 版本', '版本表共 2 筆（編輯是新增，不是覆蓋）', '2',
     pg_temp.vr_q1(format('select count(*)::text from public.improvement_ticket_coach_versions where ticket_id = %L', t1)));
 
-  -- 客服部也能編輯，版本記客服部（總公司-名字；沒有暱稱用姓名）
-  perform pg_temp.vr_ok('1 版本', '客服部編輯成功', cs, format(v_sql, t1, v_today, '客服補充'));
-  perform pg_temp.vr_eq('1 版本', '客服部編輯＝第 3 版，編輯人顯示「總公司-陳客服」（沒暱稱用姓名）',
+  -- 客戶關係部門也能編輯，版本記客戶關係部門（總公司-名字；沒有暱稱用姓名）
+  perform pg_temp.vr_ok('1 版本', '客戶關係部門編輯成功', cs, format(v_sql, t1, v_today, '客服補充'));
+  perform pg_temp.vr_eq('1 版本', '客戶關係部門編輯＝第 3 版，編輯人顯示「總公司-陳客服」（沒暱稱用姓名）',
     '3:' || v_today || ':客服補充:總公司-陳客服:true',
     split_part(pg_temp.vr_vers('authenticated', cs, t1), '|', 1));
-  perform pg_temp.vr_eq('1 版本', '版本表記下編輯人信箱（三筆依序：店長、店長、客服部）',
+  perform pg_temp.vr_eq('1 版本', '版本表記下編輯人信箱（三筆依序：店長、店長、客戶關係部門）',
     s1 || ',' || s1 || ',' || cs,
     pg_temp.vr_q1(format($q$select string_agg(edited_by, ',' order by version_no) from public.improvement_ticket_coach_versions where ticket_id = %L$q$, t1)));
   perform pg_temp.vr_eq('1 版本', '版本編輯時間與改善單 coached_at 一致（最新一版）', 'true',
@@ -239,7 +239,7 @@ begin
   perform pg_temp.vr_deny('2 被拒', '備註空白被拒', 'authenticated', s1, format(v_sql, a, v_today, '   '), '%輔導備註不可為空%');
   perform pg_temp.vr_deny('2 被拒', '日期晚於今天被拒', 'authenticated', s1, format(v_sql, a, v_today + 1, '備註'), '%不可晚於今天%');
   perform pg_temp.vr_deny('2 被拒', '日期早於開單日被拒', 'authenticated', s1, format(v_sql, a, v_today - 1, '備註'), '%不可早於開單日%');
-  perform pg_temp.vr_deny('2 被拒', '已結案的單被拒（客服部）', 'authenticated', cs, format(v_sql, x, v_today, '備註'), '%待改善或已輔導%');
+  perform pg_temp.vr_deny('2 被拒', '已結案的單被拒（客戶關係部門）', 'authenticated', cs, format(v_sql, x, v_today, '備註'), '%待改善或已輔導%');
   perform pg_temp.vr_deny('2 被拒', '已取消的單被拒（店長，通用訊息）', 'authenticated', s1, format(v_sql, n, v_today, '備註'), '%找不到這張改善單或沒有權限%');
   perform pg_temp.vr_deny('2 被拒', 'anon 沒有 execute 權限', 'anon', null, format(v_sql, a, v_today, '備註'), '%permission denied%');
   perform pg_temp.vr_eq('2 被拒', '以上全部被拒之後，各單都沒有版本、甲店那張單仍是待改善',
@@ -252,16 +252,16 @@ begin
   perform pg_temp.vr_eq('2 原行為', '待改善 → 已輔導，並產生第 1 版（編輯人沒綁員工 → 乙店-（未填暱稱））',
     'coached/1:' || v_today || ':乙店備註:ZZ輔導乙店-（未填暱稱）:true',
     pg_temp.vr_q1(format('select status from public.improvement_tickets where id = %L', b)) || '/' || pg_temp.vr_vers('authenticated', s2, b));
-  perform pg_temp.vr_eq('2 原行為', '客服部回填甲店的單成功（待改善 → 已輔導）', 'OK',
+  perform pg_temp.vr_eq('2 原行為', '客戶關係部門回填甲店的單成功（待改善 → 已輔導）', 'OK',
     pg_temp.vr_as('authenticated', cs, format(v_sql, a, v_today, '客服代填'), false));
-  perform pg_temp.vr_eq('2 原行為', '客服部回填也產生第 1 版', '1:' || v_today || ':客服代填:總公司-陳客服:true',
+  perform pg_temp.vr_eq('2 原行為', '客戶關係部門回填也產生第 1 版', '1:' || v_today || ':客服代填:總公司-陳客服:true',
     pg_temp.vr_vers('authenticated', cs, a));
 
   -- ============================================================
   -- 區段 3：讀取權限
   -- ============================================================
   perform pg_temp.vr_eq('3 讀取', '甲店店長讀自己門市的版本', '1:' || v_today || ':客服代填:總公司-陳客服:true', pg_temp.vr_vers('authenticated', s1, a));
-  perform pg_temp.vr_eq('3 讀取', '客服部讀任何門市的版本（乙店那張）', '1:' || v_today || ':乙店備註:ZZ輔導乙店-（未填暱稱）:true', pg_temp.vr_vers('authenticated', cs, b));
+  perform pg_temp.vr_eq('3 讀取', '客戶關係部門讀任何門市的版本（乙店那張）', '1:' || v_today || ':乙店備註:ZZ輔導乙店-（未填暱稱）:true', pg_temp.vr_vers('authenticated', cs, b));
   perform pg_temp.vr_deny('3 讀取', '甲店店長讀乙店的單被拒', 'authenticated', s1, format('select count(*) from public.improve_coach_versions(%L::uuid)', b), '%沒有權限%');
   perform pg_temp.vr_deny('3 讀取', '乙店店長讀甲店的單被拒', 'authenticated', s2, format('select count(*) from public.improve_coach_versions(%L::uuid)', a), '%沒有權限%');
   perform pg_temp.vr_deny('3 讀取', '總公司主管被拒', 'authenticated', hq, format('select count(*) from public.improve_coach_versions(%L::uuid)', a), '%沒有權限%');
@@ -270,14 +270,14 @@ begin
   perform pg_temp.vr_deny('3 讀取', '店長讀已取消的單被拒（與改善單既有可見範圍一致）', 'authenticated', s1, format('select count(*) from public.improve_coach_versions(%L::uuid)', n), '%沒有權限%');
   perform pg_temp.vr_deny('3 讀取', '店長讀不存在的單被拒（與別店同一句，不洩漏存在）', 'authenticated', s1,
     format('select count(*) from public.improve_coach_versions(%L::uuid)', gen_random_uuid()), '%沒有權限%');
-  perform pg_temp.vr_deny('3 讀取', '客服部讀不存在的單：找不到改善單', 'authenticated', cs,
+  perform pg_temp.vr_deny('3 讀取', '客戶關係部門讀不存在的單：找不到改善單', 'authenticated', cs,
     format('select count(*) from public.improve_coach_versions(%L::uuid)', gen_random_uuid()), '%找不到改善單%');
-  perform pg_temp.vr_eq('3 讀取', '客服部讀已取消的單：可讀（沒有版本回空清單）', '(空)', pg_temp.vr_vers('authenticated', cs, n));
-  perform pg_temp.vr_eq('3 讀取', '信箱只給客服部：客服部看得到編輯人信箱', 'vr-cs@2motor.tw',
+  perform pg_temp.vr_eq('3 讀取', '客戶關係部門讀已取消的單：可讀（沒有版本回空清單）', '(空)', pg_temp.vr_vers('authenticated', cs, n));
+  perform pg_temp.vr_eq('3 讀取', '信箱只給客戶關係部門：客戶關係部門看得到編輯人信箱', 'vr-cs@2motor.tw',
     pg_temp.vr_as('authenticated', cs, format('select edited_by from public.improve_coach_versions(%L::uuid)', a), true));
   perform pg_temp.vr_eq('3 讀取', '店長看到的信箱欄是空的', '(null)',
     pg_temp.vr_as('authenticated', s1, format('select edited_by from public.improve_coach_versions(%L::uuid)', a), true));
-  perform pg_temp.vr_eq('3 讀取', '直接讀版本表：客服部看得到', '1',
+  perform pg_temp.vr_eq('3 讀取', '直接讀版本表：客戶關係部門看得到', '1',
     pg_temp.vr_as('authenticated', cs, format('select count(*)::text from public.improvement_ticket_coach_versions where ticket_id = %L', a), true));
   perform pg_temp.vr_eq('3 讀取', '直接讀版本表：店長讀到 0 筆（只能走函式）', '0',
     pg_temp.vr_as('authenticated', s1, format('select count(*)::text from public.improvement_ticket_coach_versions where ticket_id = %L', a), true));
@@ -288,11 +288,11 @@ begin
   -- ============================================================
   -- 區段 4：版本不可改、不可刪、不可由網頁角色直接新增
   -- ============================================================
-  perform pg_temp.vr_deny('4 不可改刪', '客服部直接 update 被拒（沒有權限）', 'authenticated', cs,
+  perform pg_temp.vr_deny('4 不可改刪', '客戶關係部門直接 update 被拒（沒有權限）', 'authenticated', cs,
     format($q$update public.improvement_ticket_coach_versions set coach_note = '偷改' where ticket_id = %L$q$, a), '%permission denied%');
-  perform pg_temp.vr_deny('4 不可改刪', '客服部直接 delete 被拒（沒有權限）', 'authenticated', cs,
+  perform pg_temp.vr_deny('4 不可改刪', '客戶關係部門直接 delete 被拒（沒有權限）', 'authenticated', cs,
     format($q$delete from public.improvement_ticket_coach_versions where ticket_id = %L$q$, a), '%permission denied%');
-  perform pg_temp.vr_deny('4 不可改刪', '客服部直接 insert 被拒（沒有權限）', 'authenticated', cs,
+  perform pg_temp.vr_deny('4 不可改刪', '客戶關係部門直接 insert 被拒（沒有權限）', 'authenticated', cs,
     format($q$insert into public.improvement_ticket_coach_versions (ticket_id, version_no, coached_on, coach_note, edited_by, editor_label) values (%L, 99, current_date, '偽造', 'x', 'x')$q$, a), '%permission denied%');
   perform pg_temp.vr_deny('4 不可改刪', '店長直接 update 被拒', 'authenticated', s1,
     format($q$update public.improvement_ticket_coach_versions set coach_note = '偷改' where ticket_id = %L$q$, a), '%permission denied%');
@@ -330,7 +330,7 @@ declare
 begin
   -- 模擬「舊資料」：直接寫入輔導欄位、不經過函式，所以沒有任何版本
   p1 := pg_temp.vr_ticket('MI-9754', 'ZZ-H1');   -- 已輔導，編輯人是甲店店長
-  p2 := pg_temp.vr_ticket('MI-9755', 'ZZ-H2');   -- 已輔導，編輯人是客服部
+  p2 := pg_temp.vr_ticket('MI-9755', 'ZZ-H2');   -- 已輔導，編輯人是客戶關係部門
   p3 := pg_temp.vr_ticket('MI-9754', 'ZZ-H1');   -- 待改善（沒有輔導紀錄）→ 不補
   p4 := pg_temp.vr_ticket('MI-9754', 'ZZ-H1');   -- 已輔導，編輯人帳號已被移除
   p5 := pg_temp.vr_ticket('MI-9754', 'ZZ-H1');   -- 已有版本（走函式）→ 不重複補
@@ -363,7 +363,7 @@ begin
     pg_temp.vr_q1(format($q$select coach_note || '/' || edited_by || '/' || editor_label || '/' || version_no from public.improvement_ticket_coach_versions where ticket_id = %L$q$, p1)));
   perform pg_temp.vr_eq('5 補第1版', '補的版本用原本的 coached_at 當編輯時間', 'true',
     pg_temp.vr_q1(format($q$select (v.edited_at = t.coached_at)::text from public.improvement_ticket_coach_versions v join public.improvement_tickets t on t.id = v.ticket_id where t.id = %L$q$, p1)));
-  perform pg_temp.vr_eq('5 補第1版', '舊的客服部輔導補成第 1 版，顯示「總公司-陳客服」', '舊輔導二/vr-cs@2motor.tw/總公司-陳客服/1',
+  perform pg_temp.vr_eq('5 補第1版', '舊的客戶關係部門輔導補成第 1 版，顯示「總公司-陳客服」', '舊輔導二/vr-cs@2motor.tw/總公司-陳客服/1',
     pg_temp.vr_q1(format($q$select coach_note || '/' || edited_by || '/' || editor_label || '/' || version_no from public.improvement_ticket_coach_versions where ticket_id = %L$q$, p2)));
   perform pg_temp.vr_eq('5 補第1版', '沒有輔導紀錄的待改善單不補', '0',
     pg_temp.vr_q1(format('select count(*)::text from public.improvement_ticket_coach_versions where ticket_id = %L', p3)));

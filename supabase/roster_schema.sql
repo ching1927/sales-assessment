@@ -162,7 +162,7 @@ grant select, insert, update, delete on public.employees to authenticated;
 grant select, insert, update, delete on public.app_users to authenticated;
 grant select on public.employees_with_tenure to authenticated;
 
--- stores：客服部全權；總公司主管讀全部；店長只讀自己門市
+-- stores：客戶關係部門全權；總公司主管讀全部；店長只讀自己門市
 drop policy if exists stores_select on public.stores;
 create policy stores_select on public.stores
   for select to authenticated
@@ -177,7 +177,7 @@ create policy stores_cs_write on public.stores
   using (public.roster_my_role() = 'cs_admin')
   with check (public.roster_my_role() = 'cs_admin');
 
--- employees：客服部全權；總公司主管讀全部；店長只讀自己門市
+-- employees：客戶關係部門全權；總公司主管讀全部；店長只讀自己門市
 drop policy if exists employees_select on public.employees;
 create policy employees_select on public.employees
   for select to authenticated
@@ -192,7 +192,7 @@ create policy employees_cs_write on public.employees
   using (public.roster_my_role() = 'cs_admin')
   with check (public.roster_my_role() = 'cs_admin');
 
--- app_users：每個人只能讀自己那一列（前端要知道自己是什麼角色）；客服部全權
+-- app_users：每個人只能讀自己那一列（前端要知道自己是什麼角色）；客戶關係部門全權
 drop policy if exists app_users_select_self on public.app_users;
 create policy app_users_select_self on public.app_users
   for select to authenticated

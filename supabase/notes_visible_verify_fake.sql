@@ -8,7 +8,7 @@
 -- 做了什麼：begin 之後建立假門市／假員工／假帳號（vr-nxxx@2motor.tw，符合 accounts 網域檢查）／假成績單，
 --   跑完所有驗證，把結果記在暫存表，最後 rollback（假資料全部消失）。
 --   假成績單與題組以資料庫擁有者身分直接寫入（模擬 assess_draw 的結果），
---   備註一律透過真正的 assess_save_item 以客服部身分寫入，再把狀態改成已送出／已作廢。
+--   備註一律透過真正的 assess_save_item 以客戶關係部門身分寫入，再把狀態改成已送出／已作廢。
 -- 怎麼看結果：
 --   * SQL Editor 只顯示「最後一個」結果，而 rollback 本身沒有結果，
 --     所以腳本在 rollback 之前把結果表存成「預備陳述式 notes_visible_vr_out」
@@ -246,8 +246,8 @@ begin
   a2 := pg_temp.vr_asm('MI-9852', 'ZZ-N1'); i2 := pg_temp.vr_it(a2, 1, 'ZZ分類A', null, null);
   a3 := pg_temp.vr_asm('MI-9854', 'ZZ-N1'); i3 := pg_temp.vr_it(a3, 1, 'ZZ分類A', null, null);
 
-  -- 1-1 客服部對草稿帶備註（前後有空白，確認 btrim 行為與原函式一致）
-  perform pg_temp.vr_eq('1 寫入','客服部對自己的草稿帶備註暫存成功','OK',
+  -- 1-1 客戶關係部門對草稿帶備註（前後有空白，確認 btrim 行為與原函式一致）
+  perform pg_temp.vr_eq('1 寫入','客戶關係部門對自己的草稿帶備註暫存成功','OK',
     pg_temp.vr_as('authenticated', cs,
       format(v_sv, i1, '{"資訊正確性":"優"}', quote_literal('  考官備註甲  ')), false));
   perform pg_temp.vr_eq('1 寫入','備註寫進 assessment_items.note（前後空白已去除）','考官備註甲',
@@ -297,8 +297,8 @@ begin
   perform pg_temp.vr_deny('1 既有驗證','找不到題組被拒','authenticated', cs,
     format(v_sv, gen_random_uuid(), '{}', quote_literal('x')), '%找不到題組%');
 
-  -- 1-5 非本人、非客服部被拒
-  perform pg_temp.vr_deny('1 權限','客服部但非建立者（vr-ncs2）被拒','authenticated', cs2,
+  -- 1-5 非本人、非客戶關係部門被拒
+  perform pg_temp.vr_deny('1 權限','客戶關係部門但非建立者（vr-ncs2）被拒','authenticated', cs2,
     format(v_sv, i1, '{}', quote_literal('別人想改')), '%建立者本人%');
   perform pg_temp.vr_deny('1 權限','總公司主管被拒','authenticated', 'vr-nhq@2motor.tw',
     format(v_sv, i1, '{}', quote_literal('別人想改')), '%沒有權限%');
@@ -399,14 +399,14 @@ begin
   perform pg_temp.vr_eq('2 搬移','重複執行後：第五筆不變','舊備註五', pg_temp.vr_q1(format(v_n, m5)));
 
   -- 搬移後使用者在草稿改備註，備註只寫 items.note，不會被舊值蓋回
-  perform pg_temp.vr_eq('2 搬移','搬移後客服部改備註成功','OK',
+  perform pg_temp.vr_eq('2 搬移','搬移後客戶關係部門改備註成功','OK',
     pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
       format($q$select public.assess_save_item(%L::uuid, '{}'::jsonb, '改過的備註')$q$, m1), false));
   perform pg_temp.vr_eq('2 搬移','改過的備註寫在 items.note','改過的備註', pg_temp.vr_q1(format(v_n, m1)));
   perform pg_temp.vr_eq('2 清舊欄位','改備註後舊欄位仍是 null（不再被寫入）','(null)', pg_temp.vr_q1(format(v_sn, m1)));
 
   -- 備註復活測試：使用者把備註清空後，重跑搬移不會把舊備註搬回來
-  perform pg_temp.vr_eq('2 復活','客服部把備註清空（傳空字串）成功','OK',
+  perform pg_temp.vr_eq('2 復活','客戶關係部門把備註清空（傳空字串）成功','OK',
     pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
       format($q$select public.assess_save_item(%L::uuid, '{}'::jsonb, '')$q$, m1), false));
   perform pg_temp.vr_eq('2 復活','清空後 items.note 為 null','(null)', pg_temp.vr_q1(format(v_n, m1)));
@@ -485,7 +485,7 @@ begin
   -- 角色 × 四張成績單的備註可見性。vis_* 欄位依序：草稿、已送出甲店、已送出乙店、已作廢甲店
   for r in
     select * from (values
-      ('客服部',            'vr-ncs1@2motor.tw',   true,  true,  true,  true),
+      ('客戶關係部門',            'vr-ncs1@2motor.tw',   true,  true,  true,  true),
       ('總公司主管',        'vr-nhq@2motor.tw',    false, true,  true,  false),
       ('甲店店長',          'vr-nsm1@2motor.tw',   false, true,  false, false),
       ('乙店店長',          'vr-nsm2@2motor.tw',   false, false, true,  false),
@@ -504,14 +504,14 @@ begin
   perform pg_temp.vr_deny('3 備註可見性','未登入 anon 讀 assessment_items 被拒','anon', null,
     format(v_q, v_ids[2]), '%permission denied%');
 
-  -- 機密表：只有客服部。主管、店長、無帳號、anon 都讀不到（含 title、steps、舊 note）
-  perform pg_temp.vr_eq('3 機密表','客服部讀得到四個題組的機密列','4',
+  -- 機密表：只有客戶關係部門。主管、店長、無帳號、anon 都讀不到（含 title、steps、舊 note）
+  perform pg_temp.vr_eq('3 機密表','客戶關係部門讀得到四個題組的機密列','4',
     pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
       format($q$select count(*)::text from public.assessment_item_secrets where item_id = any(%L::uuid[])$q$, v_ids), true));
-  perform pg_temp.vr_eq('3 機密表','客服部讀得到 title','機密標題',
+  perform pg_temp.vr_eq('3 機密表','客戶關係部門讀得到 title','機密標題',
     pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
       format($q$select title from public.assessment_item_secrets where item_id = %L$q$, v_ids[2]), true));
-  perform pg_temp.vr_eq('3 機密表','客服部讀得到舊欄位 secrets.note（舊資料保留）','舊機密備註',
+  perform pg_temp.vr_eq('3 機密表','客戶關係部門讀得到舊欄位 secrets.note（舊資料保留）','舊機密備註',
     pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
       format($q$select note from public.assessment_item_secrets where item_id = %L$q$, v_ids[2]), true));
   perform pg_temp.vr_eq('3 機密表','新寫入的備註沒有進 secrets.note（除了手動放舊資料的甲店，其餘三筆仍為 null）','0',
@@ -539,7 +539,7 @@ begin
     v_sec_total, '%permission denied%');
 
   -- 沒有任何人能繞過函式直接改 note
-  perform pg_temp.vr_deny('3 直接寫入','客服部直接 UPDATE assessment_items.note 被拒（只能走函式）','authenticated',
+  perform pg_temp.vr_deny('3 直接寫入','客戶關係部門直接 UPDATE assessment_items.note 被拒（只能走函式）','authenticated',
     'vr-ncs1@2motor.tw', format($q$update public.assessment_items set note = '偷改' where id = %L$q$, v_ids[1]),
     '%permission denied%');
   perform pg_temp.vr_deny('3 直接寫入','主管直接 UPDATE assessment_items.note 被拒','authenticated',
@@ -643,7 +643,7 @@ begin
     v_ids text := format('%L::uuid[]', array[pg_temp.vr_get('x_d'), pg_temp.vr_get('x_s1'), pg_temp.vr_get('x_s2'), pg_temp.vr_get('x_v')]);
   begin
     -- 四個假題組（草稿、甲店已送出、乙店已送出、甲店已作廢）各角色實際看到幾個
-    perform pg_temp.vr_eq('4 可見性','客服部看得到 4 個題組、4 筆機密列','4/4',
+    perform pg_temp.vr_eq('4 可見性','客戶關係部門看得到 4 個題組、4 筆機密列','4/4',
       pg_temp.vr_as('authenticated', 'vr-ncs1@2motor.tw',
         format($q$select (select count(*) from public.assessment_items where id = any(%s))::text || '/' ||
                          (select count(*) from public.assessment_item_secrets where item_id = any(%s))::text$q$, v_ids, v_ids), true));

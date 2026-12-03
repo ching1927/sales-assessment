@@ -36,7 +36,7 @@
 --
 -- 單一交易：整份是 begin; … commit;，中途任何一步報錯整份自動回復，什麼都沒改。請不要在中途自己手動下 commit／rollback。
 -- 可重複執行：欄位 add column if not exists、約束與索引先查再建、資料表 if not exists、函式 create or replace、
---   policy 先 drop 再建、檢視 create or replace；門市季次種子 on conflict do nothing（重跑不會蓋掉客服部改過的季次）。
+--   policy 先 drop 再建、檢視 create or replace；門市季次種子 on conflict do nothing（重跑不會蓋掉客戶關係部門改過的季次）。
 --
 -- 安全設計：checkup_store_quarter、checkups 開 RLS，直接寫入一律不給，只能透過函式；日期一律用台北時間。
 --   健檢成績單（kind='checkup'）送出時：不動 employees、不建待開通、不開改善單、不完成待考回報、不改 spot_probations。
@@ -171,7 +171,7 @@ create table if not exists public.checkup_store_quarter (
   updated_by text
 );
 comment on table public.checkup_store_quarter is
-  '每年健檢：門市所屬季次（全年共用一份，不分年度）。客服部可改（checkup_quarter_set），改了從下一次起算；總公司不在表內。';
+  '每年健檢：門市所屬季次（全年共用一份，不分年度）。客戶關係部門可改（checkup_quarter_set），改了從下一次起算；總公司不在表內。';
 
 alter table public.checkup_store_quarter enable row level security;
 drop policy if exists checkup_store_quarter_select on public.checkup_store_quarter;
@@ -181,7 +181,7 @@ create policy checkup_store_quarter_select on public.checkup_store_quarter
     public.roster_my_role() in ('cs_admin', 'hq_viewer')
     or (public.roster_my_role() = 'store_manager' and store_code = public.roster_my_store())
   );
--- 網頁角色對這張表完全沒有直接權限（含 select）：updated_by 是客服部信箱，只能透過 checkup_quarters_list() 讀（函式為 security definer，非客服部拿到的 updated_by 一律 null）
+-- 網頁角色對這張表完全沒有直接權限（含 select）：updated_by 是客戶關係部門信箱，只能透過 checkup_quarters_list() 讀（函式為 security definer，非客戶關係部門拿到的 updated_by 一律 null）
 revoke all on table public.checkup_store_quarter from public, anon, authenticated;
 
 -- 種子前置檢查（內部函式）：列出的門市名稱只要有任何一個在 stores 找不到，就丟中文例外讓整份回復，避免靜默少門市。
@@ -208,7 +208,7 @@ revoke execute on function public.checkup_seed_assert(text[]) from public, anon,
 
 -- 預設季次種子（老闆指定）：Q1 中和、新莊、樹林；Q2 桃園中壢、新竹、花蓮；Q3 旗艦、南台中、太平；Q4 台南、高雄。
 -- 門市代碼＝門市名稱（import_roster 與 js/api.js STORE_ORDER 一致）；stores 找不到任何一家就整份回復並列出名稱（不會靜默少門市）。
--- on conflict do nothing：重跑不會蓋掉客服部之後改過的季次。
+-- on conflict do nothing：重跑不會蓋掉客戶關係部門之後改過的季次。
 insert into public.checkup_store_quarter (store_code, quarter, updated_by)
 select s.code, v.q, '(系統預設)'
 from (values ('中和', 1), ('新莊', 1), ('樹林', 1),
@@ -247,7 +247,7 @@ create policy checkups_select on public.checkups
     public.roster_my_role() in ('cs_admin', 'hq_viewer')
     or (public.roster_my_role() = 'store_manager' and store_code = public.roster_my_store())
   );
--- 網頁角色對這張表完全沒有直接權限（含 select）：scheduled_by（客服部信箱）、note（內部備註）、assessment_id（草稿成績單 id）
+-- 網頁角色對這張表完全沒有直接權限（含 select）：scheduled_by（客戶關係部門信箱）、note（內部備註）、assessment_id（草稿成績單 id）
 -- 只能透過 checkup_roster() 讀（函式已處理角色與草稿可見度）。上面的 RLS policy 保留作為第二層保險。
 revoke all on table public.checkups from public, anon, authenticated;
 
@@ -322,7 +322,7 @@ begin
 end;
 $$;
 
--- ---------- 6. checkup_quarter_set：改門市季次（只有客服部） ----------
+-- ---------- 6. checkup_quarter_set：改門市季次（只有客戶關係部門） ----------
 -- 只能改季次表內已有的門市（總公司或不存在的門市會被擋）；改了不影響已排定的健檢，從下一次起算。
 create or replace function public.checkup_quarter_set(p_store text, p_quarter int)
 returns void
@@ -352,7 +352,7 @@ $$;
 -- ---------- 7. checkup_roster：某年某季的健檢名單 ----------
 -- 名單 ＝（A）該年該季已有排定列的人（不論之後門市改季次或人員狀態變動，排定了就留在原季）
 --       ＋（B）依規則在名單內、且該年還沒有排定列也沒有未作廢健檢成績單的人（見 checkup_eligible）。
--- 店長只看自己門市；客服部、總公司主管全看。草稿狀態只有客服部看得到（其他角色把草稿當「尚未開始」）。
+-- 店長只看自己門市；客戶關係部門、總公司主管全看。草稿狀態只有客戶關係部門看得到（其他角色把草稿當「尚未開始」）。
 create or replace function public.checkup_roster(p_year int, p_quarter int)
 returns table(employee_id text, display_name text, store_code text, store_name text, hire_date date,
               is_first boolean, status text, scheduled_at timestamptz, checkup_id uuid, assessment_id uuid,
@@ -428,7 +428,7 @@ begin
 end;
 $$;
 
--- ---------- 8. checkup_schedule：排定（只有客服部） ----------
+-- ---------- 8. checkup_schedule：排定（只有客戶關係部門） ----------
 create or replace function public.checkup_schedule(p_employee text, p_year int, p_quarter int,
                                                    p_scheduled_at timestamptz, p_note text default null)
 returns uuid
@@ -486,7 +486,7 @@ begin
 end;
 $$;
 
--- ---------- 9. checkup_unschedule：取消排定（只有客服部） ----------
+-- ---------- 9. checkup_unschedule：取消排定（只有客戶關係部門） ----------
 -- 已完成（成績單已送出且未作廢）不可取消；已開始（有未送出的草稿）也不可取消，要先放棄草稿。
 create or replace function public.checkup_unschedule(p_checkup_id uuid)
 returns void
@@ -518,7 +518,7 @@ begin
 end;
 $$;
 
--- ---------- 10. checkup_begin：開始健檢（只有客服部、只能對已排定的人） ----------
+-- ---------- 10. checkup_begin：開始健檢（只有客戶關係部門、只能對已排定的人） ----------
 -- 另寫一支新函式（不呼叫、也不複製 assess_start 的身分判斷邏輯）：建立 kind='checkup' 的成績單草稿，
 -- 身分固定「正式」、來源「自動」（合格線 85）；把 checkups.assessment_id 連起來。
 -- 已有自己的草稿 → 回傳那張（可接續）；已完成 → 擋；成績單被作廢或草稿被放棄後 → 建新的。
@@ -568,7 +568,7 @@ begin
         raise exception '這位人員 % 年的健檢已完成，不能再開始', p_year;
       elsif v_a.status = 'draft' then
         if v_a.examiner_email <> v_me then
-          raise exception '這場健檢已由其他客服部同仁開始，請由該同仁繼續，或請他先放棄草稿';
+          raise exception '這場健檢已由其他客戶關係部門同仁開始，請由該同仁繼續，或請他先放棄草稿';
         end if;
         return v_a.id;
       end if;
@@ -762,7 +762,7 @@ begin
   if v_a.kind = 'exam' and v_a.tenure_source = '考核期' and v_total >= 85 then
     -- 【第一期】守門：先鎖員工列；只有員工「目前仍在考核期」（probation_since 有值，或 period_status 是考核期）時
     --   才清除考核期、轉已上線、記通過日、新增待開通。員工已是已上線且 probation_since 為空
-    --   （例如客服部已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
+    --   （例如客戶關係部門已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
     select e.probation_since, e.period_status into v_prob, v_ps
       from public.employees e where e.id = v_a.employee_id for update;
     if v_prob is not null or v_ps = '考核期' then

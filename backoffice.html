@@ -343,7 +343,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
 <script>
 (function () {
   var DIMS = Scoring.DIMENSIONS;
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var TABS = ['recent', 'history', 'insights', 'tickets'];
   var VCLS = { '優秀': 'on', '及格': 'new', '需複訓': 'unk', '不及格': 'out' };
   var SZH = { open: '待改善', coached: '已輔導', closed: '已結案', cancelled: '已取消' };
@@ -400,7 +400,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
 
   // ====== 資料整理 ======
   function empName(e) { return ((e.nickname || '').trim() || (e.full_name || '').trim()); }
-  // 第二層過濾：非客服部一律看不到已取消的改善單（不只靠 RLS）
+  // 第二層過濾：非客戶關係部門一律看不到已取消的改善單（不只靠 RLS）
   function visibleTickets(rows) { return rows.filter(function (t) { return isCS() || t.status !== 'cancelled'; }); }
   function buildData(rawEmps, rawSums, rawDims, rawTickets) {
     emps = rawEmps;
@@ -611,11 +611,11 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     $('hCount').textContent = '共 ' + list.length + ' 位';
   }
 
-  // 人員顯示：客服部看信箱；主管與店長不看任何信箱
+  // 人員顯示：客戶關係部門看信箱；主管與店長不看任何信箱
   function who(email, kind) {
     if (isCS()) return email || '—';
     if (email && email.toLowerCase() === myEmail) return '你';
-    return kind === 'mgr' ? '店長' : '客服部';
+    return kind === 'mgr' ? '店長' : '客戶關係部門';
   }
   function srcCell(t) {
     if (t.source_verdict == null && t.source_assessed_on == null && t.source_total_score == null) {
@@ -748,7 +748,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     $('tEmpty').textContent = tickets.length ? '沒有符合條件的回填輔導紀錄' : '目前沒有回填輔導紀錄';
     $('tEmpty').hidden = list.length > 0;
     $('tCount').textContent = '共 ' + list.length + ' 張';
-    $('tNote').textContent = isCS() ? '客服部看得到全部回填輔導紀錄，包含已取消；可編輯、結案或取消。'
+    $('tNote').textContent = isCS() ? '客戶關係部門看得到全部回填輔導紀錄，包含已取消；可編輯、結案或取消。'
       : isMgr() ? '只顯示自己門市、未取消的回填輔導紀錄；可為待改善或已輔導的紀錄回填輔導。'
       : '總公司主管只能查看，且看不到已取消的回填輔導紀錄。';
   }
@@ -796,7 +796,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
   }
   // 編輯人顯示「門市-暱稱」（資料庫算好的 editor_label）；沒有才退回舊的 who()
   function editorText(v) { return v && v.editor_label ? v.editor_label : who(v && v.edited_by, 'mgr'); }
-  // 讀這張單的輔導紀錄版本（只有客服部與該店店長讀得到；讀不到就不顯示版本資訊，其餘照舊）
+  // 讀這張單的輔導紀錄版本（只有客戶關係部門與該店店長讀得到；讀不到就不顯示版本資訊，其餘照舊）
   function ensureVers(t) {
     if (!(t.coached_on || t.coached_at || t.coach_note)) return;
     if (!(isCS() || (isMgr() && t.store_code === me.store_code))) return;
@@ -890,7 +890,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
   }
   function actCancel(t) {
     if (!isCS() || !isOpenT(t)) return;
-    var D = makeDlg('<h2>取消回填輔導紀錄</h2><p>取消後這張回填輔導紀錄只有客服部看得到。</p><label class="field">取消原因（必填）<textarea class="ctrl" id="xReason"></textarea></label>' +
+    var D = makeDlg('<h2>取消回填輔導紀錄</h2><p>取消後這張回填輔導紀錄只有客戶關係部門看得到。</p><label class="field">取消原因（必填）<textarea class="ctrl" id="xReason"></textarea></label>' +
       '<label class="chk"><input type="checkbox" id="xSure"><span>我確認要取消這張回填輔導紀錄</span></label><div class="msg err" id="xErr" role="alert" hidden></div>' +
       '<div class="actions"><button class="btn" type="button" data-no="1">返回</button><button class="btn danger" type="submit" id="xYes" disabled>確認取消</button></div>');
     var reason = D.q('#xReason'), sure = D.q('#xSure'), yes = D.q('#xYes');
@@ -943,7 +943,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     fillStatusSel();
   }
 
-  // 頁面最上方的導引條：不在「回填輔導紀錄」分頁時顯示，按鈕帶到清單（店長指到「查看並回填」；客服部只捲到清單與閃一下，不指任何按鈕）
+  // 頁面最上方的導引條：不在「回填輔導紀錄」分頁時顯示，按鈕帶到清單（店長指到「查看並回填」；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   function renderGuide() {
     var g = $('tGuide');
     if (!g) return;
@@ -1009,7 +1009,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     var b = e.target.closest('[data-tk]'); if (b) openTicket(b.dataset.tk);
   });
   $('dlgA').addEventListener('close', function () { openSid = null; $('dlgA').innerHTML = ''; });
-  // 歷次成績單「下載 PDF」：客服部、店長、主管都是完整版（含題名與考官備註）；客服部直接讀機密表，店長與主管走資料庫函式 fullreport_items（viaRpc，題組備註一併印出）；真正的權限在資料庫
+  // 歷次成績單「下載 PDF」：客戶關係部門、店長、主管都是完整版（含題名與考官備註）；客戶關係部門直接讀機密表，店長與主管走資料庫函式 fullreport_items（viaRpc，題組備註一併印出）；真正的權限在資料庫
   $('dlgA').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pdf]'); if (!b) return;
     var p = peopleById[openSid], r = repById[b.dataset.pdf];
@@ -1039,7 +1039,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     myEmail = email.toLowerCase();
     $('whoEmail').textContent = email;
     return BackofficeApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       me = row;
       return Promise.all([
         BackofficeApi.loadStores(), BackofficeApi.loadEmployees(), BackofficeApi.loadSummaries(),

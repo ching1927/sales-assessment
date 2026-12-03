@@ -132,7 +132,7 @@
     return 'advice.html?assessment=' + encodeURIComponent(assessmentId);
   }
 
-  // 每一列可用的操作（只有客服部能排定、取消、開始；其他角色最多「查看建議單」）
+  // 每一列可用的操作（只有客戶關係部門能排定、取消、開始；其他角色最多「查看建議單」）
   function rosterActions(row, role, year, quarter) {
     var out = { buttons: [], hint: '' };
     if (!row) return out;

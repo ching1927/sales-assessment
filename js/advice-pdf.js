@@ -11,8 +11,8 @@
               'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   var LIB_TIMEOUT = 20000, IMG_TIMEOUT = 5000;
   var LIB_ERR = 'PDF 產生工具載入失敗，請檢查網路後再試一次。';
-  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客服部。';
-  var OVER_ERR = '建議單內容超出一頁，無法產生 PDF，請聯絡客服部。';
+  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客戶關係部門。';
+  var OVER_ERR = '建議單內容超出一頁，無法產生 PDF，請聯絡客戶關係部門。';
   var PAGE_W = 794, PAGE_H = 1123, TOP = 34, BOT = 44, CONTENT_H = PAGE_H - TOP - BOT, SCALE = 2;
   var TREND_H0 = 200, TREND_MIN = 140,TREND_MAX_EXTRA = 120, GAP0 = 14;
   var LOGO = 'img/logo.png';

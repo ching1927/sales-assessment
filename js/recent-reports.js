@@ -10,8 +10,8 @@
   var C = window.RecentReportsCore;
   var DIMS = Scoring.DIMENSIONS, NA = Scoring.NOT_APPLICABLE;
   var G3 = window.Grade3Core;
-  var ROLE_NOTE_CS = '客服部可看全部成績單，包含暫存中與已作廢，並可作廢已送出的成績單。';
-  var ROLE_NOTE_OTHER = '只顯示已送出且未作廢的成績單（店長只有自己門市）；題目名稱、考官備註（題組與面向）與備註附圖主管與店長也看得到；步驟、考點與考官信箱只有客服部看得到。';
+  var ROLE_NOTE_CS = '客戶關係部門可看全部成績單，包含暫存中與已作廢，並可作廢已送出的成績單。';
+  var ROLE_NOTE_OTHER = '只顯示已送出且未作廢的成績單（店長只有自己門市）；題目名稱、考官備註（題組與面向）與備註附圖主管與店長也看得到；步驟、考點與考官信箱只有客戶關係部門看得到。';
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -108,7 +108,7 @@
 
   // 等級文字上色（新單三級、舊單原字串都有對應顏色）；未評顯示「未評」
   function lvText(lv) { return lv ? '<span class="g3-t g3-' + G3.levelKind(lv) + '">' + esc(lv) + '</span>' : '未評'; }
-  // 面向備註（客服部視角才有；非優良且有字的面向，在該面向那一列下方顯示；舊單沒有就空字串）
+  // 面向備註（客戶關係部門視角才有；非優良且有字的面向，在該面向那一列下方顯示；舊單沒有就空字串）
   function dimNoteMap(it) {
     var m = {};
     G3.reportNotes(it.levels, it.dimNotes).forEach(function (x) { m[x.dim] = x.note; });
@@ -147,7 +147,7 @@
         : '<tr><td>' + esc(d.name) + '</td><td class="num">' + (pt == null ? '不適用' : esc(C.fmt(pt)) + ' / ' + d.weight) + '</td></tr>';
     }).join('');
   }
-  // 客服部版：含題組名稱與步驟、考點
+  // 客戶關係部門版：含題組名稱與步驟、考點
   function extrasCS(extras) {
     if (!extras.length) return '';
     var h = extraHead();
@@ -175,7 +175,7 @@
   function dualCore() { return window.ReportPdfCore && window.ReportPdfCore.dualInfo ? window.ReportPdfCore : null; }
   function examinerLine(dual) { var P = dualCore(); return P && dual && dual.info ? P.examinerText(dual.info) : ''; }
   function slotTag(dual, it, show) {
-    if (!show) return '';  // 老闆 2026-11-25：只有客服部看得到題組由哪位考官負責
+    if (!show) return '';  // 老闆 2026-11-25：只有客戶關係部門看得到題組由哪位考官負責
     var P = dualCore(), l = P && dual && dual.info && !it.isExtra ? P.slotLabel(dual.info, it.slot) : '';
     return l ? ' <span class="tag ' + (Number(it.slot) === 1 ? 'new' : 'todo') + '">' + esc(l) + '</span>' : '';
   }
@@ -189,7 +189,7 @@
     }).catch(function () { return null; });
   }
 
-  // 客服部：完整內容（題組名稱、步驟、考點、備註、作廢鈕都只在這個函式裡產生）
+  // 客戶關係部門：完整內容（題組名稱、步驟、考點、備註、作廢鈕都只在這個函式裡產生）
   function detailCS(r, items, dual) {
     var weak = r.weakest_dims || [];
     var core = items.filter(function (x) { return !x.isExtra; }), extras = items.filter(function (x) { return !!x.isExtra; });
@@ -301,7 +301,7 @@
     }, function (err) { showMsg(errText(err)); });
   }
 
-  // ====== 作廢（只有客服部；對話框在點擊時才建立，其他身分的 DOM 裡不存在）======
+  // ====== 作廢（只有客戶關係部門；對話框在點擊時才建立，其他身分的 DOM 裡不存在）======
   var voidDlg = null;
   function removeVoidDlg() { if (voidDlg) { var x = voidDlg; voidDlg = null; if (x.open) x.close(); x.remove(); } }
   function openVoidDlg(id) {

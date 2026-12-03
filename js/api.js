@@ -24,7 +24,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }
@@ -96,7 +96,7 @@
       }
       return next(0);
     },
-    // 一次把某人的 LINE 權限換成指定清單（資料庫函式在同一個交易內完成，失敗不留半套；只有客服部能呼叫）
+    // 一次把某人的 LINE 權限換成指定清單（資料庫函式在同一個交易內完成，失敗不留半套；只有客戶關係部門能呼叫）
     setLineAccess: function (employeeId, codes) {
       return wrap(sb.rpc('roster_set_line_access', { p_employee_id: employeeId, p_codes: codes }));
     },

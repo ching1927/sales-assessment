@@ -358,7 +358,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
 <script src="js/assess-api.js"></script>
 <script>
 (function () {
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var DIMS = Scoring.DIMENSIONS, NA = Scoring.NOT_APPLICABLE;
   var G3 = Grade3Core;
   var LV_LIST = Scoring.LEVEL_NAMES.concat([NA]);   // 優良、尚可、待加強、不適用（舊制的優／良／不及格只存在舊單，不能再選）
@@ -659,7 +659,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
       return '<span class="wk">' + esc(w.dim) + (w.pct == null ? '' : '　' + esc(Math.round(Number(w.pct))) + '%') + '</span>';
     }).join('');
   }
-  // 弱項追加題面板（題組名稱機密，本頁只有客服部）
+  // 弱項追加題面板（題組名稱機密，本頁只有客戶關係部門）
   function exCard(it, i) {
     var why = it.kind === 'weak' ? '針對弱項：<span class="wk">' + esc(it.dim) + '</span>' : '隨機（照原本輪替）';
     return '<div class="sugcard"><div class="st"><span class="tag extra">追加題</span> <span class="tag new">' + esc(it.category) + '</span> <b>' + esc(it.title) + '</b>' +
@@ -688,7 +688,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
       if (g.unavailable) h += '<div class="msg warn">追加題暫時無法使用，可直接送出。</div>';
       else if (!g.items.length) h += '<div class="msg warn">題庫裡找不到可追加的題組，可以選「不追加，直接送出」。</div>';
       else if (g.items.length < g.n) h += '<div class="msg warn">題庫裡可追加的題組不足，只能建議 ' + g.items.length + ' 題。</div>';
-      if (g.short) h += '<div class="msg warn">題庫裡「標記了這些弱項、且這位考生沒考過」的題組不夠，已用隨機題補上。建議請客服部在題庫管理多標記幾題。</div>';
+      if (g.short) h += '<div class="msg warn">題庫裡「標記了這些弱項、且這位考生沒考過」的題組不夠，已用隨機題補上。建議請客戶關係部門在題庫管理多標記幾題。</div>';
       if (g.msg) h += '<div class="msg info" role="status">' + esc(g.msg) + '</div>';
     }
     h += '<div class="navrow"><button class="btn" type="button" data-act="back3">回去修改評分</button><span style="display:flex;flex-wrap:wrap;gap:var(--sp-2)">' +
@@ -945,7 +945,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
       h += '<div class="msg ' + (okCk ? 'ok' : 'warn') + '" role="status" style="margin-bottom:var(--sp-3)">' +
         (okCk ? '健檢通過（總分達及格線 ' : '健檢未通過（總分未達及格線 ') + esc(db.pass_line == null ? AssessCheckupCore.PASS_LINE : db.pass_line) + ' 分）。健檢結果只記錄在建議單。</div>';
     }
-    if (f.after && f.after.activation) h +='<div class="msg ok" role="status" style="margin-bottom:var(--sp-3)">已加入待開通回覆權限清單，請客服部到 LINE 官方帳號開通後，在「待考回報」頁按「已開通」。</div>';
+    if (f.after && f.after.activation) h +='<div class="msg ok" role="status" style="margin-bottom:var(--sp-3)">已加入待開通回覆權限清單，請客戶關係部門到 LINE 官方帳號開通後，在「待考回報」頁按「已開通」。</div>';
     else if (f.after && f.after.period === '考核期') h += '<div class="msg warn" role="status" style="margin-bottom:var(--sp-3)">仍在考核期，可再約補考（考核期間不能回覆顧客）。</div>';
     h += '<section class="panel glass"><dl class="kv">' +
       '<dt>考生</dt><dd>' + esc(f.emp.label) + '（' + esc(f.emp.id) + '）' + esc(storeName[f.emp.store] || f.emp.store) + '</dd>' +
@@ -1882,19 +1882,19 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     }
     $('whoEmail').textContent = email;
     return AssessApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
-      if (CK && row.role !== 'cs_admin') {   // 健檢只有客服部能開始、評分；不呼叫任何寫入函式
-        showBlocked('只有客服部可以進行健檢。', true);
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
+      if (CK && row.role !== 'cs_admin') {   // 健檢只有客戶關係部門能開始、評分；不呼叫任何寫入函式
+        showBlocked('只有客戶關係部門可以進行健檢。', true);
         $('blockedGo').href = AssessCheckupCore.LIST_URL; $('blockedGo').textContent = '前往健檢名單';
         return;
       }
       if (row.role !== 'cs_admin') {
-        showBlocked('只有客服部可以進行考核。即將帶你前往成績單。', true);
+        showBlocked('只有客戶關係部門可以進行考核。即將帶你前往成績單。', true);
         setTimeout(function () { location.replace('backoffice.html#recent'); }, 3000);
         return;
       }
       $('whoBadge').textContent = ROLE_LABEL[row.role];
-      $('toAccounts').hidden = false; $('toQuestions').hidden = false;  // 只有客服部會走到這裡
+      $('toAccounts').hidden = false; $('toQuestions').hidden = false;  // 只有客戶關係部門會走到這裡
       if (CK && !CK.ok) {   // 健檢網址參數缺漏或格式錯誤：白話錯誤＋回健檢名單
         showBlocked(CK.error, true);
         $('blockedGo').href = AssessCheckupCore.LIST_URL; $('blockedGo').textContent = '回健檢名單';

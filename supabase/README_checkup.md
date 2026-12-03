@@ -9,12 +9,12 @@
 ### 老闆定案的規則（一項不增減）
 
 - 名詞叫「**健檢**」。每人每年 1 次。
-- 11 家門市分四季輪流，預設季次：Q1 中和、新莊、樹林；Q2 桃園中壢、新竹、花蓮；Q3 旗艦、南台中、太平；Q4 台南、高雄（總公司不在內）。季次表全年共用一份、不分年度，客服部可隨時修改，**改了從下一次起算**。
+- 11 家門市分四季輪流，預設季次：Q1 中和、新莊、樹林；Q2 桃園中壢、新竹、花蓮；Q3 旗艦、南台中、太平；Q4 台南、高雄（總公司不在內）。季次表全年共用一份、不分年度，客戶關係部門可隨時修改，**改了從下一次起算**。
 - 健檢名單對象：在職、納入考核（`include_in_assessment`）、`period_status = '已上線'`、門市屬於該季的人。若員工有 `passed_on`，`passed_on` 必須**早於該季第一天**才入名單（Q1＝1/1、Q2＝4/1、Q3＝7/1、Q4＝10/1）；`passed_on` 為空視為長期已上線。
 - 「首次健檢」＝這位員工沒有更早的、已送出且未作廢的健檢成績單。
 - 考法與現有考核同一套；身分一律「正式」，及格線 85（沿用 `assess_verdict`：85 及格、95 優秀、75～84.9 需複訓）。
 - 健檢沒過**只記錄**：送出時不動 `employees`（period_status、passed_on、probation_since、job_title…）、不建待開通、不開改善單、不觸發回考核期、不完成待考回報。
-- 排定：客服部在名單上排定日期時間（單人單次）；沒有通知信、催辦、逾期。異常回覆、紅單、抽查：本期不碰。
+- 排定：客戶關係部門在名單上排定日期時間（單人單次）；沒有通知信、催辦、逾期。異常回覆、紅單、抽查：本期不碰。
 
 ### 資料庫物件
 
@@ -46,7 +46,7 @@
 0. 先到 Supabase 備份（Dashboard → Database → Backups），並先跑第五節「遷移前檢查」（**第 1 條門市名稱對應不是 11 列就停手**；第 6 條請把結果存下來）。**注意：本腳本會覆蓋 `assess_start`、`assess_submit`、`assess_weak_profile`、`improve_close`、`improvement_auto_open`、`exam_req_auto_complete`、`phase1_migrate_period_status` 七個既有函式**（只多標【健檢】的幾行，diff 見第七節）；執行前請用第五節遷移前第 6 條查詢列出現況並存檔，作為還原比對依據。門市名稱對不到時，schema 會丟中文例外並整份回復。前提：考題抽選器 schema、roster、assess、bank、accounts、notes_visible、backoffice、spotcheck、url_patch、weak_suggest、exam_request、**phase1** 都已執行（缺哪個，schema 開頭會用中文訊息擋下並整份回復，也會檢查 `assess_start`／`assess_submit`／`assess_weak_profile` 目前是第一期那一版）。
 1. SQL Editor → New query → 貼上 `checkup_schema.sql` 整份 → Run。拿不到鎖會在 5 秒後整份回復，稍後重跑即可（避開有人正在送出成績單的時段）。
 2. 執行第五節「遷移後人工檢查」。
-3. 再開新的 query，貼上 `checkup_verify_fake.sql` 整份 → Run（請挑沒人抽題的時段）。**第一次跑請在客服部改季次之前**（區段 2 檢查真實季次種子）。
+3. 再開新的 query，貼上 `checkup_verify_fake.sql` 整份 → Run（請挑沒人抽題的時段）。**第一次跑請在客戶關係部門改季次之前**（區段 2 檢查真實季次種子）。
 4. 預期：最後一張表第一列「總結」寫「**250/250 項通過**」，「通過」欄全是「通過」。有失敗時總結列會附「第一個失敗」的序號、測項與實際錯誤訊息；任何一列「失敗」就停下回報，不要自己放行。
 
 **假環境怎麼跑（開發者用）**：PGlite 以非超級使用者角色（模擬 Supabase 的 postgres）依序載入考題抽選器 schema、roster、assess、bank、accounts、notes_visible、backoffice、spotcheck、url_patch、weak_suggest、exam_request，預塞一批像真的資料（含 12 家真實門市名稱），再執行 `phase1_schema.sql`、`checkup_schema.sql`，最後跑各 verify。
@@ -55,7 +55,7 @@
 
 ### 共通約定
 
-- 角色字串（`app_users.role`）：`cs_admin`＝客服部、`hq_viewer`＝總公司主管、`store_manager`＝店長。沒有 `app_users` 列的登入者＝「無角色」。
+- 角色字串（`app_users.role`）：`cs_admin`＝客戶關係部門、`hq_viewer`＝總公司主管、`store_manager`＝店長。沒有 `app_users` 列的登入者＝「無角色」。
 - 所有函式 `security definer`、`set search_path = public, pg_temp`；`authenticated` 可執行、`anon` 與 `public` 不可（anon 呼叫會得到 `permission denied for function ...`）。角色檢查在函式內，無權限一律丟 `沒有權限`。
 - 錯誤：函式以 `raise exception` 丟出中文訊息；supabase-js 回傳 `{ data: null, error }`，**訊息文字在 `error.message`**（含 `%` 的部分已被代入實際值）。前端直接顯示 `error.message` 即可（既有頁面也是這樣做）。
 - 型別對照（PostgREST → JS）：`int` → number、`numeric`（分數）→ number、`uuid`／`text`／`date`（`'YYYY-MM-DD'`）→ string、`timestamptz` → ISO 字串（含時區，例如 `2026-11-10T06:00:00+00:00`）、`boolean` → boolean。
@@ -77,14 +77,14 @@
 | `quarter` | int | 1～4 |
 | `headcount` | int | 該門市「在職、納入考核、period_status＝已上線」人數（**不含** passed_on 限制，單純顯示人數） |
 | `updated_at` | timestamptz | 季次最後修改時間 |
-| `updated_by` | text | 最後修改人信箱；**只有客服部看得到，其他角色一律 null**（種子為 `(系統預設)`） |
+| `updated_by` | text | 最後修改人信箱；**只有客戶關係部門看得到，其他角色一律 null**（種子為 `(系統預設)`） |
 
 - 前端：`const { data, error } = await sb.rpc('checkup_quarters_list');`
 - 門市排序請沿用 `js/api.js` 的 `STORE_ORDER`（本函式回傳依季次與代碼排序，不依 STORE_ORDER）。
 
 ### 3.2 `checkup_quarter_set(p_store text, p_quarter int)`
 
-改門市季次。**只有客服部。** 改了不影響已排定的健檢（排定列帶自己的年度、季次、門市快照），從下一次名單起算。
+改門市季次。**只有客戶關係部門。** 改了不影響已排定的健檢（排定列帶自己的年度、季次、門市快照），從下一次名單起算。
 
 - 參數：`p_store`（門市代碼，前後空白會去掉）、`p_quarter`（1～4）
 - 回傳：無（void，`data` 為 null）
@@ -113,17 +113,17 @@
 | `status` | text | `待排定`／`已排定`／`已完成` |
 | `scheduled_at` | timestamptz | 排定時間（待排定為 null） |
 | `checkup_id` | uuid | 排定列 id（待排定為 null；取消排定要用） |
-| `assessment_id` | uuid | 成績單 id：已完成＝該成績單；**草稿只有客服部看得到**（主管、店長一律 null）；已作廢＝null；其他 null |
+| `assessment_id` | uuid | 成績單 id：已完成＝該成績單；**草稿只有客戶關係部門看得到**（主管、店長一律 null）；已作廢＝null；其他 null |
 | `score` | numeric | 總分（只有已完成才有） |
 | `verdict` | text | 判定 優秀／及格／需複訓／不及格（只有已完成才有） |
-| `assessment_status` | text | `'submitted'`（已完成）、`'draft'`（已開始未送出，**只有客服部看得到**）、null（其他）——前端用它判斷按鈕是「開始健檢」還是「繼續健檢」 |
+| `assessment_status` | text | `'submitted'`（已完成）、`'draft'`（已開始未送出，**只有客戶關係部門看得到**）、null（其他）——前端用它判斷按鈕是「開始健檢」還是「繼續健檢」 |
 
-- 備註：「已完成」也包含不及格（只記錄）；成績單被作廢後該人回到「已排定」（`assessment_id` 為 null，可再按「開始健檢」建新草稿）；人員在排定後離職／改不納入考核，仍會留在名單（因為已有排定列），客服部可取消排定。
+- 備註：「已完成」也包含不及格（只記錄）；成績單被作廢後該人回到「已排定」（`assessment_id` 為 null，可再按「開始健檢」建新草稿）；人員在排定後離職／改不納入考核，仍會留在名單（因為已有排定列），客戶關係部門可取消排定。
 - 前端：`const { data, error } = await sb.rpc('checkup_roster', { p_year: 2026, p_quarter: 4 });`
 
 ### 3.4 `checkup_schedule(p_employee text, p_year int, p_quarter int, p_scheduled_at timestamptz, p_note text default null)`
 
-排定健檢（單人單次）。**只有客服部。**
+排定健檢（單人單次）。**只有客戶關係部門。**
 
 - 參數：`p_employee`（員工編號）、`p_year`、`p_quarter`、`p_scheduled_at`（必填，帶時區）、`p_note`（選填，去頭尾空白，最多 500 字，空字串視為 null）
 - 回傳：`uuid`（新建的 `checkups.id`）
@@ -140,7 +140,7 @@
 
 ### 3.5 `checkup_unschedule(p_checkup_id uuid)`
 
-取消排定。**只有客服部。**
+取消排定。**只有客戶關係部門。**
 
 - 參數：`p_checkup_id`（取自 `checkup_roster.checkup_id`）
 - 回傳：無（void）
@@ -150,12 +150,12 @@
 
 ### 3.6 `checkup_begin(p_employee text, p_year int, p_quarter int)`
 
-開始健檢：建立 `kind='checkup'` 的成績單草稿並連到排定列。**只有客服部，只能對已排定的人。**
+開始健檢：建立 `kind='checkup'` 的成績單草稿並連到排定列。**只有客戶關係部門，只能對已排定的人。**
 
 - 參數：`p_employee`、`p_year`、`p_quarter`（必須與排定列的年度、季次一致）
 - 回傳：`uuid`（成績單草稿 id；已有自己的草稿則回傳**同一張**，可接續）
 - 草稿內容：`kind='checkup'`、`checkup_year`、`checkup_quarter`、`tenure='正式'`、`tenure_source='自動'`、`hire_date_snapshot`＝員工到職日、`store_code`＝員工目前門市、`examiner_email`＝呼叫者、`status='draft'`
-- 錯誤訊息：`沒有權限`、`年度不正確`、`季次必須是 1 到 4`、`找不到員工：<編號>`、`這位人員 <年> 年尚未排定健檢，請先排定`、`這位人員 <年> 年排定的是第 <A> 季，不是第 <B> 季`、`該員工不在考核名單（需納入考核且在職）`、`這位人員 <年> 年的健檢已完成，不能再開始`、`這場健檢已由其他客服部同仁開始，請由該同仁繼續，或請他先放棄草稿`、`這位人員 <年> 年已有進行中或已完成的健檢成績單`
+- 錯誤訊息：`沒有權限`、`年度不正確`、`季次必須是 1 到 4`、`找不到員工：<編號>`、`這位人員 <年> 年尚未排定健檢，請先排定`、`這位人員 <年> 年排定的是第 <A> 季，不是第 <B> 季`、`該員工不在考核名單（需納入考核且在職）`、`這位人員 <年> 年的健檢已完成，不能再開始`、`這場健檢已由其他客戶關係部門同仁開始，請由該同仁繼續，或請他先放棄草稿`、`這位人員 <年> 年已有進行中或已完成的健檢成績單`
 - 成績單被作廢或草稿被放棄後可再呼叫，會建新草稿。
 - 前端：`const { data: assessmentId, error } = await sb.rpc('checkup_begin', { p_employee: id, p_year: y, p_quarter: q });`
 
@@ -168,12 +168,12 @@
 3. 弱項追加題（可選）：`assess_draft_weak`、`assess_add_extra`——資料庫允許；健檢是否要追加由任務 3 決定（追加題一樣不算入總分）
 4. 送出：`assess_submit(p_assessment_id)` → 回傳 `total_score, verdict, pass_line(=85), weakest_dims, tenure('正式'), item_count`。**健檢送出後：不改 employees、不建待開通、不開改善單、不完成待考回報、不改抽查回考核期。** 結果頁不要顯示「已加入待開通」「仍在考核期」之類考核期文字。
 5. 放棄：`assess_abandon`（排定列保留，`assessment_id` 變空，回到已排定）；作廢：`assess_void`（排定列保留，回到已排定）
-6. 辨識健檢：`assessments`／`assessment_summaries` 多了 `kind`（`'exam'`／`'checkup'`）、`checkup_year`、`checkup_quarter` 三欄；`sb.from('assessments').select('...,kind,checkup_year,checkup_quarter')` 可直接讀（RLS 不變：客服部全看含草稿，主管與店長只看已送出）。
+6. 辨識健檢：`assessments`／`assessment_summaries` 多了 `kind`（`'exam'`／`'checkup'`）、`checkup_year`、`checkup_quarter` 三欄；`sb.from('assessments').select('...,kind,checkup_year,checkup_quarter')` 可直接讀（RLS 不變：客戶關係部門全看含草稿，主管與店長只看已送出）。
 7. 既有 `assess.html` 的「我的進行中草稿」`myDrafts` 會把健檢草稿一併列出（它們是同一個考官的草稿）——前端請用 `kind` 標示「健檢」。
 
 ### 3.8 資料表與檢視（供讀取；寫入一律走函式）
 
-- `checkups`、`checkup_store_quarter`：**網頁角色（含客服部）對這兩張表沒有任何直接權限**，直接 select／insert／update／delete 一律 `permission denied`（`scheduled_by`、`note`、草稿 `assessment_id`、`updated_by` 因此不會外洩）。**前端一律用 3.1～3.3 的函式讀**；本合約沒有任何地方需要直接讀這兩張表。
+- `checkups`、`checkup_store_quarter`：**網頁角色（含客戶關係部門）對這兩張表沒有任何直接權限**，直接 select／insert／update／delete 一律 `permission denied`（`scheduled_by`、`note`、草稿 `assessment_id`、`updated_by` 因此不會外洩）。**前端一律用 3.1～3.3 的函式讀**；本合約沒有任何地方需要直接讀這兩張表。
 - `assessment_summaries`：尾端追加 `kind`、`checkup_year`、`checkup_quarter`（原 19 欄順序、名稱不變）。成績單列表、人員歷史、走勢、PDF 的資料來源都是它，**健檢成績單會出現在裡面**，前端需用 `kind` 標示或視需要過濾（見稽核表）。
 - `analytics_dim_rates`：**欄位不變**（8 欄）。健檢成績單的題組分數**會**出現在裡面；要區分請用 `assessment_id` 對 `assessment_summaries.kind`。
 
@@ -201,7 +201,7 @@
 | 16 | 檢視 `analytics_dim_rates`（考核後台「弱項分析」七面向熱度） | 每張已送出成績單、每題組、每面向一列 | 健檢的題組分數會混進熱度表 | **不改檢視**（欄位維持 8 欄，避免破壞既有驗證）；前端可用 `assessment_id` 對 `assessment_summaries.kind` 區分。**熱度表要不要含健檢＝待老闆決定（B）** |
 | 17 | 檢視 `improvement_ticket_view` | 左連 assessments 取來源成績單摘要 | 改善單的來源一定是一般考核（第 2 項），不會出現健檢 | 不改 |
 | 18 | 檢視 `employees_with_tenure`、函式 `assess_candidates` | 不讀 assessments（只讀 employees） | 無 | 不改（本期沒動 employees） |
-| 19 | RLS：`assessments_select`、`assessment_items_select`、`assessment_item_images_select` | 客服部全看；主管看已送出；店長看本店已送出 | 健檢同規則：主管與店長看得到已送出的健檢成績單，草稿只有客服部 | 不改（驗證 9 實測） |
+| 19 | RLS：`assessments_select`、`assessment_items_select`、`assessment_item_images_select` | 客戶關係部門全看；主管看已送出；店長看本店已送出 | 健檢同規則：主管與店長看得到已送出的健檢成績單，草稿只有客戶關係部門 | 不改（驗證 9 實測） |
 | 19b | Storage：`storage.objects` 的 `assess_notes_select`／`assess_notes_insert`／`assess_notes_delete` policies（備註附圖 bucket `assess-notes`） | 以成績單／題組路徑判斷草稿與持有人，不分 kind | 健檢草稿的備註圖片同樣可上傳、刪除，無負面影響 | 不改 |
 | 20 | 前端 `js/assess-api.js`：`myDrafts`、`loadDraft`、`loadSummaries` | 直接 select assessments／assessment_summaries | `myDrafts` 會列出健檢草稿；`loadSummaries` 會多出健檢列 | **前端任務**：選 `kind` 欄位並標示 |
 | 21 | 前端 `js/backoffice-api.js`：`loadSummaries`、`loadEmployeeAssessments`、`loadDimRates`、`loadReportItems`（歷次成績單、走勢、PDF、弱項分析） | 直接讀 assessment_summaries／assessments／analytics_dim_rates | 歷次成績單、走勢圖、PDF 會含健檢列（純顯示，正確）；與上一次比較、走勢要不要混入健檢請前端決定 | **前端任務**：選 `kind` 欄位、標示、必要時過濾 |
@@ -287,15 +287,15 @@ select
 ## 六、已知限制與注意事項
 
 1. **前端未動（本任務只做資料庫）**：`assessment_summaries` 現在包含健檢成績單，所以**資料庫上線後、任務 2～4 的前端上線前**，成績單列表、人員歷史、走勢、PDF 會出現沒有標示的健檢列，考核後台「弱項分析」也會把健檢分數算進熱度。建議資料庫腳本與前端一起上線（或先確認可接受）。
-2. **季次種子驗證**：驗證腳本區段 2 檢查「真實季次種子」，客服部改過季次之後再跑會有 3 項失敗，屬預期（請在改季次之前跑）。
+2. **季次種子驗證**：驗證腳本區段 2 檢查「真實季次種子」，客戶關係部門改過季次之後再跑會有 3 項失敗，屬預期（請在改季次之前跑）。
 3. **只能改季次表內已有的門市**：`checkup_quarter_set` 不新增門市。新開門市要先在 SQL Editor 手動 `insert into public.checkup_store_quarter (store_code, quarter) values ('新門市', n);`。總公司刻意不在表內。
 4. **自行補的規則（規格沒寫，請老闆確認）**：
    - 已開始（有未送出的草稿）時不能取消排定，要先放棄草稿（避免留下沒有排定的孤兒草稿）。
    - 同年已排定不能直接改期或改排別的季，要先取消排定再重新排定。
    - 成績單被作廢後排定列保留，回到「已排定」，可再開始或取消排定。
    - 排定後人員離職或改不納入考核：名單仍顯示（因為已有排定列），不能開始健檢，可取消排定；排定後變成考核期則**不擋**開始健檢（規格只要求名單與排定的資格）。
-   - 備註最多 500 字、`checkup_roster` 多回一欄 `assessment_status`（前端判斷「繼續健檢」用）、`updated_by` 只給客服部。
-5. **年度與季次由前端傳入**：資料庫不檢查是否為當年當季，客服部可排未來年度或過去季（2000～2100）。
+   - 備註最多 500 字、`checkup_roster` 多回一欄 `assessment_status`（前端判斷「繼續健檢」用）、`updated_by` 只給客戶關係部門。
+5. **年度與季次由前端傳入**：資料庫不檢查是否為當年當季，客戶關係部門可排未來年度或過去季（2000～2100）。
 6. **門市快照**：排定列的 `store_code` 是排定當下的門市；`checkup_roster` 對（A）已排定者以快照門市顯示並套用店長權限；`checkup_begin` 建的成績單 `store_code` 是開始當下員工的門市（與一般考核相同）。排定後轉調門市的人，兩處可能不同。
 7. **`probation_since` 有值但已是已上線**的異常資料仍會入名單（規格只看 `period_status`）；健檢送出仍不動它（驗證 7、7B）。
 8. **既有驗證腳本異動**：`phase1_verify_fake.sql` 第 459 行的檢查「assessment_summaries 欄位清單沒變（19 欄…）」改成只看前 19 欄（因為本期依規格在尾端追加欄位，原檢查會誤報）；其餘既有驗證腳本沒改，詳見下方測試結果。
@@ -341,7 +341,7 @@ select
 +  if v_a.kind = 'exam' and v_a.tenure_source = '考核期' and v_total >= 85 then
      -- 【第一期】守門：先鎖員工列；只有員工「目前仍在考核期」（probation_since 有值，或 period_status 是考核期）時
      --   才清除考核期、轉已上線、記通過日、新增待開通。員工已是已上線且 probation_since 為空
-     --   （例如客服部已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
+     --   （例如客戶關係部門已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
 @@ -106,7 +107,8 @@
    end if;
  
@@ -431,25 +431,25 @@ select
 
 ## 八、測試結果（假環境）
 
-- `checkup_verify_fake.sql`：**250/250 項通過**（預塞資料的環境；schema 連跑 2～3 次再驗結果相同；驗證前後預塞資料的逐表指紋完全相同）。涵蓋：結構與約束、授權（各角色與 anon）、季次種子（11 家、3/3/3/2、逐家對應）、季次表與改季次、名單規則（passed_on 早於季初才入名單、剛好季初不入、考核期／離職／不納入不入、下一年度輪到、首次健檢標記、三種狀態、店長只看本店）、排定／取消排定／已完成不可取消、開始健檢只限已排定與草稿規則、健檢送出（100.0 優秀、84.9 需複訓、85.0 及格、不動 employees、不建待開通、不開改善單、待考回報不被完成、抽查回考核期不動、保險 7B）、每人每年一張與作廢後可再建、一般考核回歸（考核期新人 70 線通過、不及格開改善單、回考核期 85.0 通過與 84.9 不通過，期望值與第一期驗證相同）、複檢結案排除健檢、弱項建議排除健檢、檢視欄位順序與 kind、兩張新表網頁角色（客服部／主管／店長／anon）直接 select 與寫入全被擋、種子門市對不到時丟例外。
+- `checkup_verify_fake.sql`：**250/250 項通過**（預塞資料的環境；schema 連跑 2～3 次再驗結果相同；驗證前後預塞資料的逐表指紋完全相同）。涵蓋：結構與約束、授權（各角色與 anon）、季次種子（11 家、3/3/3/2、逐家對應）、季次表與改季次、名單規則（passed_on 早於季初才入名單、剛好季初不入、考核期／離職／不納入不入、下一年度輪到、首次健檢標記、三種狀態、店長只看本店）、排定／取消排定／已完成不可取消、開始健檢只限已排定與草稿規則、健檢送出（100.0 優秀、84.9 需複訓、85.0 及格、不動 employees、不建待開通、不開改善單、待考回報不被完成、抽查回考核期不動、保險 7B）、每人每年一張與作廢後可再建、一般考核回歸（考核期新人 70 線通過、不及格開改善單、回考核期 85.0 通過與 84.9 不通過，期望值與第一期驗證相同）、複檢結案排除健檢、弱項建議排除健檢、檢視欄位順序與 kind、兩張新表網頁角色（客戶關係部門／主管／店長／anon）直接 select 與寫入全被擋、種子門市對不到時丟例外。
 - 既有驗證在「全部既有 schema＋phase1＋本期 schema」的環境重跑：assess 249/249、backoffice 161/161、spotcheck 314/314、weak_suggest 177/177、bank 162/162、accounts 113/113、notes_visible 134/134、url_patch 84/84、phase1 378/378（第 459 行檢查已調整）、exam_request 388/388，**全過**。
 - 本期 schema 執行前後，其餘所有 public 函式的原始碼指紋比對：**除本期新增與修改的函式外完全相同**。
-- 反向測試：故意弄壞 20 種寫法（觸發器不排除健檢、待考回報誤完成、複檢可用健檢、弱項建議含健檢、名單 `<=`、排定資格 `<=`、已完成可取消、已開始可取消、送出守門拿掉、草稿索引不分 kind、開始健檢不檢查排定、每年一張索引失效、檢視沒有 kind、首次健檢判斷錯誤、店長看到別店、主管看到草稿、健檢身分約束拿掉、作廢算已完成、主管可改季次、updated_by 洩漏給非客服部），驗證腳本**全部抓得到**。
+- 反向測試：故意弄壞 20 種寫法（觸發器不排除健檢、待考回報誤完成、複檢可用健檢、弱項建議含健檢、名單 `<=`、排定資格 `<=`、已完成可取消、已開始可取消、送出守門拿掉、草稿索引不分 kind、開始健檢不檢查排定、每年一張索引失效、檢視沒有 kind、首次健檢判斷錯誤、店長看到別店、主管看到草稿、健檢身分約束拿掉、作廢算已完成、主管可改季次、updated_by 洩漏給非客戶關係部門），驗證腳本**全部抓得到**。
 
 ## 九、各門市異常回覆預警榜（2026-11 新增，取代門市季次表畫面）
 
 - **新函式 `checkup_yellow_ranking(p_from date, p_to date)`**：在 `yellow_ranking_schema.sql`（可重複執行、不動任何資料）。回傳 `store_code, store_name, tickets, headcount` 四欄；`tickets`＝該期間（含頭尾）有效異常回覆張數（作廢不算、紅單不算），依 `spot_tickets.store_code`（開單當時門市）分組；`headcount`＝該門市目前在職、納入考核、已上線的人數；總公司不列；人數與張數都是 0 的門市不列。
-- **權限**：客服部、總公司主管、店長都回「全部門市」的彙總（老闆定案：店長看得到其他門市的名次與張數）；其他角色與未登入一律「沒有權限」；起訖日為空或起日大於迄日丟「日期範圍不正確」。函式只回彙總，不含異常回覆內容、原因、人員、網址與截圖；店長直接讀 `spot_tickets` 的 RLS 不變，仍只看得到自己門市。
+- **權限**：客戶關係部門、總公司主管、店長都回「全部門市」的彙總（老闆定案：店長看得到其他門市的名次與張數）；其他角色與未登入一律「沒有權限」；起訖日為空或起日大於迄日丟「日期範圍不正確」。函式只回彙總，不含異常回覆內容、原因、人員、網址與截圖；店長直接讀 `spot_tickets` 的 RLS 不變，仍只看得到自己門市。
 - **網頁**：`checkup.html` 的「門市季次表」分頁改為「異常回覆預警榜」（網址 `#ranking`，舊網址 `#stores` 也開它），年度＋期間（第 1～4 季、全年）＋排序（平均每人／總張數），可下載圖片與 A4 一頁 PDF。**季次表的畫面已拿掉**（不能再改各門市 Q1～Q4、不再顯示四季統計卡）；`checkup_store_quarter` 資料表與 `checkup_quarters_list`、`checkup_quarter_set` 函式原樣保留（網頁仍呼叫 `checkup_quarters_list` 查門市名稱）。
 - **執行**：在 `noredticket_schema.sql` 之後，貼 `yellow_ranking_schema.sql` 整份 → Run；再貼 `yellow_ranking_verify_fake.sql` 整份 → Run（全程 rollback，預期第一列「18/18 項通過」）。**網頁要在函式部署之後才上線**；函式沒部署時頁面會顯示「異常回覆預警榜功能尚未啟用」。
 - **限制**：人數是「目前」現況，查過去的季度時人數不是當時人數（異常回覆張數則是當時的）；人員換店後，舊單歸舊門市、人數歸新門市。
 
 ## 十、健檢單下載管制與下載紀錄（2026-11 新增）
 
-- **規則（老闆定案）**：店長只能在開放日（台北時間、含當日）之後下載健檢單：Q1→當年 4/10、Q2→7/10、Q3→10/10；Q4 季度健檢單與年度健檢單→隔年 1/10。沒到日期按鈕灰掉並標「M/D 開放」，資料庫也會擋。客服部不受限；總公司主管比照客服部不受限。
+- **規則（老闆定案）**：店長只能在開放日（台北時間、含當日）之後下載健檢單：Q1→當年 4/10、Q2→7/10、Q3→10/10；Q4 季度健檢單與年度健檢單→隔年 1/10。沒到日期按鈕灰掉並標「M/D 開放」，資料庫也會擋。客戶關係部門不受限；總公司主管比照客戶關係部門不受限。
 - **檔案**：`checkup_download_schema.sql`（可重複執行，不動既有資料）、`checkup_download_verify_fake.sql`（全程 rollback，預期第一列「78/78 項通過」）。
 - **資料表** `checkup_download_log`：只增不改（觸發器擋 update／delete／truncate），網頁角色完全沒有直接權限。
-- **函式**：`checkup_log_download(p_store, p_method, p_kind, p_year, p_quarter, p_employee_id, p_employee_name, p_people_count)`（店長限自己門市、日期未到丟「這份健檢單 M/D 起開放下載」）；`checkup_download_summary(p_method)` 各店彙總、`checkup_download_list(p_store, p_method, p_limit)` 明細，兩者只有客服部讀得到，其他角色「沒有權限」。
-- **網頁**（`checkup.html`）：健檢單分頁每人下載鈕、一鍵下載全店季度／年度 ZIP（JSZip 3.10.1，首次按才從 cdnjs 載入；客服部選全部門市時 ZIP 內依門市分資料夾）；新增「下載紀錄」分頁 `#downloads`（只有客服部）。**一律先記錄成功才產生檔案**。
+- **函式**：`checkup_log_download(p_store, p_method, p_kind, p_year, p_quarter, p_employee_id, p_employee_name, p_people_count)`（店長限自己門市、日期未到丟「這份健檢單 M/D 起開放下載」）；`checkup_download_summary(p_method)` 各店彙總、`checkup_download_list(p_store, p_method, p_limit)` 明細，兩者只有客戶關係部門讀得到，其他角色「沒有權限」。
+- **網頁**（`checkup.html`）：健檢單分頁每人下載鈕、一鍵下載全店季度／年度 ZIP（JSZip 3.10.1，首次按才從 cdnjs 載入；客戶關係部門選全部門市時 ZIP 內依門市分資料夾）；新增「下載紀錄」分頁 `#downloads`（只有客戶關係部門）。**一律先記錄成功才產生檔案**。
 - **執行順序**：先貼 `checkup_download_schema.sql` 再上線網頁；函式沒部署時，下載會顯示「下載管制功能尚未啟用」並不產生檔案。
-- **已知限制**：記錄成功後若 PDF 產生失敗，紀錄仍在（記的是「按下載」）；客服部選全部門市的一鍵下載，每個門市各記一筆。
+- **已知限制**：記錄成功後若 PDF 產生失敗，紀錄仍在（記的是「按下載」）；客戶關係部門選全部門市的一鍵下載，每個門市各記一筆。

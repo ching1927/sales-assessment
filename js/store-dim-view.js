@@ -13,7 +13,7 @@
   var PAGE_W = 1123, SCALE = 2, MARGIN = 34;   // 欄位多，下載用 A4 橫向寬度
   var LOGO = 'img/logo.png';
   var LIB_ERR = '下載工具載入失敗，請檢查網路後再試一次。';
-  var GEN_ERR = '產生檔案失敗，請稍後再試一次；若持續發生請聯絡客服部。';
+  var GEN_ERR = '產生檔案失敗，請稍後再試一次；若持續發生請聯絡客戶關係部門。';
 
   var CSS = '' +
 '.sdm{background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Microsoft JhengHei","Noto Sans TC","Helvetica Neue",sans-serif;font-size:14px;line-height:1.5;text-align:left}' +

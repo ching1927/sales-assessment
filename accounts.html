@@ -135,7 +135,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     <section class="logbox glass" aria-label="操作紀錄">
       <div class="head">
         <h2 class="sec">操作紀錄</h2>
-        <p class="sechint">只有客服部看得到；紀錄只增不改，無法編輯或刪除。</p>
+        <p class="sechint">只有客戶關係部門看得到；紀錄只增不改，無法編輯或刪除。</p>
       </div>
       <div class="scroll" tabindex="0" aria-label="操作紀錄表格，可左右捲動">
         <table style="min-width:680px">
@@ -164,7 +164,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     </label>
     <label class="field">角色
       <select class="ctrl" id="fRole">
-        <option value="cs_admin">客服部</option>
+        <option value="cs_admin">客戶關係部門</option>
         <option value="hq_viewer">總公司主管</option>
         <option value="store_manager">店長</option>
       </select>
@@ -201,7 +201,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
 <script src="js/accounts-api.js"></script>
 <script>
 (function () {
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var ROLE_CLASS = { cs_admin: 'cs', hq_viewer: 'hq', store_manager: 'mgr' };
   var ROLE_ORDER = { cs_admin: 0, hq_viewer: 1, store_manager: 2 };
   var ACTION_LABEL = { insert: '新增', update: '修改', delete: '移除' };
@@ -493,7 +493,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     }
   });
 
-  // ====== 啟動：登入、網域、開通三道檢查，再確認是客服部 ======
+  // ====== 啟動：登入、網域、開通三道檢查，再確認是客戶關係部門 ======
   $('logout').addEventListener('click', doLogout);
   $('blockedLogout').addEventListener('click', doLogout);
   AccountsApi.onSignedOut(function () { goLogin(''); });
@@ -508,9 +508,9 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     myEmail = email.toLowerCase();
     $('whoEmail').textContent = email;
     return AccountsApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       if (row.role !== 'cs_admin') {
-        showBlocked('只有客服部可以管理帳號。即將帶你前往人員名冊。', true);
+        showBlocked('只有客戶關係部門可以管理帳號。即將帶你前往人員名冊。', true);
         setTimeout(function () { location.replace('roster.html'); }, 3000);
         return;
       }

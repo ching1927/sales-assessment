@@ -88,10 +88,10 @@ var RPC_OK = { data: [
 
   var b2 = makeEnv({ assessment_items: ROWS, assessment_item_secrets: [{ item_id: 'i1', title: '機密題名', dim_notes: { '問題掌握': 'N' } }] }, RPC_OK);
   var by2 = await b2.win.BackofficeApi.loadReportItems(['a1'], true, false);
-  eq(b2.log.rpcs, [], 'PDF 客服部：不呼叫 RPC');
-  ok(b2.log.tables.indexOf('assessment_item_secrets') >= 0, 'PDF 客服部：維持直接讀機密表');
-  eq(by2.a1[0].title, '機密題名', 'PDF 客服部：題名來自機密表');
-  eq(Object.prototype.hasOwnProperty.call(by2.a1[0], 'note'), false, 'PDF 客服部：維持原樣、不多帶題組備註');
+  eq(b2.log.rpcs, [], 'PDF 客戶關係部門：不呼叫 RPC');
+  ok(b2.log.tables.indexOf('assessment_item_secrets') >= 0, 'PDF 客戶關係部門：維持直接讀機密表');
+  eq(by2.a1[0].title, '機密題名', 'PDF 客戶關係部門：題名來自機密表');
+  eq(Object.prototype.hasOwnProperty.call(by2.a1[0], 'note'), false, 'PDF 客戶關係部門：維持原樣、不多帶題組備註');
 
   var b3 = makeEnv({ assessment_items: ROWS }, RPC_OK);
   var by3 = await b3.win.BackofficeApi.loadReportItems(['a1'], false);
@@ -110,7 +110,7 @@ var RPC_OK = { data: [
   ok(s1.log.selects.length === 1 && s1.log.selects[0].indexOf('examiner') < 0, '列表（店長／主管）：select 欄位不含考官信箱');
   var s2 = makeEnv({ assessment_summaries: [] }, RPC_OK);
   await s2.win.AssessApi.loadSummaries(true);
-  ok(s2.log.selects[0].indexOf('examiner_email') >= 0, '列表（客服部）：照舊含考官信箱');
+  ok(s2.log.selects[0].indexOf('examiner_email') >= 0, '列表（客戶關係部門）：照舊含考官信箱');
   var s3 = makeEnv({ assessment_summaries: [] }, RPC_OK);
   await s3.win.AssessApi.loadSummaries();
   ok(s3.log.selects[0].indexOf('examiner') < 0, '列表沒傳參數：預設不含考官信箱（保守）');

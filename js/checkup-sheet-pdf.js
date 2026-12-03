@@ -12,7 +12,7 @@
               'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   var LIB_TIMEOUT = 20000, IMG_TIMEOUT = 8000, IMG_PARALLEL = 6;
   var LIB_ERR = 'PDF 產生工具載入失敗，請檢查網路後再試一次。';
-  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客服部。';
+  var GEN_ERR = '產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客戶關係部門。';
   var PAGE_W = 794, PAGE_H = 1123, TOP = 34, BOT = 44, CONTENT_H = PAGE_H - TOP - BOT, SCALE = 2;
   var LOGO = 'img/logo.png';
   var CARD_FOOT_H = 36;      // 頁尾區塊高度（分頁時要留給它）
@@ -188,7 +188,7 @@
     var frame = '';
     if (c.hasShot) {
       var im = imgs && imgs[c.shot];
-      frame = '<div class="cframe">' + (im && im.src ? '<img alt="' + esc(c.cap) + '" src="' + im.src + '" data-w="' + im.w + '" data-h="' + im.h + '">' : '<div class="fail"><b>截圖載入失敗</b><small>可私訊客服部確認聊天室網址</small></div>') + '<span class="cap">' + esc(c.cap) + '</span></div>';
+      frame = '<div class="cframe">' + (im && im.src ? '<img alt="' + esc(c.cap) + '" src="' + im.src + '" data-w="' + im.w + '" data-h="' + im.h + '">' : '<div class="fail"><b>截圖載入失敗</b><small>可私訊客戶關係部門確認聊天室網址</small></div>') + '<span class="cap">' + esc(c.cap) + '</span></div>';
     }
     return blk('card', '<div class="ccard' + (c.hasShot ? ' hasshot' : '') + '" style="border-left:0"><div class="cstripe" style="background:' + col + '"></div>' + head + '<div class="cbody">' + dims + note + frame + '</div></div>', newPage ? ' data-break="1"' : '');
   }

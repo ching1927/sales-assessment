@@ -115,7 +115,7 @@ as $$
 $$;
 
 -- ============================================================
--- 對外：尚未約考清單（客服部、主管看全部；店長只看自己門市；其他身分一律「沒有權限」）
+-- 對外：尚未約考清單（客戶關係部門、主管看全部；店長只看自己門市；其他身分一律「沒有權限」）
 -- 網頁用它畫改善單的黃色標籤、待考回報頁的黃色提醒條，並依 ticket_id 取預填的情況與人員。
 -- ============================================================
 create or replace function public.coached_pending()
@@ -141,7 +141,7 @@ begin
 end;
 $$;
 
--- 導覽紅點用：店長＝自己門市尚未約考的人數；客服部、主管、其他身分一律 0（不丟錯，網頁會把它加進 exam_req_badge 的數字）
+-- 導覽紅點用：店長＝自己門市尚未約考的人數；客戶關係部門、主管、其他身分一律 0（不丟錯，網頁會把它加進 exam_req_badge 的數字）
 create or replace function public.coached_pending_count()
 returns int
 language plpgsql
@@ -189,7 +189,7 @@ begin
     || '<p style="margin:0 0 12px">' || public.exam_req_esc(v_store) || '的 <b>' || public.exam_req_esc(p_label) || '</b>'
     || case when p_kind is null then '' else '（' || public.exam_req_esc(p_kind) || '）' end
     || ' 已輔導完成 ' || p_days::text || ' 天，尚未預約考核。</p>'
-    || '<p style="margin:0 0 12px">請點下方按鈕，選擇希望的考核日期並送出，客服部會接著排定時間。</p>'
+    || '<p style="margin:0 0 12px">請點下方按鈕，選擇希望的考核日期並送出，客戶關係部門會接著排定時間。</p>'
     || '<p style="margin:8px 0 16px"><a href="' || public.exam_req_esc(v_link)
     || '" style="display:inline-block;padding:12px 28px;border-radius:10px;background:#0669EB;color:#ffffff;font-weight:700;text-decoration:none;font-size:15px">前往預約考核</a></p>'
     || '<p style="margin:0;color:#888;font-size:12px;border-top:1px solid #eee;padding-top:12px">這是系統自動寄出的提醒。你送出待考回報後，就不會再收到這封信。</p>'
@@ -204,7 +204,7 @@ $$;
 --   或輔導紀錄在上次提醒之後又被重新填過（coached_at 比 last_reminded_at 新）→ 寄一封給該門市所有店長。
 --   準時執行時＝按「已輔導」後第 2、4、6…天各一封；某天漏跑會在下次執行補寄，之後仍每 2 天一封。
 -- 同一張單當天不會重複寄（last_reminded_at 記錄）；單張失敗只記一筆 failed 並略過，不影響其他單。
--- 提醒信一律寫進 mail_outbox（kind = 'coached_reminder'，request_id 放改善單編號），客服部在「寄信紀錄」看得到；
+-- 提醒信一律寫進 mail_outbox（kind = 'coached_reminder'，request_id 放改善單編號），客戶關係部門在「寄信紀錄」看得到；
 --   收件人過濾（只限 app_users 內的 @2motor.tw）由 exam_req_enqueue 負責；沒有店長帳號會記一筆 skipped。
 -- 回傳：這次寫進寄信佇列的提醒封數（含因尚未設定寄信而記為 skipped 的；寄出與否看寄信紀錄的狀態）。
 -- ============================================================

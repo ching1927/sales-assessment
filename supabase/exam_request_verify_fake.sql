@@ -170,12 +170,12 @@ begin
                          v_r like 'ERROR: ' || p_pattern);
 end $$;
 
--- 一次測多個角色被拒：c＝客服部（vr-cs1）、h＝總公司主管、s＝店長（vr-sm1）、n＝有登入但沒帳號、a＝未登入（anon）
+-- 一次測多個角色被拒：c＝客戶關係部門（vr-cs1）、h＝總公司主管、s＝店長（vr-sm1）、n＝有登入但沒帳號、a＝未登入（anon）
 create or replace function pg_temp.vr_denyset(p_grp text, p_label text, p_sql text, p_who text)
 returns void language plpgsql as $$
 begin
   if position('c' in p_who) > 0 then
-    perform pg_temp.vr_deny(p_grp, p_label || '：客服部被拒', 'authenticated', 'vr-cs1@2motor.tw', p_sql, '%沒有權限%');
+    perform pg_temp.vr_deny(p_grp, p_label || '：客戶關係部門被拒', 'authenticated', 'vr-cs1@2motor.tw', p_sql, '%沒有權限%');
   end if;
   if position('h' in p_who) > 0 then
     perform pg_temp.vr_deny(p_grp, p_label || '：總公司主管被拒', 'authenticated', 'vr-hq@2motor.tw', p_sql, '%沒有權限%');
@@ -301,7 +301,7 @@ begin
               from public.exam_req_candidates(%L) where employee_id between 'MI-9701' and 'MI-9719'$q$, p_kind), true);
 end $$;
 
--- 真實考核流程：客服部 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
+-- 真實考核流程：客戶關係部門 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
 create or replace function pg_temp.vr_flow(p_emp text, p_levels jsonb)
 returns uuid language plpgsql as $$
 declare
@@ -667,14 +667,14 @@ end $$;
 -- ============================================================
 do $$
 begin
-  perform pg_temp.vr_eq('2 候選名單','新人（客服部）：只有 9703、9704（剛好 90 天）、9709；未填到職日、91 天、不納入、離職、考核期者都不列',
+  perform pg_temp.vr_eq('2 候選名單','新人（客戶關係部門）：只有 9703、9704（剛好 90 天）、9709；未填到職日、91 天、不納入、離職、考核期者都不列',
     'MI-9703,MI-9704,MI-9709', pg_temp.vr_cand('vr-cs1@2motor.tw', '新人'));
   perform pg_temp.vr_eq('2 候選名單','新人（店長甲）：只列自己門市','MI-9703,MI-9704', pg_temp.vr_cand('vr-sm1@2motor.tw', '新人'));
   perform pg_temp.vr_eq('2 候選名單','新人（店長乙）：只列自己門市','MI-9709', pg_temp.vr_cand('vr-sm2@2motor.tw', '新人'));
-  perform pg_temp.vr_eq('2 候選名單','回考核期（客服部）：9708、9710（新人且考核期）、9713（未填到職日且考核期）；離職、不納入者不列',
+  perform pg_temp.vr_eq('2 候選名單','回考核期（客戶關係部門）：9708、9710（新人且考核期）、9713（未填到職日且考核期）；離職、不納入者不列',
     'MI-9708,MI-9710,MI-9713', pg_temp.vr_cand('vr-cs1@2motor.tw', '回考核期'));
   perform pg_temp.vr_eq('2 候選名單','回考核期（店長乙）：沒有','(空)', pg_temp.vr_cand('vr-sm2@2motor.tw', '回考核期'));
-  perform pg_temp.vr_eq('2 候選名單','複檢（客服部）：只列「已輔導」的改善單，9714 兩張各一列、9716 一張；待改善／已結案／已取消不列',
+  perform pg_temp.vr_eq('2 候選名單','複檢（客戶關係部門）：只列「已輔導」的改善單，9714 兩張各一列、9716 一張；待改善／已結案／已取消不列',
     'MI-9714,MI-9714,MI-9716', pg_temp.vr_cand('vr-cs1@2motor.tw', '複檢'));
   perform pg_temp.vr_eq('2 候選名單','複檢（店長甲）：只列自己門市','MI-9714,MI-9714', pg_temp.vr_cand('vr-sm1@2motor.tw', '複檢'));
   perform pg_temp.vr_eq('2 候選名單','複檢（店長乙）：只列自己門市','MI-9716', pg_temp.vr_cand('vr-sm2@2motor.tw', '複檢'));
@@ -723,11 +723,11 @@ begin
   perform pg_temp.vr_eq('3 新增','欄位：未排定、無改善單、無成績單','(null)/(null)/(null)',
     pg_temp.vr_f('r_n1','scheduled_at') || '/' || pg_temp.vr_f('r_n1','improvement_ticket_id') || '/' || pg_temp.vr_f('r_n1','assessment_id'));
 
-  perform pg_temp.vr_okid('3 新增','客服部代 9704（到職剛好 90 天）回報「新人」','r_n2','vr-cs1@2motor.tw','新人','MI-9704',
+  perform pg_temp.vr_okid('3 新增','客戶關係部門代 9704（到職剛好 90 天）回報「新人」','r_n2','vr-cs1@2motor.tw','新人','MI-9704',
                           pg_temp.vr_darr(2), 'true');
-  perform pg_temp.vr_eq('3 新增','客服部代報：requested_role＝客服部','客服部', pg_temp.vr_f('r_n2','requested_role'));
+  perform pg_temp.vr_eq('3 新增','客戶關係部門代報：requested_role＝客戶關係部門','客戶關係部門', pg_temp.vr_f('r_n2','requested_role'));
 
-  perform pg_temp.vr_okid('3 新增','客服部替 9708 回報「回考核期」（帶 video＝true 也可，存 null）','r_p1','vr-cs1@2motor.tw','回考核期','MI-9708',
+  perform pg_temp.vr_okid('3 新增','客戶關係部門替 9708 回報「回考核期」（帶 video＝true 也可，存 null）','r_p1','vr-cs1@2motor.tw','回考核期','MI-9708',
                           pg_temp.vr_darr(1), 'true');
   perform pg_temp.vr_eq('3 新增','回考核期的 video_done 存 null','(null)', pg_temp.vr_f('r_p1','video_done'));
 
@@ -751,7 +751,7 @@ begin
   perform pg_temp.vr_crerr('3 新增','店長甲替別間門市的 9709 回報被拒（通用訊息）','%找不到這位人員或沒有權限%','vr-sm1@2motor.tw','新人','MI-9709','array[current_date+1]');
   perform pg_temp.vr_eq('3 新增','店長：別間門市與不存在的人員，錯誤訊息完全相同（不洩漏）','true',
     (pg_temp.vr_cr('vr-sm1@2motor.tw','新人','MI-9709') = pg_temp.vr_cr('vr-sm1@2motor.tw','新人','MI-0000'))::text);
-  perform pg_temp.vr_crerr('3 新增','客服部對不存在的人員被拒','%找不到這位人員%','vr-cs1@2motor.tw','新人','MI-0000');
+  perform pg_temp.vr_crerr('3 新增','客戶關係部門對不存在的人員被拒','%找不到這位人員%','vr-cs1@2motor.tw','新人','MI-0000');
   perform pg_temp.vr_crerr('3 新增','離職者（9707）被拒','%已離職%','vr-cs1@2motor.tw','新人','MI-9707');
   perform pg_temp.vr_crerr('3 新增','離職且考核期（9711）回考核期被拒','%已離職%','vr-cs1@2motor.tw','回考核期','MI-9711');
   perform pg_temp.vr_crerr('3 新增','不納入考核（9706）新人被拒','%未納入考核%','vr-cs1@2motor.tw','新人','MI-9706');
@@ -808,7 +808,7 @@ declare
   v_b text := pg_temp.vr_get('tkB');
 begin
   perform pg_temp.vr_crerr('4 防重複','同一人同一情況（新人 9703）已有待處理，店長不能再報','%已有一筆「新人」回報在處理中%','vr-sm1@2motor.tw','新人','MI-9703', null, 'true');
-  perform pg_temp.vr_crerr('4 防重複','客服部也不能再報（9703）','%已有一筆「新人」回報在處理中%','vr-cs1@2motor.tw','新人','MI-9703', null, 'true');
+  perform pg_temp.vr_crerr('4 防重複','客戶關係部門也不能再報（9703）','%已有一筆「新人」回報在處理中%','vr-cs1@2motor.tw','新人','MI-9703', null, 'true');
   perform pg_temp.vr_crerr('4 防重複','回考核期 9708 已有待處理，不能再報','%已有一筆「回考核期」回報在處理中%','vr-cs1@2motor.tw','回考核期','MI-9708');
   perform pg_temp.vr_crerr('4 防重複','複檢以改善單為單位：改善單 A 已有回報，不能再報','%這張改善單已有複檢回報在處理中%','vr-sm1@2motor.tw','複檢','MI-9714', null, 'null', null, v_a);
   perform pg_temp.vr_okid('4 防重複','同一人的另一張改善單 B 可以另外報複檢','r_t2','vr-sm1@2motor.tw','複檢','MI-9714', null, 'null', null, v_b);
@@ -844,8 +844,8 @@ begin
   perform pg_temp.vr_eq('5 撤回','撤回不排信（沒有 scheduled／returned 信件）','0/0', pg_temp.vr_mc('w1','scheduled') || '/' || pg_temp.vr_mc('w1','returned'));
   perform pg_temp.vr_okid('5 撤回','撤回後同一人可以重新回報（9734）','w1b','vr-sm1@2motor.tw','新人','MI-9734', null, 'true');
 
-  perform pg_temp.vr_okid('5 撤回','（備料）客服部替 9735 代報','w2','vr-cs1@2motor.tw','新人','MI-9735', null, 'true');
-  perform pg_temp.vr_eq('5 撤回','店長甲可以撤回客服部代報、自己門市、待處理的回報','OK', case when pg_temp.vr_wd('vr-sm1@2motor.tw','w2') like 'ERROR%' then 'x' else 'OK' end);
+  perform pg_temp.vr_okid('5 撤回','（備料）客戶關係部門替 9735 代報','w2','vr-cs1@2motor.tw','新人','MI-9735', null, 'true');
+  perform pg_temp.vr_eq('5 撤回','店長甲可以撤回客戶關係部門代報、自己門市、待處理的回報','OK', case when pg_temp.vr_wd('vr-sm1@2motor.tw','w2') like 'ERROR%' then 'x' else 'OK' end);
 
   perform pg_temp.vr_okid('5 撤回','（備料）店長甲替 9736 回報','w3','vr-sm1@2motor.tw','新人','MI-9736', null, 'true');
   perform pg_temp.vr_deny('5 撤回','店長乙撤回別間門市的回報被拒（通用訊息）','authenticated','vr-sm2@2motor.tw',
@@ -853,35 +853,35 @@ begin
   perform pg_temp.vr_eq('5 撤回','店長乙對不存在的回報也是同一句','true',
     (pg_temp.vr_as('authenticated','vr-sm2@2motor.tw', $q$select public.exam_req_withdraw('00000000-0000-0000-0000-000000000000'::uuid)$q$, false)
      = pg_temp.vr_as('authenticated','vr-sm2@2motor.tw', format($q$select public.exam_req_withdraw(%L::uuid)$q$, pg_temp.vr_get('w3')), false))::text);
-  perform pg_temp.vr_eq('5 撤回','客服部對不存在的回報：找不到回報','true',
+  perform pg_temp.vr_eq('5 撤回','客戶關係部門對不存在的回報：找不到回報','true',
     (pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_withdraw('00000000-0000-0000-0000-000000000000'::uuid)$q$, false)
      like 'ERROR: 找不到回報')::text);
   perform pg_temp.vr_eq('5 撤回','別人撤回失敗後，原回報仍是待處理','待處理', pg_temp.vr_f('w3','status'));
 
-  -- 已排定：店長不可、客服部可
-  perform pg_temp.vr_eq('5 撤回','（備料）客服部排定 w3','OK', case when pg_temp.vr_sched('vr-cs1@2motor.tw','w3', $q$now() + interval '1 day'$q$) like 'ERROR%' then 'x' else 'OK' end);
+  -- 已排定：店長不可、客戶關係部門可
+  perform pg_temp.vr_eq('5 撤回','（備料）客戶關係部門排定 w3','OK', case when pg_temp.vr_sched('vr-cs1@2motor.tw','w3', $q$now() + interval '1 day'$q$) like 'ERROR%' then 'x' else 'OK' end);
   perform pg_temp.vr_eq('5 撤回','店長甲不能撤回已排定的回報','true',
     (pg_temp.vr_wd('vr-sm1@2motor.tw','w3') like 'ERROR: 只有「待處理」的回報可以撤回（目前：已排定）')::text);
-  perform pg_temp.vr_eq('5 撤回','客服部可以撤回已排定的回報','OK', case when pg_temp.vr_wd('vr-cs1@2motor.tw','w3') like 'ERROR%' then 'x' else 'OK' end);
-  perform pg_temp.vr_eq('5 撤回','客服部撤回別人（店長）的回報：已取消／客服部／原因「客服部撤回」／mgr_seen＝false','已取消/客服部/客服部撤回/false',
+  perform pg_temp.vr_eq('5 撤回','客戶關係部門可以撤回已排定的回報','OK', case when pg_temp.vr_wd('vr-cs1@2motor.tw','w3') like 'ERROR%' then 'x' else 'OK' end);
+  perform pg_temp.vr_eq('5 撤回','客戶關係部門撤回別人（店長）的回報：已取消／客戶關係部門／原因「客戶關係部門撤回」／mgr_seen＝false','已取消/客戶關係部門/客戶關係部門撤回/false',
     pg_temp.vr_f('w3','status') || '/' || pg_temp.vr_f('w3','cancel_by') || '/' || pg_temp.vr_f('w3','cancel_reason') || '/' || pg_temp.vr_f('w3','mgr_seen'));
   perform pg_temp.vr_eq('5 撤回','店長自己撤回（w1）不設 mgr_seen＝false（維持 true）、原因「回報人撤回」','true/回報人撤回',
     pg_temp.vr_f('w1','mgr_seen') || '/' || pg_temp.vr_f('w1','cancel_reason'));
-  perform pg_temp.vr_eq('5 撤回','店長撤回客服部代報的回報（w2）：原因「回報人撤回」、mgr_seen 維持 true','true/回報人撤回/店長',
+  perform pg_temp.vr_eq('5 撤回','店長撤回客戶關係部門代報的回報（w2）：原因「回報人撤回」、mgr_seen 維持 true','true/回報人撤回/店長',
     pg_temp.vr_f('w2','mgr_seen') || '/' || pg_temp.vr_f('w2','cancel_reason') || '/' || pg_temp.vr_f('w2','cancel_by'));
-  perform pg_temp.vr_okid('5 撤回','（備料）客服部替 9771 代報後自己撤回','w5','vr-cs1@2motor.tw','新人','MI-9771', null, 'true');
-  perform pg_temp.vr_eq('5 撤回','客服部撤回自己建立的回報：原因仍是「回報人撤回」、mgr_seen 維持 true','OK/已取消/客服部/回報人撤回/true',
+  perform pg_temp.vr_okid('5 撤回','（備料）客戶關係部門替 9771 代報後自己撤回','w5','vr-cs1@2motor.tw','新人','MI-9771', null, 'true');
+  perform pg_temp.vr_eq('5 撤回','客戶關係部門撤回自己建立的回報：原因仍是「回報人撤回」、mgr_seen 維持 true','OK/已取消/客戶關係部門/回報人撤回/true',
     case when pg_temp.vr_wd('vr-cs1@2motor.tw','w5') like 'ERROR%' then 'x' else 'OK' end || '/' ||
     pg_temp.vr_f('w5','status') || '/' || pg_temp.vr_f('w5','cancel_by') || '/' || pg_temp.vr_f('w5','cancel_reason') || '/' || pg_temp.vr_f('w5','mgr_seen'));
 
   -- 已取消、已完成：都不能再撤回
-  perform pg_temp.vr_eq('5 撤回','已取消的回報客服部不能再撤回','true',
+  perform pg_temp.vr_eq('5 撤回','已取消的回報客戶關係部門不能再撤回','true',
     (pg_temp.vr_wd('vr-cs1@2motor.tw','w3') like 'ERROR: 只有「待處理」或「已排定」的回報可以撤回（目前：已取消）')::text);
   perform pg_temp.vr_eq('5 撤回','已取消的回報店長不能撤回','true',
     (pg_temp.vr_wd('vr-sm1@2motor.tw','w3') like 'ERROR: 只有「待處理」的回報可以撤回（目前：已取消）')::text);
   perform pg_temp.vr_okid('5 撤回','（備料）9737 回報後直接改成已完成','w4','vr-cs1@2motor.tw','新人','MI-9737', null, 'true');
   perform pg_temp.vr_own(format($q$update public.exam_requests set status = '已完成' where id = %L::uuid$q$, pg_temp.vr_get('w4')));
-  perform pg_temp.vr_eq('5 撤回','已完成的回報客服部不能撤回','true',
+  perform pg_temp.vr_eq('5 撤回','已完成的回報客戶關係部門不能撤回','true',
     (pg_temp.vr_wd('vr-cs1@2motor.tw','w4') like 'ERROR: 只有「待處理」或「已排定」的回報可以撤回（目前：已完成）')::text);
   perform pg_temp.vr_eq('5 撤回','已完成後同一人可再回報（9737）','true',
     (pg_temp.vr_cr('vr-cs1@2motor.tw','新人','MI-9737', null, 'true') ~ '^[0-9a-f-]{36}$')::text);
@@ -899,7 +899,7 @@ declare
 begin
   perform pg_temp.vr_okid('6 排定','（備料）店長甲替 9738 回報','s1','vr-sm1@2motor.tw','新人','MI-9738', null, 'true');
 
-  perform pg_temp.vr_eq('6 排定','客服部排定待處理的回報','OK',
+  perform pg_temp.vr_eq('6 排定','客戶關係部門排定待處理的回報','OK',
     case when pg_temp.vr_sched('vr-cs1@2motor.tw','s1', $q$'2099-06-01 10:30+08'::timestamptz$q$, '請帶筆電') like 'ERROR%' then 'x' else 'OK' end);
   perform pg_temp.vr_eq('6 排定','排定後：已排定／排定時間／備註／處理人','已排定/2099-06-01 10:30/請帶筆電/vr-cs1@2motor.tw',
     pg_temp.vr_f('s1','status') || '/' ||
@@ -909,7 +909,7 @@ begin
 
   -- 店長看過之後再重新排定 → mgr_seen 又變 false、處理人換人
   perform pg_temp.vr_own(format($q$update public.exam_requests set mgr_seen = true where id = %L::uuid$q$, pg_temp.vr_get('s1')));
-  perform pg_temp.vr_eq('6 排定','可重新排定（已排定 → 已排定），改由另一位客服部處理','OK',
+  perform pg_temp.vr_eq('6 排定','可重新排定（已排定 → 已排定），改由另一位客戶關係部門處理','OK',
     case when pg_temp.vr_sched('vr-cs2@2motor.tw','s1', $q$'2099-06-02 14:00+08'::timestamptz$q$, null) like 'ERROR%' then 'x' else 'OK' end);
   perform pg_temp.vr_eq('6 排定','重新排定後：仍已排定、新時間、備註清空、處理人換、mgr_seen 又變 false','已排定/2099-06-02 14:00/(null)/vr-cs2@2motor.tw/false',
     pg_temp.vr_f('s1','status') || '/' ||
@@ -918,7 +918,7 @@ begin
   perform pg_temp.vr_eq('6 排定','每次排定各排一封信（排定信共 2 封）','2', pg_temp.vr_mc('s1','scheduled'));
 
   -- 時間邊界
-  perform pg_temp.vr_okid('6 排定','（備料）客服部替 9739 回報','s2','vr-cs1@2motor.tw','新人','MI-9739', null, 'true');
+  perform pg_temp.vr_okid('6 排定','（備料）客戶關係部門替 9739 回報','s2','vr-cs1@2motor.tw','新人','MI-9739', null, 'true');
   perform pg_temp.vr_eq('6 排定','排定時間早於現在 2 小時被拒','true',
     (pg_temp.vr_sched('vr-cs1@2motor.tw','s2', $q$now() - interval '2 hours'$q$) like 'ERROR: 考核時間不可早於現在往前 1 小時')::text);
   perform pg_temp.vr_eq('6 排定','排定時間早於現在 61 分鐘被拒','true',
@@ -962,17 +962,17 @@ begin
      like 'ERROR: 退回原因不可空白')::text);
   perform pg_temp.vr_eq('7 退回','被拒後回報仍是待處理','待處理', pg_temp.vr_f('x1','status'));
 
-  perform pg_temp.vr_eq('7 退回','客服部退回待處理的回報','OK', case when pg_temp.vr_ret('vr-cs1@2motor.tw','x1','影片請重看') like 'ERROR%' then 'x' else 'OK' end);
-  perform pg_temp.vr_eq('7 退回','退回後：已取消／cancel_by 客服部／原因／處理人／mgr_seen＝false','已取消/客服部/影片請重看/vr-cs1@2motor.tw/false',
+  perform pg_temp.vr_eq('7 退回','客戶關係部門退回待處理的回報','OK', case when pg_temp.vr_ret('vr-cs1@2motor.tw','x1','影片請重看') like 'ERROR%' then 'x' else 'OK' end);
+  perform pg_temp.vr_eq('7 退回','退回後：已取消／cancel_by 客戶關係部門／原因／處理人／mgr_seen＝false','已取消/客戶關係部門/影片請重看/vr-cs1@2motor.tw/false',
     pg_temp.vr_f('x1','status') || '/' || pg_temp.vr_f('x1','cancel_by') || '/' || pg_temp.vr_f('x1','cancel_reason') || '/' ||
     pg_temp.vr_f('x1','handled_by') || '/' || pg_temp.vr_f('x1','mgr_seen'));
   perform pg_temp.vr_eq('7 退回','退回後同一人可重新回報（9740）','true',
     (pg_temp.vr_cr('vr-sm1@2motor.tw','新人','MI-9740', null, 'true') ~ '^[0-9a-f-]{36}$')::text);
 
   -- 已排定也能退回
-  perform pg_temp.vr_okid('7 退回','（備料）客服部替 9741 回報並排定','x2','vr-cs1@2motor.tw','新人','MI-9741', null, 'true');
+  perform pg_temp.vr_okid('7 退回','（備料）客戶關係部門替 9741 回報並排定','x2','vr-cs1@2motor.tw','新人','MI-9741', null, 'true');
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','x2', $q$now() + interval '1 day'$q$);
-  perform pg_temp.vr_eq('7 退回','客服部退回已排定的回報','OK/已取消', case when pg_temp.vr_ret('vr-cs1@2motor.tw','x2','改期') like 'ERROR%' then 'x' else 'OK' end || '/' || pg_temp.vr_f('x2','status'));
+  perform pg_temp.vr_eq('7 退回','客戶關係部門退回已排定的回報','OK/已取消', case when pg_temp.vr_ret('vr-cs1@2motor.tw','x2','改期') like 'ERROR%' then 'x' else 'OK' end || '/' || pg_temp.vr_f('x2','status'));
 
   -- 已取消、已完成不能退回
   perform pg_temp.vr_eq('7 退回','已取消的不能再退回','true',
@@ -1005,10 +1005,10 @@ begin
     pg_temp.vr_q1($q$select count(*)::text from public.exam_requests where store_code = 'ZZ-X1' and mgr_seen = false$q$));
   perform pg_temp.vr_eq('8 紅點','店長甲 badge ＝ 0','0', pg_temp.vr_as('authenticated','vr-sm1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
 
-  -- 乙店有一筆客服部排定、尚未看
+  -- 乙店有一筆客戶關係部門排定、尚未看
   perform pg_temp.vr_okid('8 紅點','（備料）店長乙替 9709 回報','b1','vr-sm2@2motor.tw','新人','MI-9709', null, 'true');
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','b1', $q$now() + interval '1 day'$q$);
-  -- 甲店有兩筆客服部回覆未看：一筆排定、一筆退回
+  -- 甲店有兩筆客戶關係部門回覆未看：一筆排定、一筆退回
   perform pg_temp.vr_okid('8 紅點','（備料）店長甲替 9743 回報','b2','vr-sm1@2motor.tw','新人','MI-9743', null, 'true');
   perform pg_temp.vr_okid('8 紅點','（備料）店長甲替 9744 回報','b3','vr-sm1@2motor.tw','新人','MI-9744', null, 'true');
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','b2', $q$now() + interval '1 day'$q$);
@@ -1019,16 +1019,16 @@ begin
   perform pg_temp.vr_cmp('8 紅點','店長甲 badge 與資料表實際筆數一致','authenticated','vr-sm1@2motor.tw',
     $q$select public.exam_req_badge()::text$q$, $q$select count(*)::text from public.exam_requests where store_code = 'ZZ-X1' and mgr_seen = false$q$);
   perform pg_temp.vr_eq('8 紅點','總公司主管 badge ＝ 0','0', pg_temp.vr_as('authenticated','vr-hq@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
-  perform pg_temp.vr_cmp('8 紅點','客服部 badge ＝ 全部待處理數','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_cmp('8 紅點','客戶關係部門 badge ＝ 全部待處理數','authenticated','vr-cs1@2motor.tw',
     $q$select public.exam_req_badge()::text$q$, $q$select count(*)::text from public.exam_requests where status = '待處理'$q$);
 
-  -- 客服部 badge 隨新回報加一、隨排定減一
+  -- 客戶關係部門 badge 隨新回報加一、隨排定減一
   v_c1 := pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true);
   perform pg_temp.vr_okid('8 紅點','（備料）店長甲替 9745 回報','b4','vr-sm1@2motor.tw','新人','MI-9745', null, 'true');
-  perform pg_temp.vr_eq('8 紅點','新回報後客服部 badge ＋1', (v_c1 + 1)::text, pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
+  perform pg_temp.vr_eq('8 紅點','新回報後客戶關係部門 badge ＋1', (v_c1 + 1)::text, pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
   perform pg_temp.vr_eq('8 紅點','新回報（待處理）不會讓店長 badge 增加（仍是 2）','2', pg_temp.vr_as('authenticated','vr-sm1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','b4', $q$now() + interval '1 day'$q$);
-  perform pg_temp.vr_eq('8 紅點','排定後客服部 badge 回到原數', v_c1::text, pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
+  perform pg_temp.vr_eq('8 紅點','排定後客戶關係部門 badge 回到原數', v_c1::text, pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
   perform pg_temp.vr_eq('8 紅點','排定後店長甲 badge ＝ 3','3', pg_temp.vr_as('authenticated','vr-sm1@2motor.tw', $q$select public.exam_req_badge()::text$q$, true));
 
   -- mark_seen：只動自己門市
@@ -1054,7 +1054,7 @@ declare
   v_any text := '00000000-0000-0000-0000-000000000000';
 begin
   -- exam_requests 看得到誰
-  perform pg_temp.vr_cmp('9 權限','客服部看得到全部回報','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_cmp('9 權限','客戶關係部門看得到全部回報','authenticated','vr-cs1@2motor.tw',
     $q$select count(*)::text from public.exam_requests$q$, $q$select count(*)::text from public.exam_requests$q$);
   perform pg_temp.vr_cmp('9 權限','總公司主管看得到全部回報','authenticated','vr-hq@2motor.tw',
     $q$select count(*)::text from public.exam_requests$q$, $q$select count(*)::text from public.exam_requests$q$);
@@ -1068,36 +1068,36 @@ begin
     pg_temp.vr_as('authenticated','vr-nobody@2motor.tw', $q$select count(*)::text from public.exam_requests$q$, true));
   perform pg_temp.vr_deny('9 權限','未登入（anon）讀回報被拒','anon', null, $q$select count(*) from public.exam_requests$q$, '%permission denied%');
 
-  -- mail_outbox 只有客服部
-  perform pg_temp.vr_cmp('9 權限','客服部看得到全部寄信紀錄','authenticated','vr-cs1@2motor.tw',
+  -- mail_outbox 只有客戶關係部門
+  perform pg_temp.vr_cmp('9 權限','客戶關係部門看得到全部寄信紀錄','authenticated','vr-cs1@2motor.tw',
     $q$select count(*)::text from public.mail_outbox$q$, $q$select count(*)::text from public.mail_outbox$q$);
   perform pg_temp.vr_eq('9 權限','總公司主管看不到寄信紀錄（0 筆）','0', pg_temp.vr_as('authenticated','vr-hq@2motor.tw', $q$select count(*)::text from public.mail_outbox$q$, true));
   perform pg_temp.vr_eq('9 權限','店長看不到寄信紀錄（0 筆）','0', pg_temp.vr_as('authenticated','vr-sm1@2motor.tw', $q$select count(*)::text from public.mail_outbox$q$, true));
   perform pg_temp.vr_eq('9 權限','未開通帳號看不到寄信紀錄（0 筆）','0', pg_temp.vr_as('authenticated','vr-nobody@2motor.tw', $q$select count(*)::text from public.mail_outbox$q$, true));
   perform pg_temp.vr_deny('9 權限','未登入（anon）讀寄信紀錄被拒','anon', null, $q$select count(*) from public.mail_outbox$q$, '%permission denied%');
 
-  -- app_settings：任何角色都讀不到（含客服部）
-  perform pg_temp.vr_deny('9 權限','客服部直接 select app_settings 被拒','authenticated','vr-cs1@2motor.tw', $q$select * from public.app_settings$q$, '%permission denied%');
+  -- app_settings：任何角色都讀不到（含客戶關係部門）
+  perform pg_temp.vr_deny('9 權限','客戶關係部門直接 select app_settings 被拒','authenticated','vr-cs1@2motor.tw', $q$select * from public.app_settings$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','總公司主管 select app_settings 被拒','authenticated','vr-hq@2motor.tw', $q$select * from public.app_settings$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','店長 select app_settings 被拒','authenticated','vr-sm1@2motor.tw', $q$select * from public.app_settings$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','未開通帳號 select app_settings 被拒','authenticated','vr-nobody@2motor.tw', $q$select * from public.app_settings$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','未登入（anon）select app_settings 被拒','anon', null, $q$select * from public.app_settings$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接寫 app_settings（insert）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接寫 app_settings（insert）','authenticated','vr-cs1@2motor.tw',
     $q$insert into public.app_settings (key, value) values ('mail_relay_token', 'x')$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接改 app_settings（update）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接改 app_settings（update）','authenticated','vr-cs1@2motor.tw',
     $q$update public.app_settings set value = 'x'$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接刪 app_settings（delete）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接刪 app_settings（delete）','authenticated','vr-cs1@2motor.tw',
     $q$delete from public.app_settings$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接呼叫讀設定的內部函式','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接呼叫讀設定的內部函式','authenticated','vr-cs1@2motor.tw',
     $q$select public.exam_req_setting('mail_relay_token')$q$, '%permission denied%');
 
-  -- 直接寫入一律被拒（客服部、店長、主管）
-  perform pg_temp.vr_deny('9 權限','客服部不能直接 insert exam_requests','authenticated','vr-cs1@2motor.tw',
+  -- 直接寫入一律被拒（客戶關係部門、店長、主管）
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接 insert exam_requests','authenticated','vr-cs1@2motor.tw',
     $q$insert into public.exam_requests (kind, employee_id, employee_label, store_code, requested_by, requested_role, desired_dates, video_done)
-       values ('新人', 'MI-9703', 'x', 'ZZ-X1', 'vr-cs1@2motor.tw', '客服部', array[current_date], true)$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接 update exam_requests','authenticated','vr-cs1@2motor.tw',
+       values ('新人', 'MI-9703', 'x', 'ZZ-X1', 'vr-cs1@2motor.tw', '客戶關係部門', array[current_date], true)$q$, '%permission denied%');
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接 update exam_requests','authenticated','vr-cs1@2motor.tw',
     $q$update public.exam_requests set status = '已完成'$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接 delete exam_requests','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接 delete exam_requests','authenticated','vr-cs1@2motor.tw',
     $q$delete from public.exam_requests$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','店長不能直接 update exam_requests（偷改狀態）','authenticated','vr-sm1@2motor.tw',
     $q$update public.exam_requests set status = '已完成'$q$, '%permission denied%');
@@ -1114,11 +1114,11 @@ begin
   perform pg_temp.vr_deny('9 權限','未登入（anon）不能 insert exam_requests','anon', null,
     $q$insert into public.exam_requests (kind, employee_id, employee_label, store_code, requested_by, requested_role, desired_dates, video_done)
        values ('新人', 'MI-9703', 'x', 'ZZ-X1', 'x@2motor.tw', '店長', array[current_date], true)$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接寫 mail_outbox（insert）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接寫 mail_outbox（insert）','authenticated','vr-cs1@2motor.tw',
     $q$insert into public.mail_outbox (to_emails, subject, body_html) values ('{a@2motor.tw}', 's', 'b')$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接改 mail_outbox（update 狀態）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接改 mail_outbox（update 狀態）','authenticated','vr-cs1@2motor.tw',
     $q$update public.mail_outbox set status = 'sent'$q$, '%permission denied%');
-  perform pg_temp.vr_deny('9 權限','客服部不能直接刪 mail_outbox（delete）','authenticated','vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('9 權限','客戶關係部門不能直接刪 mail_outbox（delete）','authenticated','vr-cs1@2motor.tw',
     $q$delete from public.mail_outbox$q$, '%permission denied%');
   perform pg_temp.vr_deny('9 權限','店長不能直接寫 mail_outbox','authenticated','vr-sm1@2motor.tw',
     $q$insert into public.mail_outbox (to_emails, subject, body_html) values ('{a@2motor.tw}', 's', 'b')$q$, '%permission denied%');
@@ -1135,13 +1135,13 @@ begin
   perform pg_temp.vr_denyset('9 權限','mail_outbox_sync', $q$select public.mail_outbox_sync()$q$, 'shna');
 
   -- 被拒的主管／未開通帳號不能偷偷寫入回報（確認沒有留下資料）
-  perform pg_temp.vr_eq('9 權限','主管與未開通帳號的 create 都沒有留下回報（9708 只有客服部那一筆）','1',
+  perform pg_temp.vr_eq('9 權限','主管與未開通帳號的 create 都沒有留下回報（9708 只有客戶關係部門那一筆）','1',
     pg_temp.vr_q1($q$select count(*)::text from public.exam_requests where employee_id = 'MI-9708'$q$));
 
   -- 允許的角色都能呼叫
-  perform pg_temp.vr_ok('9 權限','客服部可呼叫 candidates','vr-cs1@2motor.tw', $q$select * from public.exam_req_candidates('新人')$q$);
+  perform pg_temp.vr_ok('9 權限','客戶關係部門可呼叫 candidates','vr-cs1@2motor.tw', $q$select * from public.exam_req_candidates('新人')$q$);
   perform pg_temp.vr_ok('9 權限','店長可呼叫 candidates','vr-sm1@2motor.tw', $q$select * from public.exam_req_candidates('新人')$q$);
-  perform pg_temp.vr_ok('9 權限','客服部可呼叫 mail_outbox_sync','vr-cs1@2motor.tw', $q$select public.mail_outbox_sync()$q$);
+  perform pg_temp.vr_ok('9 權限','客戶關係部門可呼叫 mail_outbox_sync','vr-cs1@2motor.tw', $q$select public.mail_outbox_sync()$q$);
 exception when others then
   perform pg_temp.vr_rec('區段 9','完整性意外中斷','無例外', sqlerrm, false);
 end
@@ -1223,7 +1223,7 @@ begin
   perform pg_temp.vr_eq('10 自動完成','觸發器內部更新失敗時：成績單照樣送出成功（不丟例外）','100.0/優秀', v_r);
   perform pg_temp.vr_eq('10 自動完成','成績單確實是已送出狀態','submitted',
     pg_temp.vr_q1(format($q$select status from public.assessments where id = %L::uuid$q$, v_aid)));
-  perform pg_temp.vr_eq('10 自動完成','漏標的回報維持待處理（由客服部手動處理）','待處理', pg_temp.vr_f('c1','status'));
+  perform pg_temp.vr_eq('10 自動完成','漏標的回報維持待處理（由客戶關係部門手動處理）','待處理', pg_temp.vr_f('c1','status'));
   perform pg_temp.vr_own($q$alter table public.exam_requests drop constraint vr_block_done$q$);
   perform pg_temp.vr_eq('10 自動完成','（還原）約束已移除','0',
     pg_temp.vr_q1($q$select count(*)::text from pg_constraint where conname = 'vr_block_done'$q$));
@@ -1247,8 +1247,8 @@ declare
   v_aid uuid;
   v_cnt text := $q$select count(*)::text from public.exam_req_candidates('複檢') where employee_id = 'MI-9770'$q$;
 begin
-  perform pg_temp.vr_eq('10b 複檢資格','複檢回報前：9770 的改善單在客服部名單裡','1', pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', v_cnt, true));
-  perform pg_temp.vr_okid('10b 複檢資格','客服部替 9770 回報複檢','rc1','vr-cs1@2motor.tw','複檢','MI-9770', null, 'null', null, pg_temp.vr_get('tkDone'));
+  perform pg_temp.vr_eq('10b 複檢資格','複檢回報前：9770 的改善單在客戶關係部門名單裡','1', pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', v_cnt, true));
+  perform pg_temp.vr_okid('10b 複檢資格','客戶關係部門替 9770 回報複檢','rc1','vr-cs1@2motor.tw','複檢','MI-9770', null, 'null', null, pg_temp.vr_get('tkDone'));
   perform pg_temp.vr_eq('10b 複檢資格','回報後（待處理）名單不再列','0', pg_temp.vr_as('authenticated','vr-cs1@2motor.tw', v_cnt, true));
 
   v_aid := pg_temp.vr_flow('MI-9770', pg_temp.vr_mk('優'));
@@ -1301,7 +1301,7 @@ begin
                                     from (select u.email from public.app_users u
                                           where u.role = 'cs_admin' and u.email ~ '^[a-z0-9._%+-]+@2motor\.tw$') s$q$);
   perform pg_temp.vr_eq('11 信件','新回報排 1 封信（kind＝new）','1', pg_temp.vr_mc('m1','new'));
-  perform pg_temp.vr_eq('11 信件','收件人＝所有客服部帳號中 @2motor.tw 的信箱','true',
+  perform pg_temp.vr_eq('11 信件','收件人＝所有客戶關係部門帳號中 @2motor.tw 的信箱','true',
     (pg_temp.vr_mf('m1','new','to_emails') = v_to_expected)::text);
   perform pg_temp.vr_eq('11 信件','收件人含 vr-cs1 與 vr-cs2','true',
     (pg_temp.vr_mf('m1','new','to_emails') like '%vr-cs1@2motor.tw%' and pg_temp.vr_mf('m1','new','to_emails') like '%vr-cs2@2motor.tw%')::text);
@@ -1343,7 +1343,7 @@ begin
   -- 複檢信：備註只取前 80 字、連結（site_url 結尾沒有斜線時補斜線）
   perform pg_temp.vr_own($q$insert into public.app_settings (key, value) values ('site_url', 'https://example.test/app')
                             on conflict (key) do update set value = excluded.value$q$);
-  perform pg_temp.vr_okid('11 信件','客服部替 9716 回報複檢（備註 100 字）','m2','vr-cs1@2motor.tw','複檢','MI-9716',
+  perform pg_temp.vr_okid('11 信件','客戶關係部門替 9716 回報複檢（備註 100 字）','m2','vr-cs1@2motor.tw','複檢','MI-9716',
                           pg_temp.vr_darr(1), 'null', v_long, pg_temp.vr_get('tkX2'));
   v_body := pg_temp.vr_mf('m2','new','body_html');
   perform pg_temp.vr_eq('11 信件','複檢信：備註只取前 80 字並加「…」（有 80 字＋…、沒有 81 字）','true/false',
@@ -1355,7 +1355,7 @@ begin
 
   -- 連結含引號 → escape；備註空白 → 不出現備註列
   perform pg_temp.vr_own($q$update public.app_settings set value = 'https://example.test/a"b' where key = 'site_url'$q$);
-  perform pg_temp.vr_okid('11 信件','客服部替 9747 回報新人（沒有備註；site_url 含引號）','m3','vr-cs1@2motor.tw','新人','MI-9747',
+  perform pg_temp.vr_okid('11 信件','客戶關係部門替 9747 回報新人（沒有備註；site_url 含引號）','m3','vr-cs1@2motor.tw','新人','MI-9747',
                           pg_temp.vr_darr(1), 'true', null);
   v_body := pg_temp.vr_mf('m3','new','body_html');
   perform pg_temp.vr_eq('11 信件','連結裡的雙引號被 escape（不會截斷 href）','true',
@@ -1366,7 +1366,7 @@ begin
   perform pg_temp.vr_own($q$update public.app_settings set value = 'https://example.test/app/' where key = 'site_url'$q$);
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','m3', $q$'2099-07-01 09:15+08'::timestamptz$q$, v_evil);
   v_body := pg_temp.vr_mf('m3','scheduled','body_html');
-  perform pg_temp.vr_eq('11 信件','排定信 1 封，收件人＝當初回報的人（vr-cs1，客服部代報）＋該門市店長（vr-sm1）','1/{vr-cs1@2motor.tw,vr-sm1@2motor.tw}',
+  perform pg_temp.vr_eq('11 信件','排定信 1 封，收件人＝當初回報的人（vr-cs1，客戶關係部門代報）＋該門市店長（vr-sm1）','1/{vr-cs1@2motor.tw,vr-sm1@2motor.tw}',
     pg_temp.vr_mc('m3','scheduled') || '/' || pg_temp.vr_mf('m3','scheduled','to_emails'));
   perform pg_temp.vr_eq('11 信件','排定信主旨（【考核已排定】＋門市＋人員＋情況）','true',
     (pg_temp.vr_mf('m3','scheduled','subject') like '【考核已排定】ZZ測試門市甲 假員9747（新人）')::text);
@@ -1416,7 +1416,7 @@ begin
   perform pg_temp.vr_eq('11 信件','排定信：回報人是外部信箱時，只寄該門市店長','{vr-sm1@2motor.tw}',
     pg_temp.vr_q1(format($q$select to_emails::text from public.mail_outbox where request_id = %L::uuid and kind = 'scheduled' and to_emails <> '{}'::text[] limit 1$q$, pg_temp.vr_get('m5'))) );
 
-  -- 複檢排定信：收件人＝客服部回報人＋乙店店長；有「請同仁準時上線」、沒有新人考前通知
+  -- 複檢排定信：收件人＝客戶關係部門回報人＋乙店店長；有「請同仁準時上線」、沒有新人考前通知
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','m2', $q$now() + interval '1 day'$q$);
   v_body := pg_temp.vr_mf('m2','scheduled','body_html');
   perform pg_temp.vr_eq('11 信件','複檢排定信：收件人＝vr-cs1（代報）＋該門市（乙店）店長 vr-sm2','1/{vr-cs1@2motor.tw,vr-sm2@2motor.tw}',
@@ -1430,7 +1430,7 @@ begin
   perform pg_temp.vr_sched('vr-cs1@2motor.tw','m7', $q$now() + interval '1 day'$q$);
   perform pg_temp.vr_eq('11 信件','店長自己回報：排定信 1 封，收件人只有 vr-sm1（不重複）','1/{vr-sm1@2motor.tw}',
     pg_temp.vr_mc('m7','scheduled') || '/' || pg_temp.vr_mf('m7','scheduled','to_emails'));
-  perform pg_temp.vr_eq('11 信件','新回報信的收件人沒被改（只寄客服部、不含店長）','false',
+  perform pg_temp.vr_eq('11 信件','新回報信的收件人沒被改（只寄客戶關係部門、不含店長）','false',
     (pg_temp.vr_mf('m7','new','to_emails') like '%vr-sm1%')::text);
 exception when others then
   perform pg_temp.vr_rec('區段 11','完整性意外中斷','無例外', sqlerrm, false);
@@ -1648,8 +1648,8 @@ begin
     pg_temp.vr_q1($q$select count(*)::text from information_schema.columns
                      where table_schema = 'public' and table_name = 'employees_with_tenure'
                        and column_name in ('tenure_group', 'probation_since')$q$));
-  perform pg_temp.vr_ok('14 既有功能','抽查名單 spot_candidates 客服部仍可呼叫','vr-cs1@2motor.tw', $q$select * from public.spot_candidates()$q$);
-  perform pg_temp.vr_ok('14 既有功能','考核名單 assess_candidates 客服部仍可呼叫','vr-cs1@2motor.tw', $q$select * from public.assess_candidates()$q$);
+  perform pg_temp.vr_ok('14 既有功能','抽查名單 spot_candidates 客戶關係部門仍可呼叫','vr-cs1@2motor.tw', $q$select * from public.spot_candidates()$q$);
+  perform pg_temp.vr_ok('14 既有功能','考核名單 assess_candidates 客戶關係部門仍可呼叫','vr-cs1@2motor.tw', $q$select * from public.assess_candidates()$q$);
   perform pg_temp.vr_eq('14 既有功能','改善單 RLS 不變：店長甲看不到乙店改善單','0',
     pg_temp.vr_as('authenticated','vr-sm1@2motor.tw', $q$select count(*)::text from public.improvement_tickets where store_code = 'ZZ-X2'$q$, true));
   perform pg_temp.vr_eq('14 既有功能','名冊 RLS 不變：店長甲看不到乙店人員','0',
@@ -1665,7 +1665,7 @@ $$;
 do $$
 declare
   v_n int;
-  v_msg text := 'ERROR: 今天回報次數已達上限（20 筆），請明天再試或聯絡客服部';
+  v_msg text := 'ERROR: 今天回報次數已達上限（20 筆），請明天再試或聯絡客戶關係部門';
   v_sm2_today text := $q$select count(*)::text from public.exam_requests
                          where requested_by = 'vr-sm2@2motor.tw' and (created_at at time zone 'Asia/Taipei')::date = pg_temp.vr_today()$q$;
 begin
@@ -1689,7 +1689,7 @@ begin
 
   -- 不同人不互相影響
   perform pg_temp.vr_okid('15 頻率限制','店長甲不受影響（9775）','l_sm1','vr-sm1@2motor.tw','新人','MI-9775', null, 'true');
-  perform pg_temp.vr_okid('15 頻率限制','客服部不受影響（9776）','l_cs','vr-cs1@2motor.tw','新人','MI-9776', null, 'true');
+  perform pg_temp.vr_okid('15 頻率限制','客戶關係部門不受影響（9776）','l_cs','vr-cs1@2motor.tw','新人','MI-9776', null, 'true');
 
   -- 隔天重新計算：把店長乙的紀錄全部移到昨天
   perform pg_temp.vr_own($q$update public.exam_requests set created_at = created_at - interval '1 day' where requested_by = 'vr-sm2@2motor.tw'$q$);

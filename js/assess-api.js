@@ -48,7 +48,7 @@
       case 'dbdup': return '資料重複（已經有相同的紀錄），請重新整理頁面後再試。';
       case 'filedup': return '圖片檔案已存在，請重新操作一次。';
       case 'app': return String(err.message);
-      default: return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+      default: return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
     }
   }
 
@@ -161,7 +161,7 @@
       });
     },
 
-    // ---- 進行考核（只有客服部；全部走資料庫函式）----
+    // ---- 進行考核（只有客戶關係部門；全部走資料庫函式）----
     candidates: function () {
       return wrap(sb.rpc('assess_candidates')).then(function (r) { return r.data || []; });
     },
@@ -202,7 +202,7 @@
     addExtra: function (assessmentId, questionIds) {
       return drawRows(sb.rpc('assess_add_extra', { p_assessment_id: assessmentId, p_question_ids: questionIds }));
     },
-    // 這場考核已用的題組 id（追加題要避開；客服部才讀得到機密表）
+    // 這場考核已用的題組 id（追加題要避開；客戶關係部門才讀得到機密表）
     questionIdsOf: function (itemIds) {
       if (!itemIds || !itemIds.length) return Promise.resolve([]);
       return wrap(sb.from('assessment_item_secrets').select('item_id,question_id').in('item_id', itemIds))
@@ -231,7 +231,7 @@
         return d || { n: 0, rates: [], weak: [], always_low: [] };
       });
     },
-    // 整個題庫（含面向標記、該考生考過與否、是否在抽選器 drawn 內）；題組名稱機密，只有客服部能呼叫
+    // 整個題庫（含面向標記、該考生考過與否、是否在抽選器 drawn 內）；題組名稱機密，只有客戶關係部門能呼叫
     suggestPool: function (employeeId) {
       return wrap(sb.rpc('assess_suggest_pool', { p_employee_id: employeeId })).then(function (r) { return r.data || []; });
     },
@@ -289,7 +289,7 @@
         return window.AssessApi.loadItemsFull(assessmentId).then(function (items) { return { a: a, items: items }; });
       });
     },
-    // 客服部用：題組（含 levels、分數）＋機密（題組名稱、步驟）＋備註＋圖片
+    // 客戶關係部門用：題組（含 levels、分數）＋機密（題組名稱、步驟）＋備註＋圖片
     loadItemsFull: function (assessmentId) {
       return wrap(withDualCols(function (x) {
         return sb.from('assessment_items')
@@ -330,7 +330,7 @@
 
     // ---- 成績單 ----
     // 列表：RLS 已依角色過濾，這裡分頁讀完
-    // withExaminer 只有客服部傳 true：店長與主管不要求考官信箱欄位（網路回應也不帶）
+    // withExaminer 只有客戶關係部門傳 true：店長與主管不要求考官信箱欄位（網路回應也不帶）
     loadSummaries: function (withExaminer) {
       return pageAll(function (from, to) {
         return sb.from('assessment_summaries')
@@ -371,7 +371,7 @@
     },
 
     // ---- 第二期：健檢（規格：supabase/README_checkup.md 第 3.6、3.7 節）----
-    // 開始（或接續）健檢：只有客服部、只能對已排定的人；回傳成績單草稿 id（已有自己的草稿會回同一張）。
+    // 開始（或接續）健檢：只有客戶關係部門、只能對已排定的人；回傳成績單草稿 id（已有自己的草稿會回同一張）。
     // 之後的抽題、評分、送出一律沿用上面的 draw／saveItem／submit，不呼叫 assess_start。
     checkupBegin: function (employeeId, year, quarter) {
       return wrap(sb.rpc('checkup_begin', { p_employee: employeeId, p_year: year, p_quarter: quarter })).then(function (r) { return r.data; });
@@ -419,7 +419,7 @@
     unsubmitPart: function (assessmentId) {
       return dualRpc('assess_unsubmit_part', { p_assessment_id: assessmentId }).then(function (r) { return r.data; });
     },
-    // 題組範例圖片（客服部才讀得到）：{ [item_id]: [{ id, path, mime, size }] }，依 sort_order。
+    // 題組範例圖片（客戶關係部門才讀得到）：{ [item_id]: [{ id, path, mime, size }] }，依 sort_order。
     // 經 assessment_item_secrets 取 item→question_id，再讀 question_images。資料表或機密表讀不到（例如尚未貼 question_images_schema.sql）一律靜默回 {}，不影響評分
     sampleImages: function (itemIds) {
       var DCore = window.AssessDualCore;

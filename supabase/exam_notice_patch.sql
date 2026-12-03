@@ -3,7 +3,7 @@
 --   1) exam_req_mail_content：排定信（scheduled）改寫成「請店長轉傳給考生」；
 --      情況為「新人」時附「考前通知」（固定文字）；複檢等其他情況不附。
 --   2) exam_req_notify：排定信的收件人＝回報人＋該門市（store_code）的店長，轉小寫去重；
---      new（寄客服部）、returned（寄回報人）不變。收件人合格與否仍由 exam_req_enqueue 過濾。
+--      new（寄客戶關係部門）、returned（寄回報人）不變。收件人合格與否仍由 exam_req_enqueue 過濾。
 -- 只含這兩個函式的 create or replace，不動資料表、不動其他函式、不含任何信箱。
 -- 前提：exam_request_schema.sql 已執行過（函式簽名不變，權限 revoke 不會被覆蓋）。
 -- ============================================================
@@ -61,7 +61,7 @@ begin
 
   elsif p_type = 'scheduled' then
     v_subject := '【考核已排定】' || v_store || ' ' || r.employee_label || '（' || r.kind || '）';
-    v_intro := '客服部已排定考核時間，請店長轉傳給考生。';
+    v_intro := '客戶關係部門已排定考核時間，請店長轉傳給考生。';
     v_rows := v_rows || '<tr><td style="padding:4px 12px 4px 0;color:#666">排定時間</td><td style="padding:4px 0">'
               || public.exam_req_esc(to_char(r.scheduled_at at time zone 'Asia/Taipei', 'YYYY-MM-DD HH24:MI')) || '</td></tr>';
     v_text := r.reply_note;
@@ -79,12 +79,12 @@ begin
         || '<p style="margin:4px 0">請準時上線，用手機的 LINE 官方帳號參加（時間見上方「排定時間」）。</p>'
         || '<p style="margin:4px 0">請準備：1. 手機（電量充足、網路穩定）　2. 登入 LINE 官方帳號聊天室　3. 找一個安靜、不會被打斷的地方。</p>'
         || '<p style="margin:4px 0">不需要事先複習。考官會用私人 LINE 扮演客人傳訊息給你，你用官方 LINE 像平常回客人一樣回覆，可以查公司資料。共 6 個題組，由兩位考官輪流出題，考官 1 先考完再換考官 2。</p>'
-        || '<p style="margin:4px 0">考完不用交東西，成績由客服部通知。</p>';
+        || '<p style="margin:4px 0">考完不用交東西，成績由客戶關係部門通知。</p>';
     end if;
 
   elsif p_type = 'returned' then
     v_subject := '【待考回報已退回】' || v_store || ' ' || r.employee_label || '（' || r.kind || '）';
-    v_intro := '客服部已退回這筆待考回報。';
+    v_intro := '客戶關係部門已退回這筆待考回報。';
     v_rows := v_rows || '<tr><td style="padding:4px 12px 4px 0;color:#666">希望考核日期</td><td style="padding:4px 0">'
               || public.exam_req_esc(v_dates) || '</td></tr>';
     v_text := r.cancel_reason;

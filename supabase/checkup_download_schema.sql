@@ -6,9 +6,9 @@
 -- ---------- 老闆定案 ----------
 --   1. 開放日期（台北時間、含當日）：Q1→當年 4/10、Q2→7/10、Q3→10/10；Q4 的季度健檢單與年度健檢單→隔年 1/10。
 --      店長沒到日期不能下載（資料庫在「記錄下載」時把關，網頁要先記錄成功才產生檔案）。
---      客服部（cs_admin）不受限；總公司主管（hq_viewer）比照客服部不受限。
+--      客戶關係部門（cs_admin）不受限；總公司主管（hq_viewer）比照客戶關係部門不受限。
 --   2. 單人下載、一鍵下載（全店 ZIP）都要記一筆；季度與年度分開記。
---   3. 下載紀錄只有客服部讀得到；店長、主管、未開通帳號、未登入一律「沒有權限」。紀錄只增不改（append-only）。
+--   3. 下載紀錄只有客戶關係部門讀得到；店長、主管、未開通帳號、未登入一律「沒有權限」。紀錄只增不改（append-only）。
 --
 -- ---------- 執行順序（前提：下列都已執行過）----------
 --   … → roster_schema → spotcheck_schema → checkup_schema → …
@@ -19,7 +19,7 @@
 -- ---------- 本檔做了什麼 ----------
 --   資料表 checkup_download_log（網頁角色完全沒有直接權限，只能經由下列函式；只增不改，觸發器擋 update／delete／truncate）。
 --   內部函式 checkup_download_open_date、checkup_download_is_open（網頁角色不能呼叫）。
---   對外函式：checkup_log_download（寫入）、checkup_download_summary（各店彙總，只有客服部）、checkup_download_list（明細，只有客服部）。
+--   對外函式：checkup_log_download（寫入）、checkup_download_summary（各店彙總，只有客戶關係部門）、checkup_download_list（明細，只有客戶關係部門）。
 --   不改任何既有函式與資料表。
 --
 -- 單一交易：中途任何一步報錯整份自動回復。
@@ -46,7 +46,7 @@ create table if not exists public.checkup_download_log (
   downloaded_at timestamptz not null default now(),
   store_code text not null references public.stores(code) on update cascade,   -- 被下載的門市
   by_email text not null,                                                      -- 下載人信箱
-  by_name text not null,                                                       -- 下載人顯示名：門市名-暱稱（客服部／主管：總公司-名字）
+  by_name text not null,                                                       -- 下載人顯示名：門市名-暱稱（客戶關係部門／主管：總公司-名字）
   method text not null check (method in ('一鍵下載', '單人下載')),
   kind text not null check (kind in ('季度', '年度')),
   year int not null check (year between 2000 and 2100),
@@ -132,7 +132,7 @@ revoke execute on function public.checkup_download_open_date(int, int, text) fro
 revoke execute on function public.checkup_download_is_open(int, int, text, date) from public, anon, authenticated;
 
 -- ---------- 3. checkup_log_download：記一筆下載（網頁要先呼叫它成功，才產生檔案） ----------
--- 店長：只能記自己門市；日期沒到開放日 → 丟例外拒絕。客服部、總公司主管：任何門市、不受日期限制。
+-- 店長：只能記自己門市；日期沒到開放日 → 丟例外拒絕。客戶關係部門、總公司主管：任何門市、不受日期限制。
 -- 單人下載：p_employee_id 必填，p_employee_name 為被下載人姓名；一鍵下載：p_people_count 為打包人數。
 -- 回傳新紀錄的 id。
 create or replace function public.checkup_log_download(
@@ -190,7 +190,7 @@ begin
     end if;
   end if;
 
-  -- 下載人顯示名：門市名-暱稱（暱稱優先、沒有用姓名；客服部／主管顯示「總公司-名字」；都找不到用信箱前綴）
+  -- 下載人顯示名：門市名-暱稱（暱稱優先、沒有用姓名；客戶關係部門／主管顯示「總公司-名字」；都找不到用信箱前綴）
   select coalesce(nullif(btrim(e.nickname), ''), nullif(btrim(e.full_name), '')),
          case when u.role = 'store_manager' then (select s.name from public.stores s where s.code = u.store_code)
               else '總公司' end
@@ -219,7 +219,7 @@ begin
 end;
 $$;
 
--- ---------- 4. checkup_download_summary：各店彙總（只有客服部） ----------
+-- ---------- 4. checkup_download_summary：各店彙總（只有客戶關係部門） ----------
 -- p_method：null＝全部，或 '一鍵下載'／'單人下載'。每家門市一列（總公司不列），沒下載過的店次數為 0、最近一次為空。
 create or replace function public.checkup_download_summary(p_method text default null)
 returns table(store_code text, store_name text, total int, bulk int, single int, last_at timestamptz)
@@ -251,7 +251,7 @@ begin
 end;
 $$;
 
--- ---------- 5. checkup_download_list：明細（只有客服部），新到舊，最多 p_limit 筆（上限 2000） ----------
+-- ---------- 5. checkup_download_list：明細（只有客戶關係部門），新到舊，最多 p_limit 筆（上限 2000） ----------
 create or replace function public.checkup_download_list(
   p_store text default null, p_method text default null, p_limit int default 500)
 returns table(id bigint, downloaded_at timestamptz, store_code text, store_name text, by_email text, by_name text,

@@ -93,7 +93,7 @@ button:disabled{cursor:not-allowed;opacity:.5}
 <script src="js/advice-pdf.js"></script>
 <script>
 (function () {
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var $ = function (id) { return document.getElementById(id); };
   var me = null, model = null, overflow = false;
 
@@ -131,7 +131,7 @@ button:disabled{cursor:not-allowed;opacity:.5}
     }
     $('whoEmail').textContent = email;
     return BackofficeApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       me = row;
       applyRole();
       $('loading').hidden = true; $('app').hidden = false;
@@ -142,7 +142,7 @@ button:disabled{cursor:not-allowed;opacity:.5}
         return AdvicePdf.render($('prevIn'), model).then(function (lay) {
           overflow = !!lay.overflow;
           $('pgInfo').textContent = model.person.name + '　' + model.label + ' 健檢　共 1 頁（A4）' + (overflow ? '　⚠ 內容超出一頁' : '');
-          if (overflow) showPageMsg('建議單內容超出一頁，暫時無法下載 PDF，請聯絡客服部。');
+          if (overflow) showPageMsg('建議單內容超出一頁，暫時無法下載 PDF，請聯絡客戶關係部門。');
         });
       }, function (e) {
         showPageMsg(AdviceApi.explain(e));

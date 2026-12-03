@@ -32,7 +32,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }
@@ -107,7 +107,7 @@
       });
     },
 
-    // 「已輔導但尚未約考」清單（資料庫依身分過濾：客服部、主管全部，店長自己門市）。
+    // 「已輔導但尚未約考」清單（資料庫依身分過濾：客戶關係部門、主管全部，店長自己門市）。
     // 資料庫還沒執行 coached_reminder_schema.sql 或呼叫失敗時回空清單，不影響改善單其他功能
     coachedPending: function () {
       return Promise.resolve(sb.rpc('coached_pending')).then(function (r) { return r && !r.error ? (r.data || []) : []; }, function () { return []; });
@@ -126,8 +126,8 @@
     cancelTicket: function (ticketId, reason) {
       return wrap(sb.rpc('improve_cancel', { p_ticket_id: ticketId, p_reason: reason }));
     },
-    // 輔導紀錄的編輯版本（新到舊）：客服部與該店店長可讀，其他人資料庫回「沒有權限」。
-    // 每列：version_no, coached_on, coach_note, edited_at, editor_label（門市-暱稱）, edited_by（只有客服部有值）, is_current
+    // 輔導紀錄的編輯版本（新到舊）：客戶關係部門與該店店長可讀，其他人資料庫回「沒有權限」。
+    // 每列：version_no, coached_on, coach_note, edited_at, editor_label（門市-暱稱）, edited_by（只有客戶關係部門有值）, is_current
     // 資料庫還沒執行 coach_history_schema.sql 時會失敗，由呼叫端決定要不要顯示版本資訊
     coachVersions: function (ticketId) {
       return wrap(sb.rpc('improve_coach_versions', { p_ticket_id: ticketId })).then(function (r) { return r.data || []; });
@@ -141,7 +141,7 @@
     },
 
     // ---- 成績單 PDF 用（只讀；權限由資料庫 RLS 把關）----
-    // 某位考生的全部考核列（RLS 已過濾：客服部含草稿與作廢，主管與店長只有已送出；前端再用 ReportPdfCore 排除未送出、作廢）
+    // 某位考生的全部考核列（RLS 已過濾：客戶關係部門含草稿與作廢，主管與店長只有已送出；前端再用 ReportPdfCore 排除未送出、作廢）
     // kind 預設 'exam'（一般考核：成績單 PDF 的「上一次」「走勢」不混入健檢）；建議單傳 'checkup'
     loadEmployeeAssessments: function (employeeId, kind) {
       return pageAll(function (from, to) {
@@ -177,7 +177,7 @@
         }, function () { return {}; });
     },
     // 指定考核的題組（等級、得分、分類、題號、是否加考）；回傳 { 考核id: [題組] }。
-    // withTitle 為 true 才取題名與面向備註：客服部直接讀 assessment_item_secrets；店長與主管（viaRpc）只呼叫 fullreport_items，前端絕不查機密表（資料庫也只放行客服部）。建議單傳 false，不取。
+    // withTitle 為 true 才取題名與面向備註：客戶關係部門直接讀 assessment_item_secrets；店長與主管（viaRpc）只呼叫 fullreport_items，前端絕不查機密表（資料庫也只放行客戶關係部門）。建議單傳 false，不取。
     // viaRpc（店長與總公司主管的完整版 PDF 才傳 true）：題名與面向備註改走資料庫函式 fullreport_items（不直接查機密表），並多帶題組備註 note。
     loadReportItems: function (assessmentIds, withTitle, viaRpc) {
       if (!assessmentIds.length) return Promise.resolve({});

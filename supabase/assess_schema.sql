@@ -41,7 +41,7 @@
 --
 -- 安全設計：三張新表全部開 RLS，直接寫入權限（insert／update／delete）一律不給，
 -- 只能透過下面的函式寫入；機密（題組名稱、步驟、考官備註）獨立放在
--- assessment_item_secrets，只有客服部（cs_admin）讀得到。
+-- assessment_item_secrets，只有客戶關係部門（cs_admin）讀得到。
 -- 分數一律由資料庫算，函式不接受前端傳來的分數。
 -- ============================================================
 
@@ -334,7 +334,7 @@ create table if not exists public.assessment_items (
   unique (assessment_id, category)      -- 一場每個分類最多一個題組
 );
 
--- 機密：題庫題號、題組名稱、步驟與考點快照、考官備註；只有客服部讀得到
+-- 機密：題庫題號、題組名稱、步驟與考點快照、考官備註；只有客戶關係部門讀得到
 -- （question_id 與 was_drawn_before 也放這裡，避免主管／店長從題號反推題目）
 create table if not exists public.assessment_item_secrets (
   item_id uuid primary key references public.assessment_items(id) on delete cascade,
@@ -348,8 +348,8 @@ create table if not exists public.assessment_item_secrets (
 create index if not exists assessment_item_secrets_question_idx
   on public.assessment_item_secrets(question_id);
 
--- 考官備註的圖片（客服部全看；總公司主管、店長只看自己權限內且已送出的；檔案放在私有 bucket assess-notes）
--- 注意：備註「文字」、題組名稱、步驟仍在 assessment_item_secrets，只有客服部讀得到
+-- 考官備註的圖片（客戶關係部門全看；總公司主管、店長只看自己權限內且已送出的；檔案放在私有 bucket assess-notes）
+-- 注意：備註「文字」、題組名稱、步驟仍在 assessment_item_secrets，只有客戶關係部門讀得到
 -- storage_path 慣例：{assessment_id}/{item_id}/{uuid}.jpg
 create table if not exists public.assessment_item_images (
   id uuid primary key default gen_random_uuid(),
@@ -390,7 +390,7 @@ grant select on public.assessment_items        to authenticated;
 grant select on public.assessment_item_secrets to authenticated;
 grant select on public.assessment_item_images  to authenticated;
 
--- assessments：客服部全看（含草稿、作廢）；總公司主管只看已送出；店長只看自己門市的已送出
+-- assessments：客戶關係部門全看（含草稿、作廢）；總公司主管只看已送出；店長只看自己門市的已送出
 drop policy if exists assessments_select on public.assessments;
 create policy assessments_select on public.assessments
   for select to authenticated
@@ -411,7 +411,7 @@ create policy assessment_items_select on public.assessment_items
     exists (select 1 from public.assessments a where a.id = assessment_items.assessment_id)
   );
 
--- assessment_item_secrets：只有客服部
+-- assessment_item_secrets：只有客戶關係部門
 drop policy if exists assessment_item_secrets_select on public.assessment_item_secrets;
 create policy assessment_item_secrets_select on public.assessment_item_secrets
   for select to authenticated
@@ -431,7 +431,7 @@ as $$
 $$;
 
 -- assessment_item_images：可見範圍與題組（assessment_items）一致，也就是與所屬考核一致：
--- 客服部全看；總公司主管只看已送出；店長只看自己門市且已送出；草稿與作廢的只有客服部。
+-- 客戶關係部門全看；總公司主管只看已送出；店長只看自己門市且已送出；草稿與作廢的只有客戶關係部門。
 -- 子查詢讀 assessment_items → assessments 時會套用它們各自的 policy。
 drop policy if exists assessment_item_images_select on public.assessment_item_images;
 create policy assessment_item_images_select on public.assessment_item_images
@@ -441,12 +441,12 @@ create policy assessment_item_images_select on public.assessment_item_images
   );
 
 -- Storage：bucket assess-notes 的物件
---   讀：客服部全看；總公司主管、店長只讀得到「路徑第一段（assessment_id）對應的考核」在其權限內的物件
+--   讀：客戶關係部門全看；總公司主管、店長只讀得到「路徑第一段（assessment_id）對應的考核」在其權限內的物件
 --       （主管：已送出；店長：自己門市且已送出——由 assessments 的 RLS 決定）。
 --       第一段不是合法 uuid 時視為無權限（不報錯）。
---   傳：只有客服部，且路徑必須是 {assessment_id}/{item_id}/{uuid}.jpg|png|webp 格式，
+--   傳：只有客戶關係部門，且路徑必須是 {assessment_id}/{item_id}/{uuid}.jpg|png|webp 格式，
 --       第一段對應的考核必須存在、是草稿、考官是本人，第二段的題組必須屬於該考核。
---   刪：只有客服部，且第一段對應的考核是「本人的草稿」，或「已不存在」
+--   刪：只有客戶關係部門，且第一段對應的考核是「本人的草稿」，或「已不存在」
 --       （考核已被 assess_abandon 刪掉列，前端仍要能清掉孤兒檔）。已送出與作廢的考核圖片不可刪。
 --   其他人與 anon 一律沒有權限。bucket 維持私有（前端用簽名網址顯示）。
 -- （storage.objects 本來就開了 RLS；這裡只新增針對 assess-notes 的 policy，不動其他 bucket 的 policy。
@@ -539,7 +539,7 @@ revoke all on table public.assessment_summaries from public, anon, authenticated
 grant select on public.assessment_summaries to authenticated;
 
 -- ---------- 身分檢查（內部用，不開放給前端直接呼叫） ----------
--- 不是客服部（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
+-- 不是客戶關係部門（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
 create or replace function public.assess_assert_cs()
 returns void
 language plpgsql
@@ -574,7 +574,7 @@ begin
 end;
 $$;
 
--- 各分類總題數與本輪剩餘（同舊 list_categories，改用客服部身分檢查）
+-- 各分類總題數與本輪剩餘（同舊 list_categories，改用客戶關係部門身分檢查）
 create or replace function public.assess_categories()
 returns table(category text, total int, remaining int)
 language plpgsql
@@ -968,7 +968,7 @@ end;
 $$;
 
 -- ---------- 放棄考核 ----------
--- 只限草稿；任一客服部都可以放棄任何人的草稿（避免考官離職後草稿卡住題池）。
+-- 只限草稿；任一客戶關係部門都可以放棄任何人的草稿（避免考官離職後草稿卡住題池）。
 -- 刪除草稿（題組與機密連帶刪除）；
 -- was_drawn_before = false 的題組從 drawn 刪掉（回到題池），true 的不動。
 -- 已知限制：不還原 category_last；若放棄期間該分類已開新一輪，可能誤刪別場剛抽的 drawn 記錄（極少見）。
@@ -1120,7 +1120,7 @@ end;
 $$;
 
 -- ---------- 函式權限：收回 public／anon，只授權 authenticated ----------
--- 對外的函式：執行者是否為客服部由函式內部檢查（assess_assert_cs）。
+-- 對外的函式：執行者是否為客戶關係部門由函式內部檢查（assess_assert_cs）。
 -- 純計算函式（不碰資料表）同樣只授權 authenticated，方便前端預覽與驗證。
 
 revoke execute on function public.assess_dim_order()                      from public, anon;

@@ -194,7 +194,7 @@ begin
   return v_path;
 end $$;
 
--- 呼叫 spot_register_dims（客服部身分，預設登記今天）；回傳 jsonb，失敗回 {"error": "..."}
+-- 呼叫 spot_register_dims（客戶關係部門身分，預設登記今天）；回傳 jsonb，失敗回 {"error": "..."}
 -- p_dims／p_shots 傳 null 代表不帶；p_id 傳 null 代表不帶抽查 id
 create or replace function pg_temp.vr_regd(p_emp text, p_verdict text, p_reason text default null,
                                             p_dims text[] default null, p_note text default null,
@@ -269,7 +269,7 @@ begin
               from public.spot_status() where employee_id = %L$q$, p_emp), true);
 end $$;
 
--- 舊 spot_register（七面向等級版）：客服部身分；成功回 jsonb，失敗回 {"error": "..."}
+-- 舊 spot_register（七面向等級版）：客戶關係部門身分；成功回 jsonb，失敗回 {"error": "..."}
 create or replace function pg_temp.vr_regold(p_emp text, p_verdict text, p_reason text default null)
 returns jsonb language plpgsql as $$
 declare
@@ -308,7 +308,7 @@ begin
   return v_t;
 end $$;
 
--- 真實考核流程：客服部 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
+-- 真實考核流程：客戶關係部門 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
 create or replace function pg_temp.vr_flow(p_emp text, p_override text)
 returns uuid language plpgsql as $$
 declare
@@ -529,7 +529,7 @@ begin
   perform pg_temp.vr_eq('4 作廢輔導','登記 3 次：人員抽查狀態本月黃單 3','3/0/無', pg_temp.vr_st('MI-9804'));
   perform pg_temp.vr_deny('4 作廢輔導','作廢原因必填','authenticated', v_cs,
     format($q$select public.spot_void_ticket(%L::uuid, '  ')$q$, t1), '%原因%');
-  perform pg_temp.vr_ok('4 作廢輔導','客服部作廢一張黃單（寫原因）', v_cs, format($q$select public.spot_void_ticket(%L::uuid, '評錯了')$q$, t1));
+  perform pg_temp.vr_ok('4 作廢輔導','客戶關係部門作廢一張黃單（寫原因）', v_cs, format($q$select public.spot_void_ticket(%L::uuid, '評錯了')$q$, t1));
   perform pg_temp.vr_eq('4 作廢輔導','作廢後：該單狀態作廢、原因與作廢人都在、單據沒被刪','作廢/評錯了/true',
     pg_temp.vr_q1(format($q$select status || '/' || void_reason || '/' || (voided_by is not null)::text from public.spot_tickets where id = %L::uuid$q$, t1)));
   perform pg_temp.vr_eq('4 作廢輔導','作廢後本月黃單少算 1 張（3 變 2）','2/0/無', pg_temp.vr_st('MI-9804'));
@@ -577,14 +577,14 @@ begin
   values ('MI-9806', '假員9806', 'ZZ-N1', array[r1], v_today - 10, '已通過', now() - interval '5 hours')
   returning id into v_proc;
 
-  perform pg_temp.vr_eq('5 舊資料','客服部讀得到舊紅單','1',
+  perform pg_temp.vr_eq('5 舊資料','客戶關係部門讀得到舊紅單','1',
     pg_temp.vr_as('authenticated', v_cs, $q$select count(*)::text from public.spot_tickets where employee_id = 'MI-9806' and kind = '紅'$q$, true));
   perform pg_temp.vr_eq('5 舊資料','總公司主管讀得到舊紅單','1',
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select count(*)::text from public.spot_tickets where employee_id = 'MI-9806' and kind = '紅'$q$, true));
   perform pg_temp.vr_eq('5 舊資料','本店店長讀得到舊紅單、別間門市店長看不到','1/0',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', $q$select count(*)::text from public.spot_tickets where employee_id = 'MI-9806' and kind = '紅'$q$, true)
     || '/' || pg_temp.vr_as('authenticated', 'vr-sm2@2motor.tw', $q$select count(*)::text from public.spot_tickets where employee_id = 'MI-9806' and kind = '紅'$q$, true));
-  perform pg_temp.vr_eq('5 舊資料','客服部讀得到舊回考核期紀錄（已通過）','已通過',
+  perform pg_temp.vr_eq('5 舊資料','客戶關係部門讀得到舊回考核期紀錄（已通過）','已通過',
     pg_temp.vr_as('authenticated', v_cs, $q$select status from public.spot_probations where employee_id = 'MI-9806'$q$, true));
   perform pg_temp.vr_eq('5 舊資料','spot_status 不報錯：本月黃單 3（不再以紅單切段）／舊欄位本季紅單仍讀得到 1／沒有進行中回考核期','3/1/無',
     pg_temp.vr_st('MI-9806'));
@@ -691,14 +691,14 @@ begin
   values
     ('回考核期', 'MI-9806', '假員9806', 'ZZ-N1', 'vr-sm1@2motor.tw', '店長', array[v_today + 3], '待處理');
 
-  perform pg_temp.vr_eq('7 待考回報','舊的「回考核期」回報：客服部讀得到','1',
+  perform pg_temp.vr_eq('7 待考回報','舊的「回考核期」回報：客戶關係部門讀得到','1',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw', $q$select count(*)::text from public.exam_requests where kind = '回考核期' and employee_id = 'MI-9806'$q$, true));
   perform pg_temp.vr_eq('7 待考回報','舊的「回考核期」回報：本店店長讀得到、別間門市店長看不到','1/0',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', $q$select count(*)::text from public.exam_requests where kind = '回考核期' and employee_id = 'MI-9806'$q$, true)
     || '/' || pg_temp.vr_as('authenticated', 'vr-sm2@2motor.tw', $q$select count(*)::text from public.exam_requests where kind = '回考核期' and employee_id = 'MI-9806'$q$, true));
   perform pg_temp.vr_deny('7 待考回報','店長不能再新增「回考核期」回報（人員不在考核期）','authenticated', 'vr-sm1@2motor.tw',
     format($q$select public.exam_req_create('回考核期', 'MI-9810', array[%L::date], null, null)$q$, (v_today + 2)::text), '%不在考核期%');
-  perform pg_temp.vr_deny('7 待考回報','客服部也不能再新增「回考核期」回報','authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('7 待考回報','客戶關係部門也不能再新增「回考核期」回報','authenticated', 'vr-cs1@2motor.tw',
     format($q$select public.exam_req_create('回考核期', 'MI-9810', array[%L::date], null, null)$q$, (v_today + 2)::text), '%不在考核期%');
   perform pg_temp.vr_eq('7 待考回報','「回考核期」候選名單是空的（沒有人在回考核期）','0',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw', $q$select count(*)::text from public.exam_req_candidates('回考核期') where employee_id in ('MI-9801','MI-9802','MI-9803','MI-9804','MI-9805','MI-9806','MI-9810')$q$, true));

@@ -5,7 +5,7 @@
 > 公開倉庫規矩：真實考官信箱**不放在倉庫**。考官名單由老闆本機檔「雙考官名單_種子.sql」寫入（本機 `C:\Users\user\Downloads\`，不 commit）。schema 只建表與函式。
 
 ## 規則摘要
-- 考官名單內恰好 2 位啟用中、且在 app_users 都是客服部（cs_admin）才能開考；名單為空會顯示「尚未設定考官名單」。
+- 考官名單內恰好 2 位啟用中、且在 app_users 都是客戶關係部門（cs_admin）才能開考；名單為空會顯示「尚未設定考官名單」。
 - 開考時資料庫用 random() 抽籤：考官1 考基礎 3 題、考官2 考進階 2＋綜合 1，鎖定不可重抽。
 - 各自交卷，兩位都交卷才完成並產生一張成績單。不支援弱項追加題。健檢與舊單人流程不變。
 
@@ -49,7 +49,7 @@ commit;
 ```
 
 ## 種子名單怎麼套
-本機檔 `雙考官名單_種子.sql` 是 `insert into assess_examiner_pool … on conflict (email) do update`，附 3 列檢查（啟用中恰好 2 位、兩位都在名單、兩位都是客服部）。換考官：在 SQL Editor 改名單（`update … set active = false`／新增一列），維持「恰好 2 位啟用且為客服部」。
+本機檔 `雙考官名單_種子.sql` 是 `insert into assess_examiner_pool … on conflict (email) do update`，附 3 列檢查（啟用中恰好 2 位、兩位都在名單、兩位都是客戶關係部門）。換考官：在 SQL Editor 改名單（`update … set active = false`／新增一列），維持「恰好 2 位啟用且為客戶關係部門」。
 
 ## 驗證
 - 資料庫：`dual_examiner_verify_fake.sql`（PGlite 448/448；含「名單為空」「名單設定錯誤」各情境）。

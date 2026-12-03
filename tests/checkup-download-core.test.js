@@ -38,12 +38,12 @@ eq(D.isOpen('store_manager', 2026, 4, 'quarter', '2027-01-10'), true, '店長 Q4
 eq(D.isOpen('store_manager', 2026, 4, 'year', '2027-01-09'), false, '店長年度 1/9 不行');
 eq(D.isOpen('store_manager', 2026, 4, 'year', '2027-01-10'), true, '店長年度 1/10 可以');
 eq(D.isOpen('store_manager', 2026, 4, 'quarter', '2026-11-17'), false, '店長 Q4 在 11/17 不行（樣品情境）');
-eq(D.isOpen('cs_admin', 2026, 4, 'year', '2026-01-01'), true, '客服部不受限');
-eq(D.isOpen('hq_viewer', 2026, 4, 'year', '2026-01-01'), true, '總公司主管比照客服部不受限');
+eq(D.isOpen('cs_admin', 2026, 4, 'year', '2026-01-01'), true, '客戶關係部門不受限');
+eq(D.isOpen('hq_viewer', 2026, 4, 'year', '2026-01-01'), true, '總公司主管比照客戶關係部門不受限');
 eq(D.isOpen(undefined, 2026, 1, 'quarter', '2026-01-01'), false, '沒有角色視為受限');
 eq(D.isOpen('store_manager', 2026, 1, 'quarter', null), false, '沒有今天日期保守不開放');
 eq(D.isRestricted('store_manager'), true, '店長受限');
-eq(D.isRestricted('cs_admin'), false, '客服部不受限');
+eq(D.isRestricted('cs_admin'), false, '客戶關係部門不受限');
 
 // ---- 文字 ----
 eq(D.openLabel(2026, 1, 'quarter'), '4/10 開放', 'Q1 標籤');

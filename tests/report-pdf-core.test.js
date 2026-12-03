@@ -183,16 +183,16 @@ eq(build('a2').model.passLine, 70, '新人合格線 70');
 eq(cur.generated, '2026-11-03', '產生日期');
 eq(build('a3', { assessments: rows.map(function (r) { return r.id === 'a3' ? Object.assign({}, r, { hire_date_snapshot: null }) : r; }) }).model.person.hire, '2026-06-01', '快照沒有到職日時用名冊到職日');
 
-// ---- 非客服部不含題名 ----
+// ---- 非客戶關係部門不含題名 ----
 var CS = build('a4', { showTitle: true }).model, MGR = build('a4', { showTitle: false }).model;
-ok(JSON.stringify(CS).indexOf('機密題名') >= 0, '客服部版含題名');
-eq(CS.items[0].title, '機密題名丁0', '客服部版每題帶 title');
-eq(CS.showTitle, true, '客服部版 showTitle');
-eq(MGR.showTitle, false, '非客服部版 showTitle 為 false');
-ok(JSON.stringify(MGR).indexOf('機密題名') < 0, '非客服部版整份內容都沒有題名（即使輸入資料夾帶題名也不輸出）');
-MGR.items.forEach(function (r) { ok(!Object.prototype.hasOwnProperty.call(r, 'title'), '非客服部版每題沒有 title 欄位'); });
-eq(MGR.items[0].code, 'C-30', '非客服部版仍有題組編號');
-eq(MGR.items[0].category, '分類0', '非客服部版仍有分類');
+ok(JSON.stringify(CS).indexOf('機密題名') >= 0, '客戶關係部門版含題名');
+eq(CS.items[0].title, '機密題名丁0', '客戶關係部門版每題帶 title');
+eq(CS.showTitle, true, '客戶關係部門版 showTitle');
+eq(MGR.showTitle, false, '非客戶關係部門版 showTitle 為 false');
+ok(JSON.stringify(MGR).indexOf('機密題名') < 0, '非客戶關係部門版整份內容都沒有題名（即使輸入資料夾帶題名也不輸出）');
+MGR.items.forEach(function (r) { ok(!Object.prototype.hasOwnProperty.call(r, 'title'), '非客戶關係部門版每題沒有 title 欄位'); });
+eq(MGR.items[0].code, 'C-30', '非客戶關係部門版仍有題組編號');
+eq(MGR.items[0].category, '分類0', '非客戶關係部門版仍有分類');
 ok(JSON.stringify(build('a4', {}).model.items) === JSON.stringify(CS.items), '預設呼叫（showTitle 預設 true 的測試輸入）一致');
 var noFlag = C.buildReport({ person: { name: 'x', id: 'x' }, assessments: rows, currentId: 'a4', itemsByAssessment: itemsBy, nowMs: NOW });
 ok(JSON.stringify(noFlag.model).indexOf('機密題名') < 0, '沒傳 showTitle 時預設不含題名（保守）');
@@ -306,17 +306,17 @@ var one = C.trendLabelLayout({ lineX: { l: 0, r: 100 }, bounds: { l: 0, r: 100, 
 eq(one.lines.length, 0, '無合格線時 lines 為空');
 eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
 
-// ---- 三級制：成績單 PDF 的面向備註（只有客服部的資料才帶；舊單沒有備註就沒有 notes）----
+// ---- 三級制：成績單 PDF 的面向備註（只有客戶關係部門的資料才帶；舊單沒有備註就沒有 notes）----
 (function () {
   var lvNew = { '資訊正確性': '優良', '預設訊息運用': '尚可', '問題掌握': '待加強', '主動引導': '優良', '風險意識': '優良', '語氣與禮貌': '優良', '文字品質與標籤姓名正確性': '不適用' };
   var withNotes = { id: 'n1', seq: 1, category: '分類甲', code: 'ZZ1', levels: lvNew, item_score: Scoring.scoreItem(lvNew).score, isExtra: false, title: '假題名',
     dimNotes: { '預設訊息運用': '沒依客人狀況改寫', '資訊正確性': '優良不顯示', '問題掌握': '沒問清楚時機' } };
   var cs = C.itemRows([withNotes], { showTitle: true })[0];
-  eq(cs.notes, [{ dim: '預設訊息運用', level: '尚可', note: '沒依客人狀況改寫' }, { dim: '問題掌握', level: '待加強', note: '沒問清楚時機' }], 'PDF 客服部列帶非優良面向備註（照七面向順序）');
+  eq(cs.notes, [{ dim: '預設訊息運用', level: '尚可', note: '沒依客人狀況改寫' }, { dim: '問題掌握', level: '待加強', note: '沒問清楚時機' }], 'PDF 客戶關係部門列帶非優良面向備註（照七面向順序）');
   eq(cs.levels, ['優良', '尚可', '待加強', '優良', '優良', '優良', '不適用'], 'PDF 新單等級原字串');
   var mgr = C.itemRows([withNotes], { showTitle: false })[0];
-  eq(Object.prototype.hasOwnProperty.call(mgr, 'notes'), false, 'PDF 非客服部完全不帶 notes（不意外洩漏）');
-  eq(Object.prototype.hasOwnProperty.call(mgr, 'title'), false, 'PDF 非客服部仍不帶題名');
+  eq(Object.prototype.hasOwnProperty.call(mgr, 'notes'), false, 'PDF 非客戶關係部門完全不帶 notes（不意外洩漏）');
+  eq(Object.prototype.hasOwnProperty.call(mgr, 'title'), false, 'PDF 非客戶關係部門仍不帶題名');
   var oldIt = item('o1', 1, '分類甲', 'ZZ2', 'ogwfo', false, '舊題名');
   var oldRow = C.itemRows([oldIt], { showTitle: true })[0];
   eq(Object.prototype.hasOwnProperty.call(oldRow, 'notes'), false, 'PDF 舊單沒有面向備註就沒有 notes 欄位');
@@ -334,7 +334,7 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
   eq(full.notes, [{ dim: '預設訊息運用', level: '尚可', note: '沒依客人狀況改寫' }], '完整版：帶面向備註');
   ok(JSON.stringify(full).indexOf('example.invalid') < 0 && !Object.prototype.hasOwnProperty.call(full, 'examiner_email'), '完整版：列內容不含考官信箱');
   var csRow = C.itemRows([it1], { showTitle: true })[0];
-  eq(Object.prototype.hasOwnProperty.call(csRow, 'note'), false, '沒傳 showNote（客服部 PDF）維持原樣：不帶題組備註');
+  eq(Object.prototype.hasOwnProperty.call(csRow, 'note'), false, '沒傳 showNote（客戶關係部門 PDF）維持原樣：不帶題組備註');
   var noTitle = C.itemRows([it1], { showTitle: false, showNote: true })[0];
   eq(Object.prototype.hasOwnProperty.call(noTitle, 'note'), false, '沒有 showTitle（精簡）即使傳 showNote 也不帶備註');
   eq(Object.prototype.hasOwnProperty.call(noTitle, 'title'), false, '精簡版仍不帶題名');

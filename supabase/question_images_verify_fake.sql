@@ -101,7 +101,7 @@ begin
                          v_r like 'ERROR: ' || p_pattern);
 end $$;
 
--- 客服部身分的捷徑
+-- 客戶關係部門身分的捷徑
 create or replace function pg_temp.vr_cs(p_sql text, p_scalar boolean default true)
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', 'vr-cs@2motor.tw', p_sql, p_scalar);
@@ -130,7 +130,7 @@ returns text language sql as $$
   select p_q::text || '/' || gen_random_uuid()::text || '.' || p_ext;
 $$;
 
--- 以客服部身分新增一張圖，回傳新圖片 id（失敗回 'ERROR: …'）
+-- 以客戶關係部門身分新增一張圖，回傳新圖片 id（失敗回 'ERROR: …'）
 create or replace function pg_temp.vr_add(p_q bigint, p_path text, p_mime text default 'image/jpeg', p_size bigint default 1000)
 returns text language sql as $$
   select pg_temp.vr_cs(format('select public.bank_add_question_image(%L, %L, %L, %L)::text', p_q, p_path, p_mime, p_size));
@@ -228,7 +228,7 @@ end
 $$;
 
 -- ============================================================
--- 區段 2：身分——只有客服部能呼叫（RPC）；直接讀寫資料表被擋
+-- 區段 2：身分——只有客戶關係部門能呼叫（RPC）；直接讀寫資料表被擋
 -- ============================================================
 do $$
 declare
@@ -240,9 +240,9 @@ declare
   v_sql_re text;
   v_sql_ins text;
 begin
-  -- 客服部先放一張，給其他角色嘗試移除／重排
+  -- 客戶關係部門先放一張，給其他角色嘗試移除／重排
   v_id := pg_temp.vr_add(v_q1, pg_temp.vr_path(v_q1));
-  perform pg_temp.vr_eq('2 身分','客服部新增成功（回傳 uuid）','true', (v_id ~ '^[0-9a-f-]{36}$')::text);
+  perform pg_temp.vr_eq('2 身分','客戶關係部門新增成功（回傳 uuid）','true', (v_id ~ '^[0-9a-f-]{36}$')::text);
 
   v_sql_add := format('select public.bank_add_question_image(%L, %L, %L, %L)', v_q1, pg_temp.vr_path(v_q1), 'image/jpeg', 1000);
   v_sql_rm  := format('select public.bank_remove_question_image(%L)', v_id);
@@ -279,12 +279,12 @@ begin
   perform pg_temp.vr_deny('2 身分','anon：直接 update 被拒','anon',null, 'update public.question_images set sort_order = 99', '%permission denied%');
   perform pg_temp.vr_deny('2 身分','anon：直接 delete 被拒','anon',null, 'delete from public.question_images', '%permission denied%');
 
-  -- 客服部：select 看得到；直接寫入一樣被拒（只能走函式）
-  perform pg_temp.vr_eq('2 身分','客服部：select 看得到 1 張','1',
+  -- 客戶關係部門：select 看得到；直接寫入一樣被拒（只能走函式）
+  perform pg_temp.vr_eq('2 身分','客戶關係部門：select 看得到 1 張','1',
     pg_temp.vr_cs('select count(*)::text from public.question_images'));
-  perform pg_temp.vr_csdeny('2 身分','客服部：直接 insert 被拒', v_sql_ins, '%permission denied%');
-  perform pg_temp.vr_csdeny('2 身分','客服部：直接 update 被拒', 'update public.question_images set sort_order = 99', '%permission denied%');
-  perform pg_temp.vr_csdeny('2 身分','客服部：直接 delete 被拒', 'delete from public.question_images', '%permission denied%');
+  perform pg_temp.vr_csdeny('2 身分','客戶關係部門：直接 insert 被拒', v_sql_ins, '%permission denied%');
+  perform pg_temp.vr_csdeny('2 身分','客戶關係部門：直接 update 被拒', 'update public.question_images set sort_order = 99', '%permission denied%');
+  perform pg_temp.vr_csdeny('2 身分','客戶關係部門：直接 delete 被拒', 'delete from public.question_images', '%permission denied%');
 
   -- 以上被擋的操作都沒有改到資料
   perform pg_temp.vr_eq('2 身分','被擋之後資料不變（仍 1 張、sort_order=1）','1/1',
@@ -522,7 +522,7 @@ begin
   perform pg_temp.vr_eq('7 cascade','刪題前 q2 有 4 張、q3 有 8 張','4/8',
     (select count(*)::text from public.question_images where question_id = v_q2) || '/' ||
     (select count(*)::text from public.question_images where question_id = v_q3));
-  perform pg_temp.vr_eq('7 cascade','客服部 bank_delete_question 刪 q2 成功','OK',
+  perform pg_temp.vr_eq('7 cascade','客戶關係部門 bank_delete_question 刪 q2 成功','OK',
     pg_temp.vr_cs(format('select public.bank_delete_question(%L)', v_q2), false));
   perform pg_temp.vr_eq('7 cascade','q2 的圖片列連帶消失','0',
     (select count(*)::text from public.question_images where question_id = v_q2));
@@ -583,7 +583,7 @@ begin
   v_q := format($q$select count(*)::text from storage.objects where name in (%L,%L,%L)$q$, v_n_ok, v_n_png, v_n_webp);
   for r in
     select * from (values
-      ('客服部（只看 question-samples 的 2 筆，看不到別的 bucket）', 'vr-cs@2motor.tw',     '2'),
+      ('客戶關係部門（只看 question-samples 的 2 筆，看不到別的 bucket）', 'vr-cs@2motor.tw',     '2'),
       ('總公司主管',                                                  'vr-hq@2motor.tw',     '0'),
       ('店長',                                                        'vr-sm@2motor.tw',     '0'),
       ('有登入但沒帳號',                                              'vr-nobody@2motor.tw', '0')
@@ -595,19 +595,19 @@ begin
   perform pg_temp.vr_eq('8 Storage','anon 看不到物件（0 筆或被拒）','true',
     (select (a = '0' or a like 'ERROR:%')::text from (select pg_temp.vr_as('anon', null, v_q, true) as a) s));
 
-  -- insert：只有客服部＋合法路徑＋正確 bucket
+  -- insert：只有客戶關係部門＋合法路徑＋正確 bucket
   for r in
     select * from (values
-      ('客服部＋合法 jpg 路徑',               'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'jpg'),  'OK'),
-      ('客服部＋合法 png 路徑',               'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'png'),  'OK'),
-      ('客服部＋合法 webp 路徑',              'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'webp'), 'OK'),
-      ('客服部＋副檔名 gif 被拒',             'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/' || gen_random_uuid()::text || '.gif', 'ERROR'),
-      ('客服部＋檔名不是 uuid 被拒',          'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/photo.jpg', 'ERROR'),
-      ('客服部＋少一層（沒有題組資料夾）被拒', 'authenticated', 'vr-cs@2motor.tw',     'question-samples', gen_random_uuid()::text || '.jpg', 'ERROR'),
-      ('客服部＋多一層路徑被拒',              'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/x/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
-      ('客服部＋題組資料夾不是數字被拒',      'authenticated', 'vr-cs@2motor.tw',     'question-samples', 'abc/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
-      ('客服部＋路徑含 ../ 被拒',             'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/../' || gen_random_uuid()::text || '.jpg', 'ERROR'),
-      ('客服部＋寫進別的 bucket 被拒（沒有對應 policy）', 'authenticated', 'vr-cs@2motor.tw', 'zz-other', pg_temp.vr_path(v_q1, 'jpg'), 'ERROR'),
+      ('客戶關係部門＋合法 jpg 路徑',               'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'jpg'),  'OK'),
+      ('客戶關係部門＋合法 png 路徑',               'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'png'),  'OK'),
+      ('客戶關係部門＋合法 webp 路徑',              'authenticated', 'vr-cs@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'webp'), 'OK'),
+      ('客戶關係部門＋副檔名 gif 被拒',             'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/' || gen_random_uuid()::text || '.gif', 'ERROR'),
+      ('客戶關係部門＋檔名不是 uuid 被拒',          'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/photo.jpg', 'ERROR'),
+      ('客戶關係部門＋少一層（沒有題組資料夾）被拒', 'authenticated', 'vr-cs@2motor.tw',     'question-samples', gen_random_uuid()::text || '.jpg', 'ERROR'),
+      ('客戶關係部門＋多一層路徑被拒',              'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/x/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
+      ('客戶關係部門＋題組資料夾不是數字被拒',      'authenticated', 'vr-cs@2motor.tw',     'question-samples', 'abc/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
+      ('客戶關係部門＋路徑含 ../ 被拒',             'authenticated', 'vr-cs@2motor.tw',     'question-samples', v_q1::text || '/../' || gen_random_uuid()::text || '.jpg', 'ERROR'),
+      ('客戶關係部門＋寫進別的 bucket 被拒（沒有對應 policy）', 'authenticated', 'vr-cs@2motor.tw', 'zz-other', pg_temp.vr_path(v_q1, 'jpg'), 'ERROR'),
       ('總公司主管＋合法路徑也被拒',          'authenticated', 'vr-hq@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'jpg'),  'ERROR'),
       ('店長＋合法路徑也被拒',                'authenticated', 'vr-sm@2motor.tw',     'question-samples', pg_temp.vr_path(v_q1, 'jpg'),  'ERROR'),
       ('有登入但沒帳號＋合法路徑被拒',        'authenticated', 'vr-nobody@2motor.tw', 'question-samples', pg_temp.vr_path(v_q1, 'jpg'),  'ERROR'),
@@ -620,8 +620,8 @@ begin
       case when v_res like 'ERROR:%' then 'ERROR' else v_res end);
   end loop;
 
-  -- update：沒有 update policy，客服部也改不到任何一列（RLS 讓 update 影響 0 列）
-  perform pg_temp.vr_eq('8 Storage','客服部 update storage.objects（question-samples）影響 0 列','0',
+  -- update：沒有 update policy，客戶關係部門也改不到任何一列（RLS 讓 update 影響 0 列）
+  perform pg_temp.vr_eq('8 Storage','客戶關係部門 update storage.objects（question-samples）影響 0 列','0',
     pg_temp.vr_cs($q$with u as (update storage.objects set name = name || 'x' where bucket_id = 'question-samples' returning 1) select count(*)::text from u$q$));
   perform pg_temp.vr_eq('8 Storage','update 之後物件名稱原樣','2',
     (select count(*)::text from storage.objects where bucket_id = 'question-samples' and name in (v_n_ok, v_n_png)));

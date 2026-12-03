@@ -13,8 +13,8 @@
 -- 驗證重點：
 --   新人在名冊建檔（考核期）後店長就有紅點；店長點進去（mark_seen）、送出待考回報、客服排定、回報被退回，紅點都不消；
 --   設為已上線才消；他店店長看不到；離職／未納入考核不計；
---   改善單（待改善→已輔導→送複檢回報）紅點都在，客服部結案（複檢完成）才消；取消、人員離職也不計；
---   客服部的待處理紅點仍照舊；主管為 0；沒開通帳號被拒；匿名被拒；函式權限正確。
+--   改善單（待改善→已輔導→送複檢回報）紅點都在，客戶關係部門結案（複檢完成）才消；取消、人員離職也不計；
+--   客戶關係部門的待處理紅點仍照舊；主管為 0；沒開通帳號被拒；匿名被拒；函式權限正確。
 -- 假門市 ZZ-B1／ZZ-B2、假員工 MI-9801～MI-9810、假信箱 bl-*@2motor.tw 若撞到真實資料，腳本會在建立時報錯並停下
 --   （rollback 後不影響任何資料）。
 -- ============================================================
@@ -83,7 +83,7 @@ begin
   return v_t;
 end $$;
 
--- ---------- 建立假資料（先建帳號與門市，才能量「客服部基準數」）----------
+-- ---------- 建立假資料（先建帳號與門市，才能量「客戶關係部門基準數」）----------
 do $$
 begin
   insert into public.stores (code, name) values ('ZZ-B1', 'ZZ紅點甲店'), ('ZZ-B2', 'ZZ紅點乙店');
@@ -94,7 +94,7 @@ begin
     ('bl-sm2@2motor.tw', 'store_manager', 'ZZ-B2');
 end $$;
 
--- 客服部基準數（資料庫裡若已有真實資料，之後只看「增減量」）
+-- 客戶關係部門基準數（資料庫裡若已有真實資料，之後只看「增減量」）
 create temp table vr_base as
   select pg_temp.vr_ex('bl-cs@2motor.tw')::int as ex, pg_temp.vr_im('bl-cs@2motor.tw')::int as im;
 
@@ -109,7 +109,7 @@ values ('MI-9801', '假新人9801', 'ZZ-B1', '業務', current_date - 5, '在職
 
 select pg_temp.vr_eq('一 新人', '建檔後：甲店店長 1', '1', pg_temp.vr_ex('bl-sm1@2motor.tw'));
 select pg_temp.vr_eq('一 新人', '他店（乙店）店長看不到：0', '0', pg_temp.vr_ex('bl-sm2@2motor.tw'));
-select pg_temp.vr_eq('一 新人', '客服部不因新人建檔增加（只算待處理回報／待開通）', '0',
+select pg_temp.vr_eq('一 新人', '客戶關係部門不因新人建檔增加（只算待處理回報／待開通）', '0',
   (pg_temp.vr_ex('bl-cs@2motor.tw')::int - (select ex from vr_base))::text);
 select pg_temp.vr_eq('一 新人', '主管 0', '0', pg_temp.vr_ex('bl-hq@2motor.tw'));
 
@@ -118,20 +118,20 @@ select pg_temp.vr_eq('一 新人', '店長呼叫 mark_seen 成功', '',
   pg_temp.vr_as('authenticated', 'bl-sm1@2motor.tw', 'select public.exam_req_mark_seen()::text'));
 select pg_temp.vr_eq('一 新人', '點進去（mark_seen）後紅點仍是 1', '1', pg_temp.vr_ex('bl-sm1@2motor.tw'));
 
--- 店長送出待考回報：紅點仍在；客服部多一個待處理
+-- 店長送出待考回報：紅點仍在；客戶關係部門多一個待處理
 select pg_temp.vr_eq('一 新人', '店長送出「新人」待考回報成功', 'true',
   pg_temp.vr_as('authenticated', 'bl-sm1@2motor.tw',
     $q$select (public.exam_req_create('新人', 'MI-9801', array[current_date + 3], true, null, null) is not null)::text$q$));
 select pg_temp.vr_eq('一 新人', '送出回報後店長紅點變 0（已回報不再待填）', '0', pg_temp.vr_ex('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('一 新人', '客服部待處理 +1（照舊）', '1',
+select pg_temp.vr_eq('一 新人', '客戶關係部門待處理 +1（照舊）', '1',
   (pg_temp.vr_ex('bl-cs@2motor.tw')::int - (select ex from vr_base))::text);
 
--- 客服排定：客服部待處理 -1；店長紅點仍在（人還沒上線）；店長看過回覆也不消
+-- 客服排定：客戶關係部門待處理 -1；店長紅點仍在（人還沒上線）；店長看過回覆也不消
 select pg_temp.vr_eq('一 新人', '客服排定成功', '',
   pg_temp.vr_as('authenticated', 'bl-cs@2motor.tw',
     format($q$select public.exam_req_schedule(%L::uuid, now() + interval '2 days', '假備註')::text$q$,
            (select id from public.exam_requests where employee_id = 'MI-9801' and status = '待處理'))));
-select pg_temp.vr_eq('一 新人', '排定後客服部待處理回到基準', '0',
+select pg_temp.vr_eq('一 新人', '排定後客戶關係部門待處理回到基準', '0',
   (pg_temp.vr_ex('bl-cs@2motor.tw')::int - (select ex from vr_base))::text);
 select pg_temp.vr_eq('一 新人', '排定後店長紅點仍是 0（已排定，沒有待填）', '0', pg_temp.vr_ex('bl-sm1@2motor.tw'));
 select pg_temp.vr_eq('一 新人', '排定後店長點進去（mark_seen）仍是 0', '0',
@@ -180,7 +180,7 @@ insert into vr_tk values ('A', pg_temp.vr_tk('MI-9807', 'ZZ-B1', 'open'));
 
 select pg_temp.vr_eq('二 改善單', '開單（待改善）：甲店店長 1', '1', pg_temp.vr_im('bl-sm1@2motor.tw'));
 select pg_temp.vr_eq('二 改善單', '他店（乙店）店長看不到：0', '0', pg_temp.vr_im('bl-sm2@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '客服部 +1', '1', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
+select pg_temp.vr_eq('二 改善單', '客戶關係部門 +1', '1', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
 select pg_temp.vr_eq('二 改善單', '主管 0', '0', pg_temp.vr_im('bl-hq@2motor.tw'));
 select pg_temp.vr_eq('二 改善單', '改善單紅點不影響待考回報分頁的店長數字', '0', pg_temp.vr_ex('bl-sm1@2motor.tw'));
 
@@ -188,7 +188,7 @@ select pg_temp.vr_eq('二 改善單', '店長標記已輔導成功', '',
   pg_temp.vr_as('authenticated', 'bl-sm1@2motor.tw',
     format($q$select public.improve_mark_coached(%L::uuid, current_date, '假輔導紀錄')::text$q$, (select id from vr_tk where k = 'A'))));
 select pg_temp.vr_eq('二 改善單', '已輔導後甲店店長改善單紅點變 0（只算未回填的 open）', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '已輔導後客服部相對基準 +0（只算 open）', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
+select pg_temp.vr_eq('二 改善單', '已輔導後客戶關係部門相對基準 +0（只算 open）', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
 
 select pg_temp.vr_eq('二 改善單', '店長送出「複檢」待考回報成功', 'true',
   pg_temp.vr_as('authenticated', 'bl-sm1@2motor.tw',
@@ -199,25 +199,25 @@ select pg_temp.vr_eq('二 改善單', '店長點進去（mark_seen）後改善�
   (select case when pg_temp.vr_as('authenticated', 'bl-sm1@2motor.tw', 'select public.exam_req_mark_seen()::text') = ''
                then pg_temp.vr_im('bl-sm1@2motor.tw') else 'mark_seen 失敗' end));
 
--- 複檢完成：造一張開單之後送出、判定及格的複檢成績單，客服部結案
+-- 複檢完成：造一張開單之後送出、判定及格的複檢成績單，客戶關係部門結案
 insert into public.assessments
   (employee_id, employee_label, store_code, examiner_email, status, tenure, tenure_source,
    total_score, verdict, pass_line, submitted_at)
 values ('MI-9807', '假員9807', 'ZZ-B1', 'bl-cs@2motor.tw', 'submitted', '正式', '自動', 90, '及格', 85,
         clock_timestamp() + interval '1 minute');
 select pg_temp.vr_eq('二 改善單', '複檢成績單送出後、結案前紅點仍是 0（已輔導不算）', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '客服部結案（複檢完成）成功', '',
+select pg_temp.vr_eq('二 改善單', '客戶關係部門結案（複檢完成）成功', '',
   pg_temp.vr_as('authenticated', 'bl-cs@2motor.tw',
     format($q$select public.improve_close(%L::uuid, %L::uuid, '假結案')::text$q$,
            (select id from vr_tk where k = 'A'),
            (select id from public.assessments where employee_id = 'MI-9807' and verdict = '及格'))));
 select pg_temp.vr_eq('二 改善單', '結案後甲店店長 0', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '結案後客服部回到基準', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
+select pg_temp.vr_eq('二 改善單', '結案後客戶關係部門回到基準', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
 
 -- 取消的改善單不計
 insert into vr_tk values ('B', pg_temp.vr_tk('MI-9808', 'ZZ-B1', 'coached'));
 select pg_temp.vr_eq('二 改善單', '新開一張已輔導改善單：甲店 0（已輔導不算）', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '客服部取消改善單成功', '',
+select pg_temp.vr_eq('二 改善單', '客戶關係部門取消改善單成功', '',
   pg_temp.vr_as('authenticated', 'bl-cs@2motor.tw',
     format($q$select public.improve_cancel(%L::uuid, '假取消')::text$q$, (select id from vr_tk where k = 'B'))));
 select pg_temp.vr_eq('二 改善單', '取消後甲店 0', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
@@ -227,13 +227,13 @@ insert into vr_tk values ('C', pg_temp.vr_tk('MI-9809', 'ZZ-B1', 'coached'));
 select pg_temp.vr_eq('二 改善單', '再開一張（已輔導）：甲店 0', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
 update public.employees set status = '離職' where id = 'MI-9809';
 select pg_temp.vr_eq('二 改善單', '人員離職後甲店 0', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '人員離職後客服部回到基準', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
+select pg_temp.vr_eq('二 改善單', '人員離職後客戶關係部門回到基準', '0', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
 
--- 乙店改善單：甲店看不到、乙店與客服部看得到
+-- 乙店改善單：甲店看不到、乙店與客戶關係部門看得到
 insert into vr_tk values ('D', pg_temp.vr_tk('MI-9810', 'ZZ-B2', 'open'));
 select pg_temp.vr_eq('二 改善單', '乙店改善單：甲店店長仍 0', '0', pg_temp.vr_im('bl-sm1@2motor.tw'));
 select pg_temp.vr_eq('二 改善單', '乙店改善單：乙店店長 1', '1', pg_temp.vr_im('bl-sm2@2motor.tw'));
-select pg_temp.vr_eq('二 改善單', '乙店改善單：客服部 +1', '1', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
+select pg_temp.vr_eq('二 改善單', '乙店改善單：客戶關係部門 +1', '1', (pg_temp.vr_im('bl-cs@2motor.tw')::int - (select im from vr_base))::text);
 
 -- ============================================================
 -- 三、權限與身分

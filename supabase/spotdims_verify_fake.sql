@@ -194,7 +194,7 @@ begin
   return v_path;
 end $$;
 
--- 呼叫 spot_register_dims（客服部身分，預設登記今天）；回傳 jsonb，失敗回 {"error": "..."}
+-- 呼叫 spot_register_dims（客戶關係部門身分，預設登記今天）；回傳 jsonb，失敗回 {"error": "..."}
 -- p_dims／p_shots 傳 null 代表不帶；p_id 傳 null 代表不帶抽查 id
 create or replace function pg_temp.vr_regd(p_emp text, p_verdict text, p_reason text default null,
                                             p_dims text[] default null, p_note text default null,
@@ -352,7 +352,7 @@ begin
     pg_temp.vr_q1($q$select count(*)::text || '/' || string_agg(cmd, ',' order by cmd) from pg_policies
                      where schemaname = 'storage' and tablename = 'objects' and policyname like 'assess_notes_%'$q$));
 
-  perform pg_temp.vr_eq('0 結構','刪除 policy 只放行「沒有對應抽查」的孤兒檔（內容含 not exists）且限客服部','true/true',
+  perform pg_temp.vr_eq('0 結構','刪除 policy 只放行「沒有對應抽查」的孤兒檔（內容含 not exists）且限客戶關係部門','true/true',
     pg_temp.vr_q1($q$select (qual like '%not (exists%' or qual like '%NOT (EXISTS%')::text || '/' || (qual like '%cs_admin%')::text
                      from pg_policies where schemaname='storage' and tablename='objects' and policyname='assess_spot_shots_delete'$q$));
 
@@ -365,7 +365,7 @@ end
 $$;
 
 -- ============================================================
--- 區段 1：角色權限（只有客服部能登記）
+-- 區段 1：角色權限（只有客戶關係部門能登記）
 -- ============================================================
 do $$
 declare
@@ -612,7 +612,7 @@ begin
   perform pg_temp.vr_eq('4 新紀錄','資料庫存的判定值只有「適當」「不適當」兩種（沒有出現新名稱）','0',
     pg_temp.vr_q1($q$select count(*)::text from public.spot_inspections where store_code like 'ZZ-D%' and verdict not in ('適當', '不適當')$q$));
 
-  -- 新舊並存：店長、主管、客服部都讀得到（含新欄位）；舊紀錄的 total_score 有值、新紀錄為 null
+  -- 新舊並存：店長、主管、客戶關係部門都讀得到（含新欄位）；舊紀錄的 total_score 有值、新紀錄為 null
   perform pg_temp.vr_eq('4 並存','店長 D1 以新欄位清單讀抽查（含舊紀錄）成功，舊紀錄 total_score 有值、新紀錄為 null','true',
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw',
       format($q$select ((select count(*) from public.spot_inspections where id = %L::uuid and total_score is not null) = 1
@@ -645,7 +645,7 @@ begin
   insert into storage.objects (bucket_id, name) values ('assess-notes', v_orphan);
 
   -- 抽查表可見範圍（新欄位）
-  perform pg_temp.vr_cmp('5 可見範圍','spot_inspections：客服部看到全部（假資料）','authenticated', cs,
+  perform pg_temp.vr_cmp('5 可見範圍','spot_inspections：客戶關係部門看到全部（假資料）','authenticated', cs,
     $q$select count(*)::text from public.spot_inspections where store_code like 'ZZ-D%'$q$, $q$select count(*)::text from public.spot_inspections where store_code like 'ZZ-D%'$q$);
   perform pg_temp.vr_cmp('5 可見範圍','spot_inspections：總公司主管看到全部（假資料）','authenticated', hq,
     $q$select count(*)::text from public.spot_inspections where store_code like 'ZZ-D%'$q$, $q$select count(*)::text from public.spot_inspections where store_code like 'ZZ-D%'$q$);
@@ -662,14 +662,14 @@ begin
   perform pg_temp.vr_eq('5 可見範圍','店長 D1 讀得到自己門市抽查的面向與截圖路徑','問題掌握,風險意識/2',
     pg_temp.vr_as('authenticated', sm1, format($q$select array_to_string(improve_dims, ',') || '/' || cardinality(shot_paths)::text from public.spot_inspections where id = %L::uuid$q$, pg_temp.vr_get('id1')), true));
 
-  perform pg_temp.vr_deny('5 直接寫入','客服部直接 insert 抽查（含新欄位）被拒','authenticated', cs,
+  perform pg_temp.vr_deny('5 直接寫入','客戶關係部門直接 insert 抽查（含新欄位）被拒','authenticated', cs,
     $q$insert into public.spot_inspections (employee_id, employee_label, store_code, checked_on, verdict, examiner_email, improve_dims)
        values ('MI-9701', 'x', 'ZZ-D1', current_date, '適當', 'vr-cs1@2motor.tw', array['問題掌握'])$q$, '%permission denied%');
-  perform pg_temp.vr_deny('5 直接寫入','客服部直接 update 面向欄位被拒','authenticated', cs,
+  perform pg_temp.vr_deny('5 直接寫入','客戶關係部門直接 update 面向欄位被拒','authenticated', cs,
     $q$update public.spot_inspections set improve_dims = '{}'$q$, '%permission denied%');
 
   -- Storage 讀：截圖
-  perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：客服部讀得到','1', pg_temp.vr_objcount('authenticated', cs, v_d1));
+  perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：客戶關係部門讀得到','1', pg_temp.vr_objcount('authenticated', cs, v_d1));
   perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：總公司主管讀得到','1', pg_temp.vr_objcount('authenticated', hq, v_d1));
   perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：D1 店長讀得到','1', pg_temp.vr_objcount('authenticated', sm1, v_d1));
   perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：D2 店長讀不到','0', pg_temp.vr_objcount('authenticated', sm2, v_d1));
@@ -677,12 +677,12 @@ begin
   perform pg_temp.vr_eq('5 Storage 讀','D1 的截圖：未登入（anon）讀不到','0', pg_temp.vr_objcount('anon', null, v_d1));
   perform pg_temp.vr_eq('5 Storage 讀','D2 的截圖：D2 店長讀得到、D1 店長讀不到','1/0',
     pg_temp.vr_objcount('authenticated', sm2, v_d2) || '/' || pg_temp.vr_objcount('authenticated', sm1, v_d2));
-  perform pg_temp.vr_eq('5 Storage 讀','沒有對應抽查的孤兒檔：客服部看得到、主管與店長看不到','1/0/0',
+  perform pg_temp.vr_eq('5 Storage 讀','沒有對應抽查的孤兒檔：客戶關係部門看得到、主管與店長看不到','1/0/0',
     pg_temp.vr_objcount('authenticated', cs, v_orphan) || '/' || pg_temp.vr_objcount('authenticated', hq, v_orphan) || '/' || pg_temp.vr_objcount('authenticated', sm1, v_orphan));
 
-  -- Storage 傳：只有客服部、路徑格式要對、抽查 id 還不存在
+  -- Storage 傳：只有客戶關係部門、路徑格式要對、抽查 id 還不存在
   v_newp := 'spot/' || v_new::text || '/' || gen_random_uuid()::text || '.png';
-  perform pg_temp.vr_ok('5 Storage 傳','客服部上傳路徑正確、抽查尚未登記的截圖可以', cs,
+  perform pg_temp.vr_ok('5 Storage 傳','客戶關係部門上傳路徑正確、抽查尚未登記的截圖可以', cs,
     format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, v_newp));
   perform pg_temp.vr_deny('5 Storage 傳','總公司主管上傳被拒','authenticated', hq,
     format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, 'spot/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.jpg'), '%row-level security%');
@@ -694,13 +694,13 @@ begin
     (pg_temp.vr_as('anon', null,
       format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, 'spot/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.jpg'), false)
      like 'ERROR: %')::text);
-  perform pg_temp.vr_deny('5 Storage 傳','客服部上傳路徑格式不對（資料夾不是 uuid）被拒','authenticated', cs,
+  perform pg_temp.vr_deny('5 Storage 傳','客戶關係部門上傳路徑格式不對（資料夾不是 uuid）被拒','authenticated', cs,
     $q$insert into storage.objects (bucket_id, name) values ('assess-notes', 'spot/abc/def.jpg')$q$, '%row-level security%');
-  perform pg_temp.vr_deny('5 Storage 傳','客服部上傳 gif 被拒','authenticated', cs,
+  perform pg_temp.vr_deny('5 Storage 傳','客戶關係部門上傳 gif 被拒','authenticated', cs,
     format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, 'spot/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.gif'), '%row-level security%');
-  perform pg_temp.vr_deny('5 Storage 傳','客服部不能把圖塞進「已登記」抽查的資料夾','authenticated', cs,
+  perform pg_temp.vr_deny('5 Storage 傳','客戶關係部門不能把圖塞進「已登記」抽查的資料夾','authenticated', cs,
     format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, 'spot/' || pg_temp.vr_get('id1') || '/' || gen_random_uuid()::text || '.jpg'), '%row-level security%');
-  perform pg_temp.vr_deny('5 Storage 傳','客服部不能用 spot/ 路徑冒充備註附圖路徑（第一段要是 spot）','authenticated', cs,
+  perform pg_temp.vr_deny('5 Storage 傳','客戶關係部門不能用 spot/ 路徑冒充備註附圖路徑（第一段要是 spot）','authenticated', cs,
     format($q$insert into storage.objects (bucket_id, name) values ('assess-notes', %L)$q$, 'spotx/' || gen_random_uuid()::text || '/' || gen_random_uuid()::text || '.jpg'), '%row-level security%');
 exception when others then
   perform pg_temp.vr_rec('區段 5','可見範圍意外中斷','無例外', sqlerrm, false);

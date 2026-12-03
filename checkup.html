@@ -201,7 +201,7 @@ dialog::backdrop{background:var(--scrim)}
         </div>
         <div class="sub" id="lockMsg" style="margin-bottom:var(--sp-2)"></div>
         <div class="msg info" id="zipMsg" role="status" hidden></div>
-        <p class="sub" style="margin-bottom:var(--sp-3)">季次是日曆季（Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月），以登記日期計；這一季沒有登記紀錄的人不會出現。季度健檢單隔季 10 號起開放給店長下載（Q1→4/10、Q2→7/10、Q3→10/10）；第四季與年度→隔年 1/10。客服部與總公司主管不受限制。</p>
+        <p class="sub" style="margin-bottom:var(--sp-3)">季次是日曆季（Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月），以登記日期計；這一季沒有登記紀錄的人不會出現。季度健檢單隔季 10 號起開放給店長下載（Q1→4/10、Q2→7/10、Q3→10/10）；第四季與年度→隔年 1/10。客戶關係部門與總公司主管不受限制。</p>
         <div class="msg err" id="listMsg" role="alert" hidden></div>
         <div class="msg info" id="pdfMsg" role="status" hidden></div>
         <div class="msg info" id="pdfMsgYear" role="status" hidden></div>
@@ -210,7 +210,7 @@ dialog::backdrop{background:var(--scrim)}
       </section>
     </section>
 
-    <!-- ③ 下載紀錄：各店健檢單下載彙總與明細（只有客服部看得到；資料庫函式也只給客服部） -->
+    <!-- ③ 下載紀錄：各店健檢單下載彙總與明細（只有客戶關係部門看得到；資料庫函式也只給客戶關係部門） -->
     <section class="pane" id="paneDl" role="tabpanel" hidden>
       <section class="glass panel">
         <div class="prevhead">
@@ -254,7 +254,7 @@ dialog::backdrop{background:var(--scrim)}
 (function () {
   var C = CheckupCore, SC = CheckupSheetCore, SR = StoreRankingCore, SV = StoreRankingView, DC = CheckupDownloadCore, SD = StoreDimCore, DV = StoreDimView;
   var JSZIP_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -326,7 +326,7 @@ dialog::backdrop{background:var(--scrim)}
   });
   function openByHash() {
     var id = HASH_PANE[(location.hash || '').replace('#', '')] || 'paneRank';
-    if (id === 'paneDl' && !isCS()) id = 'paneRank';   // 下載紀錄只有客服部
+    if (id === 'paneDl' && !isCS()) id = 'paneRank';   // 下載紀錄只有客戶關係部門
     showPane(id);
   }
   window.addEventListener('hashchange', openByHash);
@@ -511,7 +511,7 @@ dialog::backdrop{background:var(--scrim)}
       sheetsLoaded = false;
     });
   }
-  // 這個期間的某種健檢單，目前這個人能不能下載（店長要到開放日；客服部、主管不受限）
+  // 這個期間的某種健檢單，目前這個人能不能下載（店長要到開放日；客戶關係部門、主管不受限）
   function dlOpen(kind) { return DC.isOpen(me.role, selYear(), selQ(), kind, DC.taipeiToday()); }
   function pdfBtn(r, kind, label) {
     var open = dlOpen(kind);
@@ -528,7 +528,7 @@ dialog::backdrop{background:var(--scrim)}
     var t = [];
     if (!qOpen) t.push('季度健檢單 ' + DC.openLabel(selYear(), q, 'quarter').replace(' 開放', ' 起開放下載'));
     if (q === 4 && !yOpen) t.push('年度健檢單 ' + DC.openLabel(selYear(), q, 'year').replace(' 開放', ' 起開放下載'));
-    $('lockMsg').textContent = !DC.isRestricted(me.role) ? '客服部與總公司主管不受開放日期限制，隨時可下載。' : t.join('；');
+    $('lockMsg').textContent = !DC.isRestricted(me.role) ? '客戶關係部門與總公司主管不受開放日期限制，隨時可下載。' : t.join('；');
   }
   function renderSheets(loading) {
     var y = selYear(), q = selQ();
@@ -624,7 +624,7 @@ dialog::backdrop{background:var(--scrim)}
           }, function () { failN++; });
         });
       }, Promise.resolve()).then(function () {
-        if (!doneN) throw new Error('產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客服部。');
+        if (!doneN) throw new Error('產生 PDF 失敗，請稍後再試一次；若持續發生請聯絡客戶關係部門。');
         say('打包中…', true);
         return zip.generateAsync({ type: 'blob' });
       });
@@ -639,7 +639,7 @@ dialog::backdrop{background:var(--scrim)}
   $('zipQ').addEventListener('click', function () { zipDownload('quarter'); });
   $('zipY').addEventListener('click', function () { zipDownload('year'); });
 
-  // ====== ③ 下載紀錄（只有客服部）======
+  // ====== ③ 下載紀錄（只有客戶關係部門）======
   function loadDl() {
     var seq = ++dlSeq, store = $('dlStore').value, method = $('dlMethod').value;
     dlLoaded = true; showMsg('dlMsg', ''); $('dlInfo').textContent = '載入中…';
@@ -677,8 +677,8 @@ dialog::backdrop{background:var(--scrim)}
     var lab = ROLE_LABEL[me.role] + (me.role === 'store_manager' ? '・' + sName(me.store_code) : '');
     $('whoBadge').textContent = lab;
     $('toAssess').hidden = !isCS(); $('toAccounts').hidden = !isCS(); $('toQuestions').hidden = !isCS();
-    $('tabDl').hidden = !isCS();       // 下載紀錄分頁只有客服部看得到
-    $('tabReg').hidden = !isCS();      // 登記分頁只有客服部看得到（在 spotcheck.html）
+    $('tabDl').hidden = !isCS();       // 下載紀錄分頁只有客戶關係部門看得到
+    $('tabReg').hidden = !isCS();      // 登記分頁只有客戶關係部門看得到（在 spotcheck.html）
     $('listStore').hidden = isMgr(); $('listStoreLb').hidden = isMgr();   // 店長固定自己門市（資料庫只給自己門市），不顯示門市篩選
     $('roleNote').textContent = isCS() ? '異常回覆預警榜可下載圖片或 PDF；健檢單可下載 PDF（用該季登記紀錄現算，不另存、不計分）。'
       : me.role === 'store_manager' ? '異常回覆預警榜可看到所有門市的名次與張數，但看不到異常回覆內容；健檢單只顯示自己門市，可下載 PDF。'
@@ -699,7 +699,7 @@ dialog::backdrop{background:var(--scrim)}
     }
     $('whoEmail').textContent = email;
     return CheckupApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       me = row;
       // 名單頁的年度、季次下拉：預設今天（台北時間）所在的年與季
       $('listYear').innerHTML = C.yearOptions().map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('');

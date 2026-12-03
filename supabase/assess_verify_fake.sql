@@ -396,7 +396,7 @@ begin
 
   for r in
     select * from (values
-      ('客服部',      'authenticated', 'vr-cs1@2motor.tw',   '1/2/1', '4', '4', '4', '4'),
+      ('客戶關係部門',      'authenticated', 'vr-cs1@2motor.tw',   '1/2/1', '4', '4', '4', '4'),
       ('總公司主管',  'authenticated', 'vr-hq@2motor.tw',    '0/2/0', '2', '0', '2', '2'),
       ('店長（門市甲）','authenticated', 'vr-sm1@2motor.tw',  '0/1/0', '1', '0', '1', '1'),
       ('店長（門市乙）','authenticated', 'vr-sm2@2motor.tw',  '0/1/0', '1', '0', '1', '1'),
@@ -452,7 +452,7 @@ exception when others then
 end
 $$;
 
--- 2-2 直接 insert／update／delete 一律被拒（包含客服部）
+-- 2-2 直接 insert／update／delete 一律被拒（包含客戶關係部門）
 do $$
 declare
   r record;
@@ -482,7 +482,7 @@ begin
 
   for r in
     select * from (values
-      ('客服部',       'authenticated', 'vr-cs1@2motor.tw'),
+      ('客戶關係部門',       'authenticated', 'vr-cs1@2motor.tw'),
       ('總公司主管',   'authenticated', 'vr-hq@2motor.tw'),
       ('店長（門市甲）','authenticated', 'vr-sm1@2motor.tw'),
       ('有登入但沒帳號','authenticated', 'vr-nobody@2motor.tw'),
@@ -507,7 +507,7 @@ exception when others then
 end
 $$;
 
--- 2-3 呼叫 assess_* 函式：非客服部被拒、anon 不能 execute
+-- 2-3 呼叫 assess_* 函式：非客戶關係部門被拒、anon 不能 execute
 do $$
 declare
   r record;
@@ -561,10 +561,10 @@ begin
   perform pg_temp.vr_eq('權限矩陣', 'authenticated（總公司主管）可呼叫純計算函式', '及格',
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select verdict from public.assess_verdict(80, '新人')$q$, true));
 
-  perform pg_temp.vr_eq('權限矩陣', '客服部（authenticated 角色）可呼叫 assess_candidates，看到 7 位假員工', '7',
+  perform pg_temp.vr_eq('權限矩陣', '客戶關係部門（authenticated 角色）可呼叫 assess_candidates，看到 7 位假員工', '7',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw',
       $q$select count(*)::text from public.assess_candidates() c where c.id like 'MI-99__'$q$, true));
-  perform pg_temp.vr_eq('權限矩陣', '客服部（authenticated 角色）可呼叫 assess_categories', '3',
+  perform pg_temp.vr_eq('權限矩陣', '客戶關係部門（authenticated 角色）可呼叫 assess_categories', '3',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw',
       $q$select c.total::text from public.assess_categories() c where c.category = 'ZZ分類A'$q$, true));
 
@@ -665,9 +665,9 @@ begin
     format($q$select * from public.assess_draw(%L::uuid, array['ZZ分類A'])$q$, v_s1), '%建立者本人%');
   perform pg_temp.vr_err('流程 權限','非建立者送出要報錯',
     format($q$select * from public.assess_submit(%L::uuid)$q$, v_s1), '%建立者本人%');
-  -- 放棄：任一客服部都可以放棄別人的草稿（cs1 建立的 MI-9907 草稿由 cs2 放棄）
+  -- 放棄：任一客戶關係部門都可以放棄別人的草稿（cs1 建立的 MI-9907 草稿由 cs2 放棄）
   perform public.assess_abandon(v_n907);
-  perform pg_temp.vr_eq('流程 權限','另一位客服部可以放棄別人的草稿','0',
+  perform pg_temp.vr_eq('流程 權限','另一位客戶關係部門可以放棄別人的草稿','0',
     (select count(*)::text from public.assessments where id = v_n907));
   perform pg_temp.vr_login('vr-cs1@2motor.tw');
 
@@ -952,7 +952,7 @@ begin
   v_ids := (select string_agg(quote_literal(id::text), ',')
               from public.assessments where employee_id in ('MI-9901', 'MI-9903', 'MI-9909', 'MI-9907', 'MI-9908'));
   -- MI-9901：S1 作廢、S2 已送出、cs2 的草稿；MI-9903：手動草稿；MI-9909：已送出；MI-9908：草稿（MI-9907 的已被放棄）
-  perform pg_temp.vr_eq('權限矩陣','流程資料：客服部草稿/已送出/作廢','3/2/1',
+  perform pg_temp.vr_eq('權限矩陣','流程資料：客戶關係部門草稿/已送出/作廢','3/2/1',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw',
       format($q$select count(*) filter (where status='draft')::text || '/' || count(*) filter (where status='submitted')::text
                        || '/' || count(*) filter (where status='voided')::text
@@ -1117,7 +1117,7 @@ begin
 
   -- 以擁有者身分放 5 筆假物件列：
   --   1 個第一段不是 uuid（非法路徑）、門市甲的草稿／已送出／作廢各 1、門市乙的已送出 1，
-  --   再看各角色看不看得到（主管：已送出 2；店長甲：1；店長乙：1；無帳號：0；非法路徑只有客服部看得到且不報錯）
+  --   再看各角色看不看得到（主管：已送出 2；店長甲：1；店長乙：1；無帳號：0；非法路徑只有客戶關係部門看得到且不報錯）
   insert into storage.objects (bucket_id, name) values
     ('assess-notes', v_n1), ('assess-notes', v_n2), ('assess-notes', v_n3),
     ('assess-notes', v_n4), ('assess-notes', v_n5);
@@ -1125,7 +1125,7 @@ begin
                 v_n1, v_n2, v_n3, v_n4, v_n5);
   for r in
     select * from (values
-      ('客服部（5 筆全看）',              'vr-cs1@2motor.tw',    '5'),
+      ('客戶關係部門（5 筆全看）',              'vr-cs1@2motor.tw',    '5'),
       ('總公司主管（只看已送出 2 筆）',   'vr-hq@2motor.tw',     '2'),
       ('店長甲（只看門市甲已送出 1 筆）', 'vr-sm1@2motor.tw',    '1'),
       ('店長乙（只看門市乙已送出 1 筆）', 'vr-sm2@2motor.tw',    '1'),
@@ -1149,10 +1149,10 @@ begin
         and coalesce(qual, '') || coalesce(with_check, '') like '%roster_my_email%'));
   for r in
     select * from (values
-      ('客服部＋自己的草稿＋自己的題組＋合法 jpg 路徑', 'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.jpg', 'OK'),
-      ('客服部＋合法 png 路徑',                          'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.png', 'OK'),
-      ('客服部＋合法 webp 路徑',                         'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.webp', 'OK'),
-      ('另一位客服部（不是草稿建立者）被拒',             'authenticated', 'vr-cs2@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
+      ('客戶關係部門＋自己的草稿＋自己的題組＋合法 jpg 路徑', 'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.jpg', 'OK'),
+      ('客戶關係部門＋合法 png 路徑',                          'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.png', 'OK'),
+      ('客戶關係部門＋合法 webp 路徑',                         'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.webp', 'OK'),
+      ('另一位客戶關係部門（不是草稿建立者）被拒',             'authenticated', 'vr-cs2@2motor.tw', v_d || '/' || v_di || '/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
       ('已送出考核的路徑被拒（即使是同一位考官）',       'authenticated', 'vr-cs1@2motor.tw', v_s || '/' || v_si || '/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
       ('已作廢考核的路徑被拒',                           'authenticated', 'vr-cs1@2motor.tw', v_v || '/' || v_vi || '/' || gen_random_uuid()::text || '.jpg', 'ERROR'),
       ('第二段題組不屬於該考核被拒',                     'authenticated', 'vr-cs1@2motor.tw', v_d || '/' || v_si || '/' || gen_random_uuid()::text || '.jpg', 'ERROR'),

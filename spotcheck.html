@@ -90,7 +90,7 @@ label.lb{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-
 .pgtab:hover{color:var(--ink)}
 .pgtab.on{background:var(--ci-black);color:var(--ci-yellow);box-shadow:0 2px 10px rgba(10,10,10,.25)}
 .pane[hidden]{display:none}
-/* 待填提醒（店長：單據分頁紅底＋數字徽章、頂端提示條、待填列左側粗紅線；客服部：天數 chip＋圖例） */
+/* 待填提醒（店長：單據分頁紅底＋數字徽章、頂端提示條、待填列左側粗紅線；客戶關係部門：天數 chip＋圖例） */
 .pgtab.alert,.pgtab.alert:hover{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.35)}
 .pgtab .badge{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill);background:#fff;color:var(--danger);font-size:12px;font-weight:800;text-align:center}
 .todo-banner{padding:14px 18px;border-radius:16px;background:var(--danger-soft);border:1.5px solid var(--danger);color:#7F1D1D;font-weight:800;font-size:16px;margin:0 0 var(--sp-3)}
@@ -175,10 +175,10 @@ dialog::backdrop{background:var(--scrim)}
 
     <div id="todoGuide"></div>
 
-    <!-- ① 登記（客服部） -->
+    <!-- ① 登記（客戶關係部門） -->
     <section class="pane" id="paneReg" role="tabpanel" hidden>
     <div id="regWrap" hidden>
-      <h2 class="sec">新增一筆登記（客服部）</h2>
+      <h2 class="sec">新增一筆登記（客戶關係部門）</h2>
       <form class="glass panel" id="regForm" novalidate>
         <div class="fgrid">
           <div><label class="lb" for="rEmp">登記人員</label><select class="ctrl" id="rEmp"></select></div>
@@ -213,7 +213,7 @@ dialog::backdrop{background:var(--scrim)}
     <!-- ② 抽查紀錄：頂端「門市」下拉同時篩選下面三個區塊 -->
     <section class="pane" id="paneRecords" role="tabpanel" hidden>
     <section class="glass intro">
-      <b>規則：</b>登記對象是「正式業務」。客服部只登記<b>待加強回覆</b>（不再登記優良回覆），寫下原因、勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；每一筆登記就列為一次<b>異常回覆</b>（觀察單）。
+      <b>規則：</b>登記對象是「正式業務」。客戶關係部門只登記<b>待加強回覆</b>（不再登記優良回覆），寫下原因、勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；每一筆登記就列為一次<b>異常回覆</b>（觀察單）。
       異常回覆依日曆月累計，作為輔導與追蹤的依據。評錯的單可作廢（寫原因、不刪除）；店長可為異常回覆回填輔導紀錄。
     </section>
 
@@ -283,7 +283,7 @@ dialog::backdrop{background:var(--scrim)}
 <script>
 (function () {
   var DIMS = SpotDims.DIMS;
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -352,7 +352,7 @@ dialog::backdrop{background:var(--scrim)}
     var el = $('toast'); el.textContent = t; el.hidden = false;
     clearTimeout(toast.tm); toast.tm = setTimeout(function () { el.hidden = true; }, 3200);
   }
-  // 客服部可輔導任何單；店長只能輔導自己門市的單（資料庫另外把關）
+  // 客戶關係部門可輔導任何單；店長只能輔導自己門市的單（資料庫另外把關）
   function canCoach(t) { return t.status === '有效' && (isCS() || (isMgr() && t.store_code === me.store_code)); }
   function canVoid(t) { return isCS() && t.status === '有效'; }
 
@@ -553,7 +553,7 @@ dialog::backdrop{background:var(--scrim)}
     var d = TD.daysSince(t.issued_on, Date.now());
     return d == null ? '' : TD.chipHtml(d);
   }
-  // 店長：單據分頁紅底＋數字徽章、頂端提示條；客服部：天數顏色圖例；主管不顯示
+  // 店長：單據分頁紅底＋數字徽章、頂端提示條；客戶關係部門：天數顏色圖例；主管不顯示
   function renderTodoNotice() {
     var n = isMgr() ? tickets.filter(function (t) { return isTodo(t) && t.store_code === me.store_code; }).length : 0;
     var tab = $('tabRecords'), bd = $('todoBadge');
@@ -571,7 +571,7 @@ dialog::backdrop{background:var(--scrim)}
       (shownTodo < allTodo ? '。全部共有 ' + allTodo + ' 張未填，其餘被篩選條件隱藏' : '');
     renderTodoGuide();
   }
-  // 頁面最上方的導引條：不在「登記歷程」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客服部只捲到清單與閃一下，不指任何按鈕）
+  // 頁面最上方的導引條：不在「登記歷程」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   var curPane = '';
   function renderTodoGuide() {
     var g = $('todoGuide');
@@ -735,7 +735,7 @@ dialog::backdrop{background:var(--scrim)}
       submitAct(D, D.q('#cOk'), '#cErr', function () { return SpotApi.coach(t.id, date, note); }, had ? '輔導紀錄已更新。' : '已回填輔導。');
     });
   }
-  // 編輯紀錄：新到舊列出每一版（客服部與該店店長；資料庫另外把關）
+  // 編輯紀錄：新到舊列出每一版（客戶關係部門與該店店長；資料庫另外把關）
   function showCoachHistory(t) {
     var D = makeDlg('<h2>輔導紀錄・編輯紀錄</h2><p>' + esc(t.employee_label || t.employee_id) + '（' + esc(t.employee_id) + '）｜由新到舊</p>' +
       '<div class="verlist" id="hsList"><p class="sub">載入中…</p></div><div class="msg err" id="hsErr" role="alert" hidden></div>' +
@@ -752,7 +752,7 @@ dialog::backdrop{background:var(--scrim)}
     var jobs = [SpotApi.loadStatus(), SpotApi.loadTickets(), SpotApi.loadInspections()];
     var cs = withCands && isCS();
     if (cs) jobs.push(SpotApi.loadCandidates());
-    // 版本統計只有客服部與店長讀得到；讀不到（函式未啟用等）就不顯示版本資訊，不影響頁面
+    // 版本統計只有客戶關係部門與店長讀得到；讀不到（函式未啟用等）就不顯示版本資訊，不影響頁面
     var stat = (isCS() || isMgr()) ? SpotApi.coachStats().catch(function () { return null; }) : Promise.resolve(null);
     return Promise.all([Promise.all(jobs), stat]).then(function (rr) {
       var r = rr[0]; coachStats = rr[1];
@@ -769,12 +769,12 @@ dialog::backdrop{background:var(--scrim)}
     $('whoBadge').textContent = lab;
     $('toAssess').hidden = !isCS(); $('toAccounts').hidden = !isCS(); $('toQuestions').hidden = !isCS();
     $('regWrap').hidden = !isCS(); $('tabReg').hidden = !isCS();
-    $('roleNote').textContent = isCS() ? '客服部可新增登記、作廢單據、回填輔導。'
+    $('roleNote').textContent = isCS() ? '客戶關係部門可新增登記、作廢單據、回填輔導。'
       : isMgr() ? '只顯示自己門市的人員與單據；可為單據回填輔導紀錄，其餘唯讀。'
       : '總公司主管只能查看，不能登記、作廢或回填輔導。';
   }
 
-  // ====== 頁內分頁（登記、抽查紀錄）；網址 #reg、#records 直接開啟；非客服部沒有登記，預設與 #reg 都落到抽查紀錄 ======
+  // ====== 頁內分頁（登記、抽查紀錄）；網址 #reg、#records 直接開啟；非客戶關係部門沒有登記，預設與 #reg 都落到抽查紀錄 ======
   function showPane(id) {
     if (id === 'paneReg' && !isCS()) id = 'paneRecords';
     curPane = id; renderTodoGuide();
@@ -843,7 +843,7 @@ dialog::backdrop{background:var(--scrim)}
     }
     $('whoEmail').textContent = email;
     return SpotApi.loadMe(email).then(function (row) {
-      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+      if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
       me = row;
       return SpotApi.loadStores().then(function (st) {
         stores = st; storeName = {};

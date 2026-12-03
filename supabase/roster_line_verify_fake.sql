@@ -14,7 +14,7 @@
 --     裡面只有結果文字），rollback 之後再 execute 它，最後一個結果就是「序號／測項／預期／實際／通過」表。
 --   * rollback 之前還會先 select 一次同樣的表當備援；若畫面出現兩張一樣的表，看最後一張即可。
 --   * 第一列「總結」顯示 N/M 項通過；「通過」欄全是「通過」才算驗證成功。
--- 涵蓋：員編格式放寬、12 個 LINE 帳號、line_access 權限（客服部／主管／店長／無帳號／未登入）、
+-- 涵蓋：員編格式放寬、12 個 LINE 帳號、line_access 權限（客戶關係部門／主管／店長／無帳號／未登入）、
 --   roster_set_line_access 函式（含失敗不留半套）、外鍵行為、
 --   以及「技師、公務機因 include_in_assessment=false 而被各名單排除」（有安裝對應函式才測）。
 -- ============================================================
@@ -178,7 +178,7 @@ begin
   perform pg_temp.vr_eq('B','line_accounts 共 12 個','12', pg_temp.vr_q1($q$select count(*)::text from public.line_accounts$q$));
   perform pg_temp.vr_eq('B','依排序的名稱','總,同行,中和,新莊,樹林,桃園,新竹,旗艦,南台中,台南,高雄,花蓮',
     pg_temp.vr_q1($q$select string_agg(name, ',' order by sort_order) from public.line_accounts$q$));
-  perform pg_temp.vr_eq('B','客服部讀到 12 個','12',
+  perform pg_temp.vr_eq('B','客戶關係部門讀到 12 個','12',
     pg_temp.vr_as('authenticated','vr-line-cs@2motor.tw', $q$select count(*)::text from public.line_accounts$q$, true));
   perform pg_temp.vr_eq('B','主管讀到 12 個','12',
     pg_temp.vr_as('authenticated','vr-line-hq@2motor.tw', $q$select count(*)::text from public.line_accounts$q$, true));
@@ -188,7 +188,7 @@ begin
     pg_temp.vr_as('authenticated','vr-line-nobody@2motor.tw', $q$select count(*)::text from public.line_accounts$q$, true));
   perform pg_temp.vr_lk('B','未登入 anon 讀取被拒','permission denied',
     pg_temp.vr_as('anon', null, $q$select count(*)::text from public.line_accounts$q$, true), 'ERROR:%permission denied%');
-  perform pg_temp.vr_eq('B','客服部可新增第 13 個 LINE（驗證後 rollback）','OK',
+  perform pg_temp.vr_eq('B','客戶關係部門可新增第 13 個 LINE（驗證後 rollback）','OK',
     pg_temp.vr_as('authenticated','vr-line-cs@2motor.tw',
       $q$insert into public.line_accounts (code, name, sort_order) values ('ZL測試','ZL測試',99)$q$, false));
   perform pg_temp.vr_lk('B','主管不能新增 LINE 帳號','報錯 row-level security',
@@ -211,7 +211,7 @@ do $$
 declare
   v_fake text := $q$ where employee_id in ('MI-9901','MI-9902','MI-9903','MI-9904','OF-9901','PT-9951')$q$;
 begin
-  perform pg_temp.vr_eq('C','客服部讀到假員工 4 筆','4',
+  perform pg_temp.vr_eq('C','客戶關係部門讀到假員工 4 筆','4',
     pg_temp.vr_as('authenticated','vr-line-cs@2motor.tw', 'select count(*)::text from public.line_access' || v_fake, true));
   perform pg_temp.vr_eq('C','主管讀到假員工 4 筆（全部）','4',
     pg_temp.vr_as('authenticated','vr-line-hq@2motor.tw', 'select count(*)::text from public.line_access' || v_fake, true));
@@ -228,14 +228,14 @@ begin
     pg_temp.vr_as('authenticated','vr-line-nobody@2motor.tw', 'select count(*)::text from public.line_access' || v_fake, true));
   perform pg_temp.vr_lk('C','未登入 anon 讀取被拒','permission denied',
     pg_temp.vr_as('anon', null, 'select count(*)::text from public.line_access', true), 'ERROR:%permission denied%');
-  perform pg_temp.vr_eq('C','信箱大小寫不影響（客服部）','4',
+  perform pg_temp.vr_eq('C','信箱大小寫不影響（客戶關係部門）','4',
     pg_temp.vr_as('authenticated','VR-Line-CS@2motor.tw', 'select count(*)::text from public.line_access' || v_fake, true));
 
   -- 寫入
-  perform pg_temp.vr_eq('C','客服部直接新增一筆 MI-9901／新莊','OK',
+  perform pg_temp.vr_eq('C','客戶關係部門直接新增一筆 MI-9901／新莊','OK',
     pg_temp.vr_as('authenticated','vr-line-cs@2motor.tw',
       $q$insert into public.line_access (employee_id, line_code) values ('MI-9901','新莊')$q$, false));
-  perform pg_temp.vr_eq('C','客服部刪除該筆','1',
+  perform pg_temp.vr_eq('C','客戶關係部門刪除該筆','1',
     pg_temp.vr_as('authenticated','vr-line-cs@2motor.tw',
       $q$with d as (delete from public.line_access where employee_id='MI-9901' and line_code='新莊' returning 1) select count(*)::text from d$q$, true));
   perform pg_temp.vr_lk('C','主管不能新增','報錯 row-level security',
@@ -282,7 +282,7 @@ declare
   cs text := 'vr-line-cs@2motor.tw';
   v_codes text := $q$select coalesce(string_agg(line_code, ',' order by line_code), '(none)') from public.line_access where employee_id = 'MI-9901'$q$;
 begin
-  perform pg_temp.vr_eq('D','客服部改 MI-9901 為 新莊、樹林','OK',
+  perform pg_temp.vr_eq('D','客戶關係部門改 MI-9901 為 新莊、樹林','OK',
     pg_temp.vr_as('authenticated', cs, $q$select public.roster_set_line_access('MI-9901', array['新莊','樹林'])$q$, false));
   perform pg_temp.vr_eq('D','改完只剩 新莊、樹林（舊的 總、中和 被換掉）','新莊,樹林', pg_temp.vr_q1(v_codes));
   perform pg_temp.vr_eq('D','重複代碼會去重','OK',
@@ -295,20 +295,20 @@ begin
   perform pg_temp.vr_lk('D','不存在的人員：報錯','找不到這位人員',
     pg_temp.vr_as('authenticated', cs, $q$select public.roster_set_line_access('MI-9999', array['總'])$q$, false),
     'ERROR:%找不到這位人員%');
-  perform pg_temp.vr_lk('D','主管呼叫被拒','只有客服部',
+  perform pg_temp.vr_lk('D','主管呼叫被拒','只有客戶關係部門',
     pg_temp.vr_as('authenticated','vr-line-hq@2motor.tw', $q$select public.roster_set_line_access('MI-9901', array['總'])$q$, false),
-    'ERROR:%只有客服部%');
-  perform pg_temp.vr_lk('D','店長呼叫被拒','只有客服部',
+    'ERROR:%只有客戶關係部門%');
+  perform pg_temp.vr_lk('D','店長呼叫被拒','只有客戶關係部門',
     pg_temp.vr_as('authenticated','vr-line-mga@2motor.tw', $q$select public.roster_set_line_access('MI-9901', array['總'])$q$, false),
-    'ERROR:%只有客服部%');
-  perform pg_temp.vr_lk('D','沒有帳號者呼叫被拒','只有客服部',
+    'ERROR:%只有客戶關係部門%');
+  perform pg_temp.vr_lk('D','沒有帳號者呼叫被拒','只有客戶關係部門',
     pg_temp.vr_as('authenticated','vr-line-nobody@2motor.tw', $q$select public.roster_set_line_access('MI-9901', array['總'])$q$, false),
-    'ERROR:%只有客服部%');
+    'ERROR:%只有客戶關係部門%');
   perform pg_temp.vr_lk('D','未登入 anon 呼叫被拒','permission denied',
     pg_temp.vr_as('anon', null, $q$select public.roster_set_line_access('MI-9901', array['總'])$q$, false),
     'ERROR:%permission denied%');
   perform pg_temp.vr_eq('D','被拒絕後內容不變','新莊,花蓮', pg_temp.vr_q1(v_codes));
-  perform pg_temp.vr_eq('D','客服部傳 12 個全選','OK',
+  perform pg_temp.vr_eq('D','客戶關係部門傳 12 個全選','OK',
     pg_temp.vr_as('authenticated', cs,
       $q$select public.roster_set_line_access('MI-9901', (select array_agg(code) from public.line_accounts where sort_order <= 12))$q$, false));
   perform pg_temp.vr_eq('D','全選後 12 筆','12',

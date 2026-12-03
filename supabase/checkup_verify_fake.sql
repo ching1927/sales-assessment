@@ -20,7 +20,7 @@
 --   * 第一列「總結」顯示 N/M 項通過；有失敗時會附上「第一個失敗」的序號、測項與實際錯誤訊息
 --     （以及全部未通過序號，最多列 20 個）。「通過」欄全是「通過」才算驗證成功。預期看到「N/N 項通過」。
 -- 注意：
---   * 區段 2「門市季次種子」檢查真實資料表：必須在客服部改過季次「之前」跑；若已改過，那三項失敗屬預期。
+--   * 區段 2「門市季次種子」檢查真實資料表：必須在客戶關係部門改過季次「之前」跑；若已改過，那三項失敗屬預期。
 --   * 假題庫的 questions.id 會用掉幾個流水號（序號不會因 rollback 倒退），無害。
 --   * 腳本會暫時改 app_settings.exam_core_categories 成假分類（交易內，rollback 後原樣保留）。
 --   * 第一次執行請選在沒人抽題的時段（腳本執行期間有人抽題，收尾的「真實題庫筆數沒變」比對可能誤報）。
@@ -159,7 +159,7 @@ begin
                          v_r like 'ERROR: ' || p_pattern);
 end $$;
 
--- 客服部（vr-cs）身分的捷徑
+-- 客戶關係部門（vr-cs）身分的捷徑
 create or replace function pg_temp.vr_cs(p_sql text, p_scalar boolean default true)
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', 'vr-cs@2motor.tw', p_sql, p_scalar);
@@ -267,7 +267,7 @@ begin
   return v_id;
 end $$;
 
--- 客服部開一場：assess_start ＋ assess_draw（預設用設定裡的核心分類）。回傳成績單 id；失敗直接丟例外。
+-- 客戶關係部門開一場：assess_start ＋ assess_draw（預設用設定裡的核心分類）。回傳成績單 id；失敗直接丟例外。
 create or replace function pg_temp.p1_open(p_emp text, p_cats text default null, p_ex text default 'vr-cs@2motor.tw')
 returns uuid language plpgsql as $$
 declare
@@ -385,20 +385,20 @@ returns text language sql as $$
     format($q$select coalesce(string_agg(employee_id, ',' order by employee_id), '(空)') from public.checkup_roster(%s, %s) where employee_id like 'MI-97%%'$q$, p_year, p_q), true);
 $$;
 
--- 某人在名單中的某欄位（客服部視角）；找不到回 (null)
+-- 某人在名單中的某欄位（客戶關係部門視角）；找不到回 (null)
 create or replace function pg_temp.ck_col(p_email text, p_year int, p_q int, p_emp text, p_col text)
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', p_email,
     format($q$select %I::text from public.checkup_roster(%s, %s) where employee_id = %L$q$, p_col, p_year, p_q, p_emp), true);
 $$;
 
--- 開始健檢（客服部 vr-cs）：成功回成績單 id，失敗回 ERROR: 訊息
+-- 開始健檢（客戶關係部門 vr-cs）：成功回成績單 id，失敗回 ERROR: 訊息
 create or replace function pg_temp.ck_begin(p_emp text, p_year int, p_q int, p_ex text default 'vr-cs@2motor.tw')
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', p_ex, format($q$select public.checkup_begin(%L, %s, %s)::text$q$, p_emp, p_year, p_q), true);
 $$;
 
--- 排定（客服部 vr-cs）：成功回 checkups.id，失敗回 ERROR: 訊息
+-- 排定（客戶關係部門 vr-cs）：成功回 checkups.id，失敗回 ERROR: 訊息
 create or replace function pg_temp.ck_sched(p_emp text, p_year int, p_q int, p_note text default null, p_ex text default 'vr-cs@2motor.tw')
 returns text language sql as $$
   select pg_temp.vr_as('authenticated', p_ex,
@@ -584,21 +584,21 @@ begin
     pg_temp.vr_q1($q$select (has_function_privilege('authenticated','public.improvement_auto_open()','execute') or has_function_privilege('authenticated','public.exam_req_auto_complete()','execute')
                              or has_function_privilege('authenticated','public.phase1_migrate_period_status()','execute'))::text$q$));
   -- 直接寫入全被擋
-  perform pg_temp.vr_deny('1 授權', 'authenticated（客服部）不能直接 insert checkups', 'authenticated', 'vr-cs@2motor.tw',
+  perform pg_temp.vr_deny('1 授權', 'authenticated（客戶關係部門）不能直接 insert checkups', 'authenticated', 'vr-cs@2motor.tw',
     $q$insert into public.checkups (employee_id, year, quarter, store_code, scheduled_at, scheduled_by) values ('MI-9701', 2031, 1, 'ZZ-C1', now(), 'x')$q$, '%permission denied%');
-  perform pg_temp.vr_deny('1 授權', 'authenticated（客服部）不能直接 update checkup_store_quarter', 'authenticated', 'vr-cs@2motor.tw',
+  perform pg_temp.vr_deny('1 授權', 'authenticated（客戶關係部門）不能直接 update checkup_store_quarter', 'authenticated', 'vr-cs@2motor.tw',
     $q$update public.checkup_store_quarter set quarter = 4 where store_code = 'ZZ-C1'$q$, '%permission denied%');
-  perform pg_temp.vr_deny('1 授權', 'authenticated（客服部）不能直接 delete checkups', 'authenticated', 'vr-cs@2motor.tw',
+  perform pg_temp.vr_deny('1 授權', 'authenticated（客戶關係部門）不能直接 delete checkups', 'authenticated', 'vr-cs@2motor.tw',
     $q$delete from public.checkups$q$, '%permission denied%');
   perform pg_temp.vr_deny('1 授權', 'anon 不能讀 checkups', 'anon', null, $q$select count(*) from public.checkups$q$, '%permission denied%');
   perform pg_temp.vr_deny('1 授權', 'anon 不能讀 checkup_store_quarter', 'anon', null, $q$select count(*) from public.checkup_store_quarter$q$, '%permission denied%');
-  -- 兩張新表：網頁角色（客服部、主管、店長、無角色、anon）直接 select 一律被擋；任何寫入權限也都沒有
+  -- 兩張新表：網頁角色（客戶關係部門、主管、店長、無角色、anon）直接 select 一律被擋；任何寫入權限也都沒有
   perform pg_temp.vr_deny('1 授權', '店長直接 select checkups 被擋（scheduled_by／note／assessment_id 不外洩）', 'authenticated', 'vr-sm@2motor.tw', $q$select scheduled_by, note, assessment_id from public.checkups$q$, '%permission denied%');
   perform pg_temp.vr_deny('1 授權', '主管直接 select checkups 被擋', 'authenticated', 'vr-hq@2motor.tw', $q$select scheduled_by from public.checkups$q$, '%permission denied%');
-  perform pg_temp.vr_deny('1 授權', '客服部直接 select checkups 被擋（一律走函式）', 'authenticated', 'vr-cs@2motor.tw', $q$select count(*) from public.checkups$q$, '%permission denied%');
+  perform pg_temp.vr_deny('1 授權', '客戶關係部門直接 select checkups 被擋（一律走函式）', 'authenticated', 'vr-cs@2motor.tw', $q$select count(*) from public.checkups$q$, '%permission denied%');
   perform pg_temp.vr_deny('1 授權', '店長直接 select checkup_store_quarter 被擋（updated_by 不外洩）', 'authenticated', 'vr-sm@2motor.tw', $q$select store_code, updated_by from public.checkup_store_quarter$q$, '%permission denied%');
   perform pg_temp.vr_deny('1 授權', '主管直接 select checkup_store_quarter 被擋', 'authenticated', 'vr-hq@2motor.tw', $q$select updated_by from public.checkup_store_quarter$q$, '%permission denied%');
-  perform pg_temp.vr_deny('1 授權', '客服部直接 select checkup_store_quarter 被擋', 'authenticated', 'vr-cs@2motor.tw', $q$select count(*) from public.checkup_store_quarter$q$, '%permission denied%');
+  perform pg_temp.vr_deny('1 授權', '客戶關係部門直接 select checkup_store_quarter 被擋', 'authenticated', 'vr-cs@2motor.tw', $q$select count(*) from public.checkup_store_quarter$q$, '%permission denied%');
   perform pg_temp.vr_eq('1 授權', '兩張新表：authenticated／anon 的 select、insert、update、delete、truncate、references、trigger 權限全部沒有', 'false',
     pg_temp.vr_q1($q$select coalesce(bool_or(has_table_privilege(r, t, p)), false)::text
       from unnest(array['authenticated','anon']) r, unnest(array['public.checkups','public.checkup_store_quarter']) t,
@@ -638,7 +638,7 @@ begin
   select string_agg(v.c || v.q, ',' order by v.c) into v_exp
   from (values ('中和', 1), ('新莊', 1), ('樹林', 1), ('桃園中壢', 2), ('新竹', 2), ('花蓮', 2),
                ('旗艦', 3), ('南台中', 3), ('太平', 3), ('台南', 4), ('高雄', 4)) as v(c, q);
-  perform pg_temp.vr_eq('2 季次種子', '11 家門市都有季次（若客服部已改過季次，這三項失敗屬預期，請在改季次之前驗證）', '11',
+  perform pg_temp.vr_eq('2 季次種子', '11 家門市都有季次（若客戶關係部門已改過季次，這三項失敗屬預期，請在改季次之前驗證）', '11',
     pg_temp.vr_q1($q$select count(*)::text from public.checkup_store_quarter where store_code in ('中和','新莊','樹林','桃園中壢','新竹','花蓮','旗艦','南台中','太平','台南','高雄')$q$));
   perform pg_temp.vr_eq('2 季次種子', '各季門市數 Q1/Q2/Q3/Q4 ＝ 3/3/3/2', '3/3/3/2',
     pg_temp.vr_q1($q$select count(*) filter (where quarter=1)::text || '/' || count(*) filter (where quarter=2)::text || '/' || count(*) filter (where quarter=3)::text || '/' || count(*) filter (where quarter=4)::text
@@ -664,13 +664,13 @@ $$;
 do $$
 begin
   perform set_config('request.jwt.claims', '', true);
-  perform pg_temp.vr_eq('3 季次表', '客服部：ZZ-C1 → 季次 1、應健檢人數 6（9701、9705、9706、9707、9713、9714；考核期／離職／不納入不算）', '1/6',
+  perform pg_temp.vr_eq('3 季次表', '客戶關係部門：ZZ-C1 → 季次 1、應健檢人數 6（9701、9705、9706、9707、9713、9714；考核期／離職／不納入不算）', '1/6',
     pg_temp.vr_cs($q$select quarter::text || '/' || headcount::text from public.checkup_quarters_list() where store_code = 'ZZ-C1'$q$));
-  perform pg_temp.vr_eq('3 季次表', '客服部：ZZ-C2 → 3 人（不含 passed_on 限制）', '2/3',
+  perform pg_temp.vr_eq('3 季次表', '客戶關係部門：ZZ-C2 → 3 人（不含 passed_on 限制）', '2/3',
     pg_temp.vr_cs($q$select quarter::text || '/' || headcount::text from public.checkup_quarters_list() where store_code = 'ZZ-C2'$q$));
-  perform pg_temp.vr_eq('3 季次表', '客服部：看得到全部門市（含 11 家真實門市與 4 家假門市）', 'true',
+  perform pg_temp.vr_eq('3 季次表', '客戶關係部門：看得到全部門市（含 11 家真實門市與 4 家假門市）', 'true',
     pg_temp.vr_cs($q$select (count(*) >= 15)::text from public.checkup_quarters_list()$q$));
-  perform pg_temp.vr_eq('3 季次表', '客服部：回傳門市名稱', 'ZZ健檢門市1',
+  perform pg_temp.vr_eq('3 季次表', '客戶關係部門：回傳門市名稱', 'ZZ健檢門市1',
     pg_temp.vr_cs($q$select store_name from public.checkup_quarters_list() where store_code = 'ZZ-C1'$q$));
   perform pg_temp.vr_eq('3 季次表', '總公司主管：看全部門市', 'true',
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select (count(*) >= 15)::text from public.checkup_quarters_list()$q$, true));
@@ -678,7 +678,7 @@ begin
     pg_temp.vr_as('authenticated', 'vr-sm@2motor.tw', $q$select string_agg(store_code, ',') || '/' || count(*)::text from public.checkup_quarters_list()$q$, true));
   perform pg_temp.vr_eq('3 季次表', '店長：另一位店長只看到自己門市', 'ZZ-C2/1',
     pg_temp.vr_as('authenticated', 'vr-sm2@2motor.tw', $q$select string_agg(store_code, ',') || '/' || count(*)::text from public.checkup_quarters_list()$q$, true));
-  perform pg_temp.vr_eq('3 季次表', 'updated_by：客服部看得到、主管與店長看不到（不洩漏信箱）', 'seed/(null)/(null)',
+  perform pg_temp.vr_eq('3 季次表', 'updated_by：客戶關係部門看得到、主管與店長看不到（不洩漏信箱）', 'seed/(null)/(null)',
     pg_temp.vr_cs($q$select updated_by from public.checkup_quarters_list() where store_code = 'ZZ-C1'$q$) || '/' ||
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', $q$select updated_by from public.checkup_quarters_list() where store_code = 'ZZ-C1'$q$, true) || '/' ||
     pg_temp.vr_as('authenticated', 'vr-sm@2motor.tw', $q$select updated_by from public.checkup_quarters_list() where store_code = 'ZZ-C1'$q$, true));
@@ -686,10 +686,10 @@ begin
   perform pg_temp.vr_deny('3 季次表', 'anon 不能呼叫 checkup_quarters_list', 'anon', null, 'select count(*) from public.checkup_quarters_list()', '%permission denied%');
 
   -- checkup_quarter_set
-  perform pg_temp.vr_csok('3 改季次', '客服部把 ZZ-C4 改成 Q1', $q$select public.checkup_quarter_set('ZZ-C4', 1)$q$);
-  perform pg_temp.vr_eq('3 改季次', '改後季次＝1、updated_by＝客服部信箱', '1/vr-cs@2motor.tw',
+  perform pg_temp.vr_csok('3 改季次', '客戶關係部門把 ZZ-C4 改成 Q1', $q$select public.checkup_quarter_set('ZZ-C4', 1)$q$);
+  perform pg_temp.vr_eq('3 改季次', '改後季次＝1、updated_by＝客戶關係部門信箱', '1/vr-cs@2motor.tw',
     (select quarter::text || '/' || updated_by from public.checkup_store_quarter where store_code = 'ZZ-C4'));
-  perform pg_temp.vr_csok('3 改季次', '客服部改回 Q4（門市代碼前後空白會被去掉）', $q$select public.checkup_quarter_set(' ZZ-C4 ', 4)$q$);
+  perform pg_temp.vr_csok('3 改季次', '客戶關係部門改回 Q4（門市代碼前後空白會被去掉）', $q$select public.checkup_quarter_set(' ZZ-C4 ', 4)$q$);
   perform pg_temp.vr_eq('3 改季次', '改回後季次＝4', '4', (select quarter::text from public.checkup_store_quarter where store_code = 'ZZ-C4'));
   perform pg_temp.vr_csdeny('3 改季次', '季次 0 被擋', $q$select public.checkup_quarter_set('ZZ-C4', 0)$q$, '%季次必須是 1 到 4%');
   perform pg_temp.vr_csdeny('3 改季次', '季次 5 被擋', $q$select public.checkup_quarter_set('ZZ-C4', 5)$q$, '%季次必須是 1 到 4%');
@@ -714,7 +714,7 @@ $$;
 do $$
 begin
   perform set_config('request.jwt.claims', '', true);
-  perform pg_temp.vr_eq('4 名單', '2031 Q1 客服部：通過日早於季初才入名單；考核期、離職、不納入者不入（9701、9705、9713、9714）', 'MI-9701,MI-9705,MI-9713,MI-9714',
+  perform pg_temp.vr_eq('4 名單', '2031 Q1 客戶關係部門：通過日早於季初才入名單；考核期、離職、不納入者不入（9701、9705、9713、9714）', 'MI-9701,MI-9705,MI-9713,MI-9714',
     pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 1));
   perform pg_temp.vr_eq('4 名單', '通過日剛好等於季初（9706）不入名單、通過日在季中（9707）不入', 'false/false',
     (pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 1) like '%9706%')::text || '/' || (pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 1) like '%9707%')::text);
@@ -723,7 +723,7 @@ begin
   perform pg_temp.vr_eq('4 名單', '2031 Q4', 'MI-9712', pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 4));
   perform pg_temp.vr_eq('4 名單', '下一年度 2032 Q1：9706（通過日 2031-01-01）、9707 輪到了，名單依年度＋季次的第一天判斷', 'MI-9701,MI-9705,MI-9706,MI-9707,MI-9713,MI-9714',
     pg_temp.ck_ros('vr-cs@2motor.tw', 2032, 1));
-  perform pg_temp.vr_eq('4 名單', '總公司主管：與客服部看到的名單相同', 'MI-9701,MI-9705,MI-9713,MI-9714', pg_temp.ck_ros('vr-hq@2motor.tw', 2031, 1));
+  perform pg_temp.vr_eq('4 名單', '總公司主管：與客戶關係部門看到的名單相同', 'MI-9701,MI-9705,MI-9713,MI-9714', pg_temp.ck_ros('vr-hq@2motor.tw', 2031, 1));
   perform pg_temp.vr_eq('4 名單', '店長（ZZ-C1）看 Q1：自己門市的人', 'MI-9701,MI-9705,MI-9713,MI-9714', pg_temp.ck_ros('vr-sm@2motor.tw', 2031, 1));
   perform pg_temp.vr_eq('4 名單', '店長（ZZ-C1）看 Q2：看不到別間門市（空）', '(空)', pg_temp.ck_ros('vr-sm@2motor.tw', 2031, 2));
   perform pg_temp.vr_eq('4 名單', '店長（ZZ-C2）看 Q2：只有自己門市', 'MI-9708,MI-9709', pg_temp.ck_ros('vr-sm2@2motor.tw', 2031, 2));
@@ -762,7 +762,7 @@ begin
   perform pg_temp.ck_emp('MI-9725', 'ZZ-C5');
 
   v_id := pg_temp.ck_sched('MI-9713', 2031, 1, E'  備註一  ');
-  perform pg_temp.vr_eq('5 排定', '客服部排定 9713（2031 Q1）：回傳 checkups.id（uuid）', 'true', (v_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')::text);
+  perform pg_temp.vr_eq('5 排定', '客戶關係部門排定 9713（2031 Q1）：回傳 checkups.id（uuid）', 'true', (v_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')::text);
   perform pg_temp.vr_set('chk_9713', v_id);
   perform pg_temp.vr_eq('5 排定', '排定列內容：門市快照／年度／季次／備註（去頭尾空白）／排定人', 'ZZ-C1/2031/1/備註一/vr-cs@2motor.tw',
     (select store_code || '/' || year || '/' || quarter || '/' || note || '/' || scheduled_by from public.checkups where id = v_id::uuid));
@@ -808,14 +808,14 @@ begin
   perform pg_temp.vr_deny('5 排定', 'anon 不能排定', 'anon', null, $q$select public.checkup_schedule('MI-9705', 2031, 1, now(), null)$q$, '%permission denied%');
 
   -- 改季次「從下一次起算」：已排定的留在原季，沒排定的跟著新季次走
-  perform pg_temp.vr_csok('5 改季次後', '客服部把 ZZ-C1 改成 Q3', $q$select public.checkup_quarter_set('ZZ-C1', 3)$q$);
+  perform pg_temp.vr_csok('5 改季次後', '客戶關係部門把 ZZ-C1 改成 Q3', $q$select public.checkup_quarter_set('ZZ-C1', 3)$q$);
   perform pg_temp.vr_eq('5 改季次後', 'Q1 名單只剩已排定的人（9701、9713 仍在原季）', 'MI-9701,MI-9713', pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 1));
   perform pg_temp.vr_eq('5 改季次後', 'Q3 名單：ZZ-C1 沒排定的人（9705、9706、9707、9714）跟著新季次加入；已排定者（9701、9713）不重複出現', 'MI-9705,MI-9706,MI-9707,MI-9711,MI-9714',
     pg_temp.ck_ros('vr-cs@2motor.tw', 2031, 3));
   perform pg_temp.vr_csok('5 改季次後', '改回 Q1', $q$select public.checkup_quarter_set('ZZ-C1', 1)$q$);
 
   -- 取消排定
-  perform pg_temp.vr_csok('5 取消排定', '客服部取消 9713 的排定', format($q$select public.checkup_unschedule(%L::uuid)$q$, pg_temp.vr_get('chk_9713')));
+  perform pg_temp.vr_csok('5 取消排定', '客戶關係部門取消 9713 的排定', format($q$select public.checkup_unschedule(%L::uuid)$q$, pg_temp.vr_get('chk_9713')));
   perform pg_temp.vr_eq('5 取消排定', '取消後：排定列消失、回到「待排定」', '0/待排定',
     (select count(*)::text from public.checkups where id = pg_temp.vr_get('chk_9713')::uuid) || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9713', 'status'));
   perform pg_temp.vr_csdeny('5 取消排定', '同一筆再取消：找不到', format($q$select public.checkup_unschedule(%L::uuid)$q$, pg_temp.vr_get('chk_9713')), '%找不到這筆健檢排定%');
@@ -862,8 +862,8 @@ begin
   perform pg_temp.vr_eq('6 開始健檢', '再按一次開始：回傳同一張草稿（可接續）', v_a, pg_temp.ck_begin('MI-9701', 2031, 1));
   perform pg_temp.vr_eq('6 開始健檢', '同員工同年只有一張健檢草稿', '1',
     (select count(*)::text from public.assessments where employee_id = 'MI-9701' and kind = 'checkup'));
-  perform pg_temp.vr_eq('6 開始健檢', '另一位客服部不能接手別人的健檢草稿', 'ERROR: 這場健檢已由其他客服部同仁開始，請由該同仁繼續，或請他先放棄草稿', pg_temp.ck_begin('MI-9701', 2031, 1, 'vr-cs2@2motor.tw'));
-  perform pg_temp.vr_eq('6 開始健檢', '名單：客服部看到「已排定」＋草稿 id＋assessment_status=draft', '已排定/' || v_a || '/draft',
+  perform pg_temp.vr_eq('6 開始健檢', '另一位客戶關係部門不能接手別人的健檢草稿', 'ERROR: 這場健檢已由其他客戶關係部門同仁開始，請由該同仁繼續，或請他先放棄草稿', pg_temp.ck_begin('MI-9701', 2031, 1, 'vr-cs2@2motor.tw'));
+  perform pg_temp.vr_eq('6 開始健檢', '名單：客戶關係部門看到「已排定」＋草稿 id＋assessment_status=draft', '已排定/' || v_a || '/draft',
     pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9701', 'status') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9701', 'assessment_id') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9701', 'assessment_status'));
   perform pg_temp.vr_eq('6 開始健檢', '名單：主管看不到草稿（assessment_id、assessment_status 為空，狀態仍「已排定」）', '已排定/(null)/(null)',
     pg_temp.ck_col('vr-hq@2motor.tw', 2031, 1, 'MI-9701', 'status') || '/' || pg_temp.ck_col('vr-hq@2motor.tw', 2031, 1, 'MI-9701', 'assessment_id') || '/' || pg_temp.ck_col('vr-hq@2motor.tw', 2031, 1, 'MI-9701', 'assessment_status'));
@@ -976,7 +976,7 @@ begin
     pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'status') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'score') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'verdict'));
 
   -- 作廢後：回到已排定，可再開始（新草稿），作廢的不佔「每年一張」
-  perform pg_temp.vr_csok('7 作廢', '客服部作廢 9705 的健檢成績單（既有 assess_void）', format($q$select public.assess_void(%L::uuid, '測試作廢')$q$, v_a));
+  perform pg_temp.vr_csok('7 作廢', '客戶關係部門作廢 9705 的健檢成績單（既有 assess_void）', format($q$select public.assess_void(%L::uuid, '測試作廢')$q$, v_a));
   perform pg_temp.vr_eq('7 作廢', '作廢後名單：已排定、成績單欄位清空', '已排定/(null)/(null)/(null)/(null)',
     pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'status') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'assessment_id') || '/' ||
     pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'score') || '/' || pg_temp.ck_col('vr-cs@2motor.tw', 2031, 1, 'MI-9705', 'verdict') || '/' ||
@@ -1088,7 +1088,7 @@ begin
 
   -- R1 考核期新人通過（70 線）：已上線、待開通、待考回報自動完成
   insert into public.exam_requests (kind, employee_id, employee_label, store_code, requested_by, requested_role, desired_dates, video_done)
-  values ('新人', 'MI-9721', 'x', 'ZZ-C5', 'vr-cs@2motor.tw', '客服部', array[v_today], true);
+  values ('新人', 'MI-9721', 'x', 'ZZ-C5', 'vr-cs@2motor.tw', '客戶關係部門', array[v_today], true);
   v_a := pg_temp.p1_open('MI-9721');
   perform pg_temp.vr_eq('9 考試回歸', '考核期新人：assess_start 身分「新人／自動」、kind＝exam', '新人/自動/exam',
     (select tenure || '/' || tenure_source || '/' || kind from public.assessments where id = v_a));
@@ -1167,7 +1167,7 @@ begin
   perform pg_temp.vr_eq('9 檢視', '店長（本店）看得到、別店店長看不到', '1/0',
     pg_temp.vr_as('authenticated', 'vr-sm@2motor.tw', $q$select count(*)::text from public.assessment_summaries where employee_id = 'MI-9701' and kind = 'checkup'$q$, true) || '/' ||
     pg_temp.vr_as('authenticated', 'vr-sm2@2motor.tw', $q$select count(*)::text from public.assessment_summaries where employee_id = 'MI-9701' and kind = 'checkup'$q$, true));
-  perform pg_temp.vr_eq('9 檢視', '店長看不到本店的健檢草稿（RLS 照舊：草稿只有客服部）', '0',
+  perform pg_temp.vr_eq('9 檢視', '店長看不到本店的健檢草稿（RLS 照舊：草稿只有客戶關係部門）', '0',
     pg_temp.vr_as('authenticated', 'vr-sm@2motor.tw', $q$select count(*)::text from public.assessment_summaries where kind = 'checkup' and status = 'draft'$q$, true));
 exception when others then
   perform pg_temp.vr_rec('區段 9','一般考核回歸測試意外中斷','無例外', sqlerrm, false);

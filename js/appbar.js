@@ -10,8 +10,8 @@
 
 /* 導覽列「待考回報」紅點：登入後（信箱被各頁寫入 #whoEmail 之後）呼叫資料庫函式 exam_req_badge()，大於 0 才顯示數字。
    （店長＝該回報待考但還沒回報的人數（已包含「已輔導未約考」的人，資料庫 exam_req_badge 已算好，前端不再另外加總）；
-   客服部＝待處理回報＋待開通。不靠「已看」，點進頁面不會消。
-   另外「成績單&考核後台」分頁有第二顆紅點，呼叫 improve_badge()＝店長還沒回填輔導的回填輔導紀錄數（客服部與店長皆同）；
+   客戶關係部門＝待處理回報＋待開通。不靠「已看」，點進頁面不會消。
+   另外「成績單&考核後台」分頁有第二顆紅點，呼叫 improve_badge()＝店長還沒回填輔導的回填輔導紀錄數（客戶關係部門與店長皆同）；
    「登記&健檢」分頁有第三顆紅點，呼叫 spot_badge()＝異常回覆單還沒回填輔導的張數。）
    任何失敗都安靜忽略，不影響頁面其他功能。各頁的 client 在各自的 api 檔裡沒有對外，所以這裡只從 localStorage 讀
    supabase-js 預設的 sb-<專案代號>-auth-token 取目前的 access_token，建一個「不存 session、不換 token、不監聽登入事件」的 client，
@@ -22,7 +22,7 @@
   var email = document.getElementById('whoEmail');
   if (!tab || !email) return;
   var badge = document.createElement('span');
-  badge.className = 'ab-badge'; badge.hidden = true; badge.setAttribute('aria-label', '該回報待考但還沒回報的人數（客服部為待處理回報數）');
+  badge.className = 'ab-badge'; badge.hidden = true; badge.setAttribute('aria-label', '該回報待考但還沒回報的人數（客戶關係部門為待處理回報數）');
   tab.appendChild(badge);
   // 「登記&健檢」分頁的紅點（異常回覆單未回填輔導的張數，spot_badge()；不因點進去而消）
   var spotTab = document.querySelector('a.ab-tab[href="spotcheck.html"]');

@@ -1,10 +1,10 @@
 -- ============================================================
--- 業務考核系統：「該填未填」紅點提醒＋客服部每週彙整信（Supabase / Postgres）
+-- 業務考核系統：「該填未填」紅點提醒＋客戶關係部門每週彙整信（Supabase / Postgres）
 --
 -- ⚠️ 尚未在真實 Supabase 執行，待老闆同意後才執行。規格與上線步驟：README_todo_reminder.md。
 --
 -- ---------- 做什麼 ----------
---   店長端：「該填未填」都要有紅點；客服部：每週一早上收到一封「各門市未填清單與天數」彙整信。
+--   店長端：「該填未填」都要有紅點；客戶關係部門：每週一早上收到一封「各門市未填清單與天數」彙整信。
 --
 -- ---------- 改寫的既有函式（簽名與權限不變，只換內容；原始定義請先用「待填提醒_上線前備份.sql」存起來）----------
 --   1. improve_badge()   成績單&考核後台分頁紅點
@@ -240,7 +240,7 @@ begin
 end;
 $$;
 
--- ---------- 5. 每週彙整信給客服部（內部函式） ----------
+-- ---------- 5. 每週彙整信給客戶關係部門（內部函式） ----------
 -- p_now 只給排程與驗證腳本模擬不同日期用，預設現在（todo_digest_run() 不帶參數即可呼叫）。
 create or replace function public.todo_digest_run(p_now timestamptz default now())
 returns int
@@ -334,7 +334,7 @@ begin
   v_subject := '【每週彙整】各門市尚未回填的輔導紀錄（共 ' || v_total::text || ' 筆）';
   v_body :=
     '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;line-height:1.8">'
-    || '<p style="margin:0 0 12px">客服部 您好：</p>'
+    || '<p style="margin:0 0 12px">客戶關係部門 您好：</p>'
     || '<p style="margin:0 0 12px">以下是截至 ' || to_char(v_today, 'YYYY-MM-DD') || ' 各門市還沒回填的項目，共 ' || v_total::text || ' 筆。</p>'
     || '<table style="border-collapse:collapse;font-size:14px;width:100%">'
     || '<tr style="background:#f4f6fa">'

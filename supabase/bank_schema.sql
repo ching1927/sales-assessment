@@ -1,9 +1,9 @@
 -- ============================================================
--- 業務考核系統：題庫管理（客服部用 Google 登入管理題庫）資料庫函式（Supabase / Postgres）
+-- 業務考核系統：題庫管理（客戶關係部門用 Google 登入管理題庫）資料庫函式（Supabase / Postgres）
 --
 -- ⚠️ 尚未執行，待老闆同意後才在 Supabase 執行。
 --
--- 用途：取代舊管理頁（共用密碼）。新增五個「以客服部身分檢查」的函式，
+-- 用途：取代舊管理頁（共用密碼）。新增五個「以客戶關係部門身分檢查」的函式，
 --   行為與舊抽選器 schema.sql 的 admin_* 函式一致（驗證規則、洗牌、改名／合併都照舊）。
 -- 前提：roster_schema.sql、assess_schema.sql、考題抽選器的 schema.sql 都已在同一個專案執行過。
 -- 本檔只「新增」東西：不新增資料表、不修改也不刪除既有任何資料表、函式、policy、觸發器。
@@ -21,11 +21,11 @@
 -- 分類剩餘題數沿用已上線的 assess_categories()，本檔不重複實作。
 --
 -- 安全設計：
---   * 全部 security definer、固定 search_path；不是客服部（含未登入、沒帳號、總公司主管、店長）
+--   * 全部 security definer、固定 search_path；不是客戶關係部門（含未登入、沒帳號、總公司主管、店長）
 --     一律 raise exception '沒有權限'。
 --   * 收回 public／anon 的 execute，只授權 authenticated。
 --   * 不開放網頁直接讀寫 questions、drawn、category_last（這三張表維持原樣：開 RLS、無 policy、
---     無任何直接權限）。題庫內容（含考點）只有客服部可經由這些函式讀到。
+--     無任何直接權限）。題庫內容（含考點）只有客戶關係部門可經由這些函式讀到。
 --   * 會寫入的四個函式（儲存、刪除、改名、洗牌）與舊 draw_questions、assess_draw 使用同一把 advisory lock
 --     （pg_advisory_xact_lock(hashtext('exam_draw_questions'))），抽題與管理操作不會同時發生；
 --     列表是純讀取，不取鎖（與舊 admin_list_questions 一致）。
@@ -54,7 +54,7 @@ end
 $$;
 
 -- ---------- 身分檢查（內部用，不開放給前端直接呼叫） ----------
--- 不是客服部（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
+-- 不是客戶關係部門（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
 create or replace function public.bank_assert_cs()
 returns void
 language plpgsql
@@ -250,7 +250,7 @@ end;
 $$;
 
 -- ---------- 函式權限：收回 public／anon，只授權 authenticated ----------
--- 客服部與否由函式內部檢查（bank_assert_cs）。
+-- 客戶關係部門與否由函式內部檢查（bank_assert_cs）。
 
 revoke execute on function public.bank_list_questions()                                    from public, anon, authenticated;
 revoke execute on function public.bank_save_question(bigint, text, text, text, jsonb)      from public, anon, authenticated;

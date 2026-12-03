@@ -34,13 +34,13 @@
 --     improve_note text（一句說明，選填，500 字內）、shot_paths text[]（截圖在 Storage 的路徑，最多 10 張）
 --   欄位（spot_inspections，放寬）：levels、total_score 由 not null 改為可空（舊資料不動；新登記存 null）
 --   約束：spot_inspections_dims_valid、spot_inspections_dims_count、spot_inspections_note_len、spot_inspections_shots_count
---   函式：spot_register_dims（客服部登記，新）。舊 spot_register(text,date,text,jsonb,text,text) 原封不動、仍可呼叫
+--   函式：spot_register_dims（客戶關係部門登記，新）。舊 spot_register(text,date,text,jsonb,text,text) 原封不動、仍可呼叫
 --     （為了舊驗證腳本與舊網頁；新網頁不再用它）。
 --   Storage：沿用私有 bucket assess-notes（單檔 2MB、只收 jpeg／png／webp，同備註附圖的設定），
 --     新增三條 policy 只處理路徑 spot/{抽查id}/{uuid}.jpg|png|webp：
---       讀（assess_spot_shots_select）：客服部、總公司主管全部；店長只讀自己門市的抽查；其他與 anon 無權。
---       傳（assess_spot_shots_insert）：只有客服部，且該抽查 id 還不存在（登記前上傳；登記後不可再塞圖）。
---       刪（assess_spot_shots_delete）：只有客服部，且該抽查 id 不存在（清掉登記失敗留下的孤兒檔）。
+--       讀（assess_spot_shots_select）：客戶關係部門、總公司主管全部；店長只讀自己門市的抽查；其他與 anon 無權。
+--       傳（assess_spot_shots_insert）：只有客戶關係部門，且該抽查 id 還不存在（登記前上傳；登記後不可再塞圖）。
+--       刪（assess_spot_shots_delete）：只有客戶關係部門，且該抽查 id 不存在（清掉登記失敗留下的孤兒檔）。
 --     既有 assess_notes_* 三條 policy 完全不動（它們只處理第一段是考核 id 的路徑，與 spot/ 不重疊）。
 --
 -- 流程（前端）：產生抽查 id → 縮圖後上傳到 spot/{id}/ → 呼叫 spot_register_dims（帶同一個 id 與路徑）。
@@ -117,7 +117,7 @@ begin
 end
 $$;
 
--- ---------- 2. spot_register_dims：登記一次抽查（客服部） ----------
+-- ---------- 2. spot_register_dims：登記一次抽查（客戶關係部門） ----------
 -- 規則與 phase1_schema.sql 版 spot_register 逐項相同（資格、日期、判定、不適當必填原因、網址、
 -- 黃單→紅單→回考核期、同交易、鎖員工列），只把「七面向等級＋分數」換成「勾選面向＋截圖＋說明」。
 -- 參數：
@@ -302,7 +302,7 @@ grant  execute on function public.spot_register_dims(uuid, text, date, text, tex
 
 -- ---------- 3. Storage：截圖放在 assess-notes 的 spot/ 路徑 ----------
 -- 路徑慣例：spot/{抽查id}/{uuid}.jpg|png|webp（第一段是固定字 spot，與備註附圖的 {考核id}/… 不重疊）。
--- 讀：客服部、總公司主管全部；店長只讀「路徑第二段對應的抽查」在其權限內的物件（由 spot_inspections 的 RLS 決定，
+-- 讀：客戶關係部門、總公司主管全部；店長只讀「路徑第二段對應的抽查」在其權限內的物件（由 spot_inspections 的 RLS 決定，
 --     即自己門市）；第二段不是合法 uuid 視為無權限。bucket 維持私有（前端用簽名網址顯示）。
 drop policy if exists assess_spot_shots_select on storage.objects;
 create policy assess_spot_shots_select on storage.objects
@@ -316,7 +316,7 @@ create policy assess_spot_shots_select on storage.objects
     )
   );
 
--- 傳：只有客服部；路徑格式必須正確；該抽查 id 還不存在（登記前上傳）
+-- 傳：只有客戶關係部門；路徑格式必須正確；該抽查 id 還不存在（登記前上傳）
 drop policy if exists assess_spot_shots_insert on storage.objects;
 create policy assess_spot_shots_insert on storage.objects
   for insert to authenticated
@@ -330,7 +330,7 @@ create policy assess_spot_shots_insert on storage.objects
     )
   );
 
--- 刪：只有客服部；只能刪「還沒有對應抽查」的孤兒檔（登記失敗或取消後清理）；已登記抽查的截圖不可刪
+-- 刪：只有客戶關係部門；只能刪「還沒有對應抽查」的孤兒檔（登記失敗或取消後清理）；已登記抽查的截圖不可刪
 drop policy if exists assess_spot_shots_delete on storage.objects;
 create policy assess_spot_shots_delete on storage.objects
   for delete to authenticated

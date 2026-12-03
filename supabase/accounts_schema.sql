@@ -3,10 +3,10 @@
 --
 -- ⚠️ 尚未執行，待老闆同意後才在 Supabase 執行（須先執行過 roster_schema.sql）。
 --
--- 做什麼：客服部（cs_admin）在網頁上管理 app_users（新增、修改、移除）時，
+-- 做什麼：客戶關係部門（cs_admin）在網頁上管理 app_users（新增、修改、移除）時，
 --   在資料庫層加上「護欄」與「操作紀錄」，網頁就算寫錯或被亂用也守得住：
---   1. 至少保留一位客服部
---   2. 不能移除或降級自己的客服部身分
+--   1. 至少保留一位客戶關係部門
+--   2. 不能移除或降級自己的客戶關係部門身分
 --   3. 信箱必須是公司網域（@2motor.tw）
 --   4. 每次新增／修改／移除都自動記一筆到 app_users_audit（只增不改）
 --   5. 在 SQL Editor 直接操作（沒有登入者）時，第 1、2 條不啟動（緊急修復用）；
@@ -62,7 +62,7 @@ create index if not exists app_users_audit_at_idx on public.app_users_audit(at d
 alter table public.app_users_audit enable row level security;
 
 -- 先全收回（含 service_role；insert／update／delete／truncate 一併收回），
--- 只給 authenticated「讀」（再由 policy 限制只有客服部看得到）；anon 完全沒有。
+-- 只給 authenticated「讀」（再由 policy 限制只有客戶關係部門看得到）；anon 完全沒有。
 -- 寫入只由 security definer 觸發器（以擁有者身分）進行，不需要任何網頁角色有寫入權限。
 revoke all on table public.app_users_audit from public, anon, authenticated, service_role;
 grant select on public.app_users_audit to authenticated;
@@ -132,9 +132,9 @@ create trigger accounts_email_domain_trg
   before insert or update on public.app_users
   for each row execute function public.accounts_email_domain_check();
 
--- ---------- 護欄 1、2：至少保留一位客服部／不能移除或降級自己 ----------
--- 用 AFTER 觸發器：一個語句改完所有列之後才判斷，所以「一次降級全部客服部」也擋得住。
--- security definer：數客服部人數時不受 RLS 限制，才數得完整。
+-- ---------- 護欄 1、2：至少保留一位客戶關係部門／不能移除或降級自己 ----------
+-- 用 AFTER 觸發器：一個語句改完所有列之後才判斷，所以「一次降級全部客戶關係部門」也擋得住。
+-- security definer：數客戶關係部門人數時不受 RLS 限制，才數得完整。
 -- 沒有登入者（SQL Editor）時直接放行，這是刻意的緊急修復通道（見 README_accounts.md）。
 
 create or replace function public.accounts_guard()
@@ -152,7 +152,7 @@ begin
     return null;
   end if;
 
-  -- 只有「客服部那一列被刪除，或被改成非客服部」才需要檢查
+  -- 只有「客戶關係部門那一列被刪除，或被改成非客戶關係部門」才需要檢查
   -- （分開寫 if，避免 delete 時去讀不存在的 new）
   v_hit := false;
   if old.role = 'cs_admin' then
@@ -167,21 +167,21 @@ begin
     -- 兩個人同時互相移除時，用鎖排隊，後面的人會看到前面已生效的結果
     perform pg_advisory_xact_lock(hashtext('accounts_guard'));
 
-    -- 護欄 1：至少保留一位客服部
+    -- 護欄 1：至少保留一位客戶關係部門
     if not exists (select 1 from public.app_users where role = 'cs_admin') then
-      raise exception '至少要保留一位客服部';
+      raise exception '至少要保留一位客戶關係部門';
     end if;
 
     -- 護欄 2：不能移除或降級自己
     if old.email = v_me then
-      raise exception '不能移除或降級自己的客服部身分';
+      raise exception '不能移除或降級自己的客戶關係部門身分';
     end if;
   end if;
 
-  -- 護欄 2 補洞：客服部不能把「自己那一列的信箱」改掉（等於移除自己）
+  -- 護欄 2 補洞：客戶關係部門不能把「自己那一列的信箱」改掉（等於移除自己）
   if tg_op = 'UPDATE' then
     if old.role = 'cs_admin' and new.email <> old.email and old.email = v_me then
-      raise exception '不能移除或降級自己的客服部身分';
+      raise exception '不能移除或降級自己的客戶關係部門身分';
     end if;
   end if;
 
@@ -242,8 +242,8 @@ revoke all on function public.accounts_audit_write()        from public, anon, a
 -- ---------- 給前端：帳號清單檢視 ----------
 -- app_users 左接 employees，帶出員編、暱稱、姓名。
 -- security_invoker = true：以「查詢者本人」的權限讀底層資料表，沿用現有 RLS——
---   客服部看到全部；其他角色只看到自己那一列。
--- 操作紀錄不另做檢視：前端客服部直接讀 app_users_audit 即可（RLS 已限制只有客服部讀得到），
+--   客戶關係部門看到全部；其他角色只看到自己那一列。
+-- 操作紀錄不另做檢視：前端客戶關係部門直接讀 app_users_audit 即可（RLS 已限制只有客戶關係部門讀得到），
 --   例如：select * from app_users_audit order by id desc limit 100;
 
 create or replace view public.accounts_list

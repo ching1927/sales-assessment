@@ -25,7 +25,7 @@
 --
 -- 本檔新增的名稱（皆不與既有重複）：
 --   資料表：line_accounts（官方 LINE 帳號清單）、line_access（誰有哪個 LINE 的回覆權限）
---   函式：roster_set_line_access(text, text[])（客服部一次改一個人的 LINE 權限，整批要嘛全成功要嘛全不變）
+--   函式：roster_set_line_access(text, text[])（客戶關係部門一次改一個人的 LINE 權限，整批要嘛全成功要嘛全不變）
 --   約束：重建 employees_id_check（員工編號放寬為 MI／PT／OF 開頭）
 --
 -- 可重複執行：資料表 if not exists、函式 create or replace、policy 先 drop 再建、
@@ -88,7 +88,7 @@ revoke all on table public.line_access   from public, anon, authenticated;
 grant select, insert, update, delete on public.line_accounts to authenticated;
 grant select, insert, update, delete on public.line_access   to authenticated;
 
--- line_accounts：已開通的三種角色都能讀（畫面要顯示標籤）；只有客服部能改
+-- line_accounts：已開通的三種角色都能讀（畫面要顯示標籤）；只有客戶關係部門能改
 drop policy if exists line_accounts_select on public.line_accounts;
 create policy line_accounts_select on public.line_accounts
   for select to authenticated
@@ -100,7 +100,7 @@ create policy line_accounts_cs_write on public.line_accounts
   using (public.roster_my_role() = 'cs_admin')
   with check (public.roster_my_role() = 'cs_admin');
 
--- line_access：客服部讀增改刪；總公司主管只讀全部；店長只讀自己門市人員的紀錄
+-- line_access：客戶關係部門讀增改刪；總公司主管只讀全部；店長只讀自己門市人員的紀錄
 -- （店長那條用 employees 比對門市；employees 本身的 RLS 也限制店長只看到自己門市，雙重保險）
 drop policy if exists line_access_select on public.line_access;
 create policy line_access_select on public.line_access
@@ -119,9 +119,9 @@ create policy line_access_cs_write on public.line_access
   using (public.roster_my_role() = 'cs_admin')
   with check (public.roster_my_role() = 'cs_admin');
 
--- ---------- 5. 客服部改某人的 LINE 權限（一次換成指定清單） ----------
+-- ---------- 5. 客戶關係部門改某人的 LINE 權限（一次換成指定清單） ----------
 -- 網頁用這個函式存檔：先刪該人全部、再依清單插入，同一個交易，失敗就全部復原。
--- security invoker（預設）：照呼叫者本人的 RLS 執行；另外在開頭明確擋掉非客服部，給白話錯誤。
+-- security invoker（預設）：照呼叫者本人的 RLS 執行；另外在開頭明確擋掉非客戶關係部門，給白話錯誤。
 -- p_codes 傳空陣列或 null＝清空該人的 LINE 權限。
 create or replace function public.roster_set_line_access(p_employee_id text, p_codes text[])
 returns void
@@ -129,7 +129,7 @@ language plpgsql
 as $$
 begin
   if public.roster_my_role() is distinct from 'cs_admin' then
-    raise exception '只有客服部可以修改官方 LINE 回覆權限' using errcode = '42501';
+    raise exception '只有客戶關係部門可以修改官方 LINE 回覆權限' using errcode = '42501';
   end if;
   if not exists (select 1 from public.employees e where e.id = p_employee_id) then
     raise exception '找不到這位人員' using errcode = '23503';

@@ -3,7 +3,7 @@
  * 函式名稱、參數、回傳以 supabase/bank_schema.sql 為準（bank_list_questions、bank_save_question、
  * bank_delete_question、bank_rename_category、bank_reset），分類剩餘題數沿用 assess_categories()。
  * 題庫內容（含考點）屬機密：不寫進 console、網址、localStorage、sessionStorage。
- * 權限（只有客服部）由資料庫把關，這裡只負責把訊息白話顯示。
+ * 權限（只有客戶關係部門）由資料庫把關，這裡只負責把訊息白話顯示。
  */
 (function () {
   var cfg = window.APP_CONFIG;
@@ -25,7 +25,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }

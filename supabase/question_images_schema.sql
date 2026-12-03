@@ -1,5 +1,5 @@
 -- ============================================================
--- 業務考核系統：題組「範例圖片」（估價範例等，只有客服部看得到）資料庫（Supabase / Postgres）
+-- 業務考核系統：題組「範例圖片」（估價範例等，只有客戶關係部門看得到）資料庫（Supabase / Postgres）
 --
 -- ⚠️ 尚未執行，待老闆同意後才在 Supabase 執行。
 --
@@ -19,10 +19,10 @@
 -- 路徑慣例：{question_id}/{uuid}.jpg|png|webp
 --
 -- 安全設計：
---   * 圖片只有客服部（roster_my_role() = 'cs_admin'）看得到、改得動：
---     資料表只開客服部 select；沒有任何直接寫入權限（只能透過函式寫）；
---     storage 的 select／insert／delete 也全限客服部。總公司主管、店長、未開通帳號、anon 一律被擋。
---   * 三個函式全 security definer、固定 search_path，先 bank_assert_cs（非客服部丟「沒有權限」）。
+--   * 圖片只有客戶關係部門（roster_my_role() = 'cs_admin'）看得到、改得動：
+--     資料表只開客戶關係部門 select；沒有任何直接寫入權限（只能透過函式寫）；
+--     storage 的 select／insert／delete 也全限客戶關係部門。總公司主管、店長、未開通帳號、anon 一律被擋。
+--   * 三個函式全 security definer、固定 search_path，先 bank_assert_cs（非客戶關係部門丟「沒有權限」）。
 --   * 寫入類函式取與題庫其他寫入同一把 advisory lock（pg_advisory_xact_lock(hashtext('exam_draw_questions'))），
 --     抽題與管理操作不會同時發生。
 --   * 每題最多 8 張、每張 2MB 內；路徑必須是「該題 id／」開頭、副檔名合法且與 mime 相符。
@@ -78,7 +78,7 @@ create index if not exists question_images_question_idx
 -- ---------- 權限與 RLS ----------
 alter table public.question_images enable row level security;
 
--- 先全收回；只給 authenticated「讀」（再由 policy 限客服部），沒有任何人有直接寫入權限
+-- 先全收回；只給 authenticated「讀」（再由 policy 限客戶關係部門），沒有任何人有直接寫入權限
 revoke all on table public.question_images from public, anon, authenticated;
 grant select on public.question_images to authenticated;
 
@@ -88,7 +88,7 @@ create policy question_images_select on public.question_images
   using (public.roster_my_role() = 'cs_admin');
 
 -- ---------- Storage policy（bucket question-samples） ----------
--- 讀／傳／刪：只有客服部。傳的路徑必須是 {題組id}/{uuid}.jpg|png|webp。
+-- 讀／傳／刪：只有客戶關係部門。傳的路徑必須是 {題組id}/{uuid}.jpg|png|webp。
 -- （題組是否存在、張數上限由 bank_add_question_image 把關；沒有 update policy）
 drop policy if exists question_samples_select on storage.objects;
 create policy question_samples_select on storage.objects
@@ -248,7 +248,7 @@ begin
 end;
 $$;
 
--- ---------- 權限：收回 public／anon，只授權 authenticated（客服部與否由函式內部檢查） ----------
+-- ---------- 權限：收回 public／anon，只授權 authenticated（客戶關係部門與否由函式內部檢查） ----------
 revoke execute on function public.bank_add_question_image(bigint, text, text, bigint)   from public, anon, authenticated;
 revoke execute on function public.bank_remove_question_image(uuid)                       from public, anon, authenticated;
 revoke execute on function public.bank_reorder_question_images(bigint, uuid[])           from public, anon, authenticated;

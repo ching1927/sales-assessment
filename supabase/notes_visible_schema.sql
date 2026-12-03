@@ -7,11 +7,11 @@
 --
 -- ---------- 這次要做什麼（老闆的決定）----------
 -- 考官備註的「文字」要讓總公司主管與店長看得到，範圍與備註附圖相同：
---   客服部：全部（含草稿、已作廢）
+--   客戶關係部門：全部（含草稿、已作廢）
 --   總公司主管：全部「已送出」且未作廢的成績單
 --   店長：只有「自己門市」且「已送出」未作廢的成績單
---   草稿與已作廢的：只有客服部
--- 題組名稱、步驟、考點仍然只有客服部看得到（assessment_item_secrets 完全不放寬、本檔不碰它的 policy 與授權）。
+--   草稿與已作廢的：只有客戶關係部門
+-- 題組名稱、步驟、考點仍然只有客戶關係部門看得到（assessment_item_secrets 完全不放寬、本檔不碰它的 policy 與授權）。
 -- 原本備註文字放在機密表 assessment_item_secrets.note，主管與店長讀不到，
 -- 所以改放到 assessment_items.note（可見範圍由既有 RLS 決定，與成績單一致）。
 --
@@ -43,7 +43,7 @@
 --   回傳：void                                                                   → 完全相同
 --   language plpgsql／security definer／set search_path = public, pg_temp         → 完全相同
 --   宣告 v_me、v_status、v_owner                                                  → 完全相同
---   perform public.assess_assert_cs()（非客服部一律「沒有權限」）                    → 完全相同
+--   perform public.assess_assert_cs()（非客戶關係部門一律「沒有權限」）                    → 完全相同
 --   v_me := public.roster_my_email()                                              → 完全相同
 --   select ... for update of a（找題組、鎖母考核；找不到「找不到題組」）              → 完全相同
 --   if v_status <> 'draft'（「只有草稿可以暫存評分」）                               → 完全相同
@@ -87,17 +87,17 @@
 --   * assessment_items 的授權是「資料表層級」grant select to authenticated，沒有任何欄位層級授權
 --     （全專案沒有 grant select (欄位) 的寫法），所以新欄位 note 自動可被有權限的列讀到。
 --   * RLS 是列層級：assessment_items_select 要求母考核在 assessments_select 的可見範圍內
---     （客服部全看；主管看已送出；店長看自己門市已送出；草稿與作廢只有客服部），note 自動跟著同一規則。
+--     （客戶關係部門全看；主管看已送出；店長看自己門市已送出；草稿與作廢只有客戶關係部門），note 自動跟著同一規則。
 --   * 沒有任何檢視會把 note 暴露給不該看的人：assessment_summaries 與 analytics_dim_rates
 --     都是明列欄位的 security_invoker 檢視，不含 note；improvement_ticket_view 不碰 assessment_items。
 --   * 沒有任何函式回傳 assessment_items 的整列（沒有 select * 或 to_jsonb(i) 之類寫法）。
---   * assessment_item_secrets 的 policy 仍是「只有客服部」，本檔完全不動；
+--   * assessment_item_secrets 的 policy 仍是「只有客戶關係部門」，本檔完全不動；
 --     所以主管與店長仍讀不到題組名稱、步驟。
 --   ※ 與「已作廢」有關的說明：作廢後 assessments_select 對主管與店長不再放行，
---     所以作廢成績單的 note（與題組、圖片）對主管與店長一併消失，只有客服部看得到。
+--     所以作廢成績單的 note（與題組、圖片）對主管與店長一併消失，只有客戶關係部門看得到。
 --
 -- ---------- 對既有流程的影響 ----------
---   * 客服部在考核頁暫存備註：寫入位置改變，行為（驗證、只限草稿本人）完全不變。
+--   * 客戶關係部門在考核頁暫存備註：寫入位置改變，行為（驗證、只限草稿本人）完全不變。
 --   * assessment_items.note 新欄位預設空；舊備註在第 2 段複製過來，然後第 3 段清空舊欄位的對應值。
 --   * 舊欄位 assessment_item_secrets.note 保留、不再寫入也不再讀取（已停用）；搬移後「已搬到新欄位的列」其舊欄位已清空。
 --   * 不動任何既有資料表的其他資料、不動 policy、不動授權、不動觸發器。
@@ -148,7 +148,7 @@ $$;
 alter table public.assessment_items add column if not exists note text;
 
 comment on column public.assessment_items.note is
-  '考官備註文字。客服部、總公司主管（已送出）、同門市店長（已送出）可讀；請勿貼題組腳本或考點原文。';
+  '考官備註文字。客戶關係部門、總公司主管（已送出）、同門市店長（已送出）可讀；請勿貼題組腳本或考點原文。';
 comment on column public.assessment_item_secrets.note is
   '【已停用】舊的考官備註欄位，不再寫入也不再讀取；備註已改存 assessment_items.note。';
 

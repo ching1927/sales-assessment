@@ -47,7 +47,7 @@
 -- 函式 create or replace、policy 先 drop 再建、檢視 drop 後重建或 create or replace；
 -- 重跑不會報錯，也不會刪掉既有資料。
 -- 「既有資料遷移」只會在第一次執行時做：做完會在 app_settings 寫入 phase1_migrated_on 記號，
--- 之後重跑看到記號就整段略過，所以重跑不會把已上線的人改回考核期（也不會改掉客服部之後手動調整的結果）。
+-- 之後重跑看到記號就整段略過，所以重跑不會把已上線的人改回考核期（也不會改掉客戶關係部門之後手動調整的結果）。
 --
 -- 安全設計：reply_activations 開 RLS，直接寫入（insert／update／delete／truncate）一律不給，只能透過函式與
 -- assess_submit 寫入；日期一律用台北時間（Asia/Taipei）。
@@ -230,7 +230,7 @@ alter table public.reply_activations enable row level security;
 revoke all on table public.reply_activations from public, anon, authenticated;
 grant select on public.reply_activations to authenticated;
 
--- 客服部、總公司主管：全看；店長：只看自己門市；其他（含沒帳號）什麼都看不到
+-- 客戶關係部門、總公司主管：全看；店長：只看自己門市；其他（含沒帳號）什麼都看不到
 drop policy if exists reply_activations_select on public.reply_activations;
 create policy reply_activations_select on public.reply_activations
   for select to authenticated
@@ -506,7 +506,7 @@ begin
   if v_a.tenure_source = '考核期' and v_total >= 85 then
     -- 【第一期】守門：先鎖員工列；只有員工「目前仍在考核期」（probation_since 有值，或 period_status 是考核期）時
     --   才清除考核期、轉已上線、記通過日、新增待開通。員工已是已上線且 probation_since 為空
-    --   （例如客服部已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
+    --   （例如客戶關係部門已取消回考核期、或另一張草稿已先通過）時，只正常送出成績單，什麼都不再改。
     select e.probation_since, e.period_status into v_prob, v_ps
       from public.employees e where e.id = v_a.employee_id for update;
     if v_prob is not null or v_ps = '考核期' then
@@ -553,7 +553,7 @@ end;
 $$;
 
 -- ---------- 10. assess_draft_weak：用「這一場」核心題組找弱項 ----------
--- 客服部、自己的草稿；只用 is_extra = false 的題組、每題都必須已評完（七面向齊全）。
+-- 客戶關係部門、自己的草稿；只用 is_extra = false 的題組、每題都必須已評完（七面向齊全）。
 -- 回傳 { "rates": [{dim,pct}]（七個面向，固定順序，沒資料的 pct 為 null）,
 --        "weak": [{dim,pct}]（5 個可標記面向中得分率 < 85 的最低至多 2 個，由低到高；剛好 85 不算）,
 --        "always_low": [{dim,pct}]（語氣與禮貌、文字品質與標籤姓名正確性 < 70） }。
@@ -816,7 +816,7 @@ end;
 $$;
 
 -- ---------- 12. activation_mark_done：標記已開通 ----------
--- 客服部；待開通 → 已開通，記 done_on（台北日期）與 done_by（信箱）；已開通者拒絕。
+-- 客戶關係部門；待開通 → 已開通，記 done_on（台北日期）與 done_by（信箱）；已開通者拒絕。
 create or replace function public.activation_mark_done(p_id uuid)
 returns void
 language plpgsql
@@ -850,7 +850,7 @@ $$;
 -- 以 exam_request_schema.sql 的版本為基礎，原有行為全部保留，只改：
 --   * 新人資格：在職、納入考核、period_status = '考核期' 且 probation_since is null（不再用到職 90 天判斷）
 --   * 回考核期、複檢：不變
---   * exam_req_badge：客服部 = 待處理回報數 ＋ 待開通數；其餘角色不變
+--   * exam_req_badge：客戶關係部門 = 待處理回報數 ＋ 待開通數；其餘角色不變
 create or replace function public.exam_req_candidates(p_kind text)
 returns table(employee_id text, label text, store_code text, ticket_id uuid, ticket_note text)
 language plpgsql
@@ -947,7 +947,7 @@ begin
   if (select count(*) from public.exam_requests r
       where r.requested_by = public.roster_my_email()
         and (r.created_at at time zone 'Asia/Taipei')::date = v_today) >= 20 then
-    raise exception '今天回報次數已達上限（20 筆），請明天再試或聯絡客服部';
+    raise exception '今天回報次數已達上限（20 筆），請明天再試或聯絡客戶關係部門';
   end if;
 
   -- 鎖住人員那一列：同一個人的並發回報在這裡排隊
@@ -1043,7 +1043,7 @@ begin
     values
       (p_kind, v_emp.id, public.exam_req_label(v_emp.nickname, v_emp.full_name), v_emp.store_code,
        public.roster_my_email(),
-       case when v_role = 'cs_admin' then '客服部' else '店長' end,
+       case when v_role = 'cs_admin' then '客戶關係部門' else '店長' end,
        p_dates,
        case when p_kind = '新人' then true else null end,
        v_note,

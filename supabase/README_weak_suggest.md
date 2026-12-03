@@ -6,21 +6,21 @@
 
 1. 考核後看到考生的弱項，下次考核直接建議題組，不必走抽選器；考核結束的成績頁預告「下次建議考題」。
 2. **可勾選的面向只有 5 個**：資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識。「語氣與禮貌」「文字品質與標籤姓名正確性」每個題組都要注意，**不勾選、不拿來挑題**；它們偏低（最近 3 次平均得分率低於 70%）時，只在畫面提醒考官留意。
-3. **題組面向標記**：客服部在題庫管理替題組勾選 1～3 個面向（可以不勾＝未標記，未標記的題組不會被當成弱項題）。
+3. **題組面向標記**：客戶關係部門在題庫管理替題組勾選 1～3 個面向（可以不勾＝未標記，未標記的題組不會被當成弱項題）。
 4. **弱項怎麼算**：取該考生最近 3 張「已送出、未作廢」的成績單；各面向得分率＝所有題組該面向的等級百分比平均（優 100／良 70／待加強 40／不及格 0；不適用與未評不計入）；在上述 5 個面向中取得分率最低的 **2 個**（不足 2 個有資料就取有的）。弱項必須得分率低於 85%；最低的面向也有 85% 以上＝沒有明顯弱項，視同沒有弱項。完全沒有成績單＝沒有弱項（新人第一次考）。
 5. **建議題數**：預設 3，可選 2～4。**弱項題 = 題數 − 1（至少 1）**，輪流分給 2 個弱項面向；其餘照原本輪替規則隨機，避免考生猜到範圍。
-6. **選弱項題的條件**：題組標記包含該弱項面向、且「該考生沒考過」（以該考生已送出或作廢考核的題組為準，草稿不算）。符合的題組不夠時，用隨機題補，並提示客服部「題庫標記不足」。隨機題優先挑「該考生沒考過、本輪還沒被抽過」的。
+6. **選弱項題的條件**：題組標記包含該弱項面向、且「該考生沒考過」（以該考生已送出或作廢考核的題組為準，草稿不算）。符合的題組不夠時，用隨機題補，並提示客戶關係部門「題庫標記不足」。隨機題優先挑「該考生沒考過、本輪還沒被抽過」的。
 7. 沒有弱項（第一次考）或找不到建議題組時，退回原本的抽選器隨機抽。
-8. 客服部可對每一題「換一題」，或整份改用抽選器。
+8. 客戶關係部門可對每一題「換一題」，或整份改用抽選器。
 
 ## 二、資料庫物件（`security definer`、`set search_path`、`revoke … from public, anon` 再 `grant execute … to authenticated`；函式內驗角色；錯誤訊息繁中）
 
-- 新表 `question_dims`：`question_id`（對應題庫 questions 的 id，型別照 questions.id，主鍵，`on delete cascade`）、`dims text[] not null`（只能是上述 5 個面向、不重複、1～3 個）、`updated_at`、`updated_by`。開 RLS，**只有客服部能 select**，直接寫入一律收回，只能經函式。
-- `bank_set_dims(p_question_id <questions.id 型別>, p_dims text[])`：客服部；題組須存在；`p_dims` 空陣列＝刪除標記；超過 3 個、含非法面向、重複都拒絕。
-- `assess_weak_profile(p_employee_id text)` → jsonb：客服部；
+- 新表 `question_dims`：`question_id`（對應題庫 questions 的 id，型別照 questions.id，主鍵，`on delete cascade`）、`dims text[] not null`（只能是上述 5 個面向、不重複、1～3 個）、`updated_at`、`updated_by`。開 RLS，**只有客戶關係部門能 select**，直接寫入一律收回，只能經函式。
+- `bank_set_dims(p_question_id <questions.id 型別>, p_dims text[])`：客戶關係部門；題組須存在；`p_dims` 空陣列＝刪除標記；超過 3 個、含非法面向、重複都拒絕。
+- `assess_weak_profile(p_employee_id text)` → jsonb：客戶關係部門；
   `{ "n": 取到的成績單張數(0~3), "rates": [{"dim": 面向, "pct": 數字或null}（七個面向，固定順序）], "weak": [{"dim","pct"}（5 個面向中最低的至多 2 個，由低到高）], "always_low": [{"dim","pct"}（語氣與禮貌、文字品質與標籤姓名正確性中平均 < 70 者）] }`。員工須存在。
-- `assess_suggest_pool(p_employee_id text)` → table(`question_id`, `category text`, `title text`, `dims text[]`（未標記為空陣列）, `taken_before boolean`（該考生考過）, `drawn_this_round boolean`（目前在抽選器 drawn 內））：客服部；回傳整個題庫（供網頁依規則挑選與換題；題組名稱屬機密，所以只有客服部能呼叫）。
-- `assess_pick(p_assessment_id uuid, p_question_ids <questions.id 型別>[])` → **與 `assess_draw` 完全相同的回傳欄位**（`item_id, category, code, title, steps, repeated, new_round`，以 `assess_draw` 最後生效版本為準）：客服部；只能對自己的草稿考核；題組須存在、不重複、不可已在這份考核內；總題組數不可超過現行上限；寫入方式與 `assess_draw` 相同（同一把鎖、items 與 secrets、`was_drawn_before`、`drawn` 與 `category_last` 的更新、`repeated` 判斷），讓抽選器的輪替公平性不被破壞。
+- `assess_suggest_pool(p_employee_id text)` → table(`question_id`, `category text`, `title text`, `dims text[]`（未標記為空陣列）, `taken_before boolean`（該考生考過）, `drawn_this_round boolean`（目前在抽選器 drawn 內））：客戶關係部門；回傳整個題庫（供網頁依規則挑選與換題；題組名稱屬機密，所以只有客戶關係部門能呼叫）。
+- `assess_pick(p_assessment_id uuid, p_question_ids <questions.id 型別>[])` → **與 `assess_draw` 完全相同的回傳欄位**（`item_id, category, code, title, steps, repeated, new_round`，以 `assess_draw` 最後生效版本為準）：客戶關係部門；只能對自己的草稿考核；題組須存在、不重複、不可已在這份考核內；總題組數不可超過現行上限；寫入方式與 `assess_draw` 相同（同一把鎖、items 與 secrets、`was_drawn_before`、`drawn` 與 `category_last` 的更新、`repeated` 判斷），讓抽選器的輪替公平性不被破壞。
 - 既有函式（`assess_draw`、`bank_*`、`assess_start`、`assess_submit` 等）**不得改動行為**。
 
 ## 三、網頁
@@ -52,8 +52,8 @@
 
 ### 新增的物件（全部都是新增，沒有改動任何既有物件）
 
-- 資料表 `question_dims`：`question_id bigint` 主鍵、外鍵指向 `questions(id)` `on delete cascade`；`dims text[] not null`；`updated_at`；`updated_by`（記設定者信箱）。約束 `question_dims_dims_valid`：只能是 5 個面向、不重複、1～3 個（資料表層再擋一次）。開 RLS、policy `question_dims_select`（只有客服部）；`authenticated` 只有 select，`anon` 什麼權限都沒有，直接寫入全收回。
-- 函式（全部 `security definer`、`set search_path = public, pg_temp`、`revoke … from public, anon` 再 `grant execute … to authenticated`；內部驗客服部，其餘角色一律「沒有權限」）：
+- 資料表 `question_dims`：`question_id bigint` 主鍵、外鍵指向 `questions(id)` `on delete cascade`；`dims text[] not null`；`updated_at`；`updated_by`（記設定者信箱）。約束 `question_dims_dims_valid`：只能是 5 個面向、不重複、1～3 個（資料表層再擋一次）。開 RLS、policy `question_dims_select`（只有客戶關係部門）；`authenticated` 只有 select，`anon` 什麼權限都沒有，直接寫入全收回。
+- 函式（全部 `security definer`、`set search_path = public, pg_temp`、`revoke … from public, anon` 再 `grant execute … to authenticated`；內部驗客戶關係部門，其餘角色一律「沒有權限」）：
   - `bank_set_dims(p_question_id bigint, p_dims text[])` → void
   - `assess_weak_profile(p_employee_id text)` → jsonb（`n`、`rates`、`weak`、`always_low`）
   - `assess_suggest_pool(p_employee_id text)` → table(`question_id bigint, category text, title text, dims text[], taken_before boolean, drawn_this_round boolean`)

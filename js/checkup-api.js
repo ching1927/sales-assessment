@@ -26,7 +26,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }
@@ -40,7 +40,7 @@
       if (r.error) {
         var c = String(r.error.code || ''), m = String(r.error.message || '').toLowerCase();
         if (c === '42883' || c === 'PGRST202' || m.indexOf('could not find the function') >= 0) {
-          var e = new Error('下載管制功能尚未啟用，請聯絡客服部。'); e.userMessage = e.message; e.notDeployed = true; throw e;
+          var e = new Error('下載管制功能尚未啟用，請聯絡客戶關係部門。'); e.userMessage = e.message; e.notDeployed = true; throw e;
         }
         fail(r.error);
       }
@@ -78,7 +78,7 @@
         if (r.error) {
           var c = String(r.error.code || ''), m = String(r.error.message || '').toLowerCase();
           if (c === '42883' || c === 'PGRST202' || m.indexOf('could not find the function') >= 0 || m.indexOf('does not exist') >= 0) {
-            var e = new Error('異常回覆預警榜功能尚未啟用，請聯絡客服部。'); e.userMessage = e.message; e.notDeployed = true; throw e;
+            var e = new Error('異常回覆預警榜功能尚未啟用，請聯絡客戶關係部門。'); e.userMessage = e.message; e.notDeployed = true; throw e;
           }
           fail(r.error);
         }
@@ -110,9 +110,9 @@
         p_people_count: o.peopleCount == null ? null : o.peopleCount
       });
     },
-    // 各店彙總（只有客服部）；method：null 或 '一鍵下載'／'單人下載'
+    // 各店彙總（只有客戶關係部門）；method：null 或 '一鍵下載'／'單人下載'
     downloadSummary: function (method) { return dlRpc('checkup_download_summary', { p_method: method || null }).then(function (d) { return d || []; }); },
-    // 明細（只有客服部），新到舊，最多 500 筆
+    // 明細（只有客戶關係部門），新到舊，最多 500 筆
     downloadList: function (store, method) {
       return dlRpc('checkup_download_list', { p_store: store || null, p_method: method || null, p_limit: 500 }).then(function (d) { return d || []; });
     },
@@ -142,7 +142,7 @@
       });
     },
 
-    // ---- 寫入（只有客服部）----
+    // ---- 寫入（只有客戶關係部門）----
     setQuarter: function (store, quarter) {
       return wrap(sb.rpc('checkup_quarter_set', { p_store: store, p_quarter: quarter }));
     },

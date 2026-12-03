@@ -44,8 +44,8 @@
 --
 -- ---------- 本檔新增的東西 ----------
 --   * 欄位 assessment_item_secrets.dim_notes（jsonb，預設空物件）：面向備註 { 面向名: 文字 }。
---     放在機密表＝只有客服部讀得到；店長與主管現在看不到（是否開放屬另一項任務）。舊單沒有這欄資料＝空物件，不會出錯。
---   * 函式 assess_save_dim_notes(題組id, 面向備註)：客服部、本人草稿才能寫；只留「該面向目前是尚可／待加強」的備註。
+--     放在機密表＝只有客戶關係部門讀得到；店長與主管現在看不到（是否開放屬另一項任務）。舊單沒有這欄資料＝空物件，不會出錯。
+--   * 函式 assess_save_dim_notes(題組id, 面向備註)：客戶關係部門、本人草稿才能寫；只留「該面向目前是尚可／待加強」的備註。
 --   * 函式 grade3_levels_guard()＋觸發器：assessment_items、spot_inspections 的 levels 一旦被新增或改動，
 --     只准新等級（拒絕 優／良／不及格）；沒改 levels 的更新（例如送出時寫分數）不受影響，既有資料完全不動。
 --   * 函式 grade3_submit_guard()＋觸發器：成績單由草稿變已送出時，(1) 每個題組不得含舊等級（舊草稿保險）；
@@ -92,7 +92,7 @@ as $$
           end)::numeric;
 $$;
 
--- ---------- 2. 面向備註欄位（機密表，只有客服部讀得到）----------
+-- ---------- 2. 面向備註欄位（機密表，只有客戶關係部門讀得到）----------
 alter table public.assessment_item_secrets
   add column if not exists dim_notes jsonb not null default '{}'::jsonb;
 
@@ -109,7 +109,7 @@ end
 $$;
 
 -- ---------- 3. assess_save_dim_notes：暫存面向備註 ----------
--- 與 assess_save_item 同樣的權限：只有客服部、只有建立者本人、只有草稿。
+-- 與 assess_save_item 同樣的權限：只有客戶關係部門、只有建立者本人、只有草稿。
 -- 備註只保留「該面向目前等級是尚可或待加強」的（所以要先 assess_save_item 存等級、再呼叫本函式）；
 -- 去頭尾空白（含全形空白），空字串不存；單則最多 2000 字。
 create or replace function public.assess_save_dim_notes(p_item_id uuid, p_dim_notes jsonb)

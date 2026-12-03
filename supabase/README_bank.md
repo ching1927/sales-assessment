@@ -3,12 +3,12 @@
 > ⚠️ 本資料夾的四個檔案（`bank_schema.sql`、`bank_verify_fake.sql`、`bank_retire_legacy.sql`、本說明）都「只是寫好、尚未執行」。
 > 寫檔的人不能執行 SQL，所以裡面的語法與邏輯是逐條讀過、對照舊函式核對的，**還沒有在真的資料庫跑過**，請看最後一節「只能用讀的確認」。
 
-**題庫內容含考點，只有客服部可讀寫。** 主管、店長、沒有帳號的人、未登入者都讀不到、也改不了。
+**題庫內容含考點，只有客戶關係部門可讀寫。** 主管、店長、沒有帳號的人、未登入者都讀不到、也改不了。
 
 ## 這是什麼
 
-客服部要用 Google 登入的網頁管理題庫，取代舊管理頁（共用密碼）。
-題庫的三張資料表（`questions`、`drawn`、`category_last`）本來就收回一般權限，網頁碰不到，所以新增 5 個「先確認你是客服部」的函式，行為與舊的 `admin_*` 函式一致。
+客戶關係部門要用 Google 登入的網頁管理題庫，取代舊管理頁（共用密碼）。
+題庫的三張資料表（`questions`、`drawn`、`category_last`）本來就收回一般權限，網頁碰不到，所以新增 5 個「先確認你是客戶關係部門」的函式，行為與舊的 `admin_*` 函式一致。
 
 ## 新增的函式（全部以 `bank_` 開頭）
 
@@ -29,7 +29,7 @@
 - 步驟必須是清單，1～30 個；每步必須是物件、「考官操作」（action）是非空文字、「考點」（point）是文字或空；兩者各最多 500 字。
 - 只保留 action、point 兩個欄位並去空白，缺的考點補空字串。
 - 編輯時若**改了分類**，這題會從「已抽記錄」移除（避免記錄錯亂），行為同舊函式。
-- 白話錯誤訊息與舊函式相同，例如「分類不可空白」、「題組名稱太長（最多 100 字）」、「代號太長（最多 10 字）」、「至少要有 1 個步驟」、「步驟太多（最多 30 個）」、「找不到題目：」、「新分類名稱不可空白」；不是客服部一律「沒有權限」。
+- 白話錯誤訊息與舊函式相同，例如「分類不可空白」、「題組名稱太長（最多 100 字）」、「代號太長（最多 10 字）」、「至少要有 1 個步驟」、「步驟太多（最多 30 個）」、「找不到題目：」、「新分類名稱不可空白」；不是客戶關係部門一律「沒有權限」。
 
 ### 改名與洗牌的細節（照舊）
 
@@ -38,7 +38,7 @@
 
 ## 權限與安全
 
-- 全部 `security definer`、固定 `search_path`；不是客服部（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
+- 全部 `security definer`、固定 `search_path`；不是客戶關係部門（含未登入、沒帳號、總公司主管、店長）一律丟「沒有權限」。
 - 收回 `public`、`anon` 的 execute，只授權 `authenticated`（登入者）。`bank_assert_cs` 連 `authenticated` 都不開放。
 - **不開放網頁直接讀寫** `questions`、`drawn`、`category_last`：這三張表維持「開 RLS、沒有 policy、沒有任何直接權限」，本檔完全沒有動它們。
 - 會寫入的四個函式（儲存、刪除、改名、洗牌）先取與舊 `draw_questions`、`assess_draw` 同一把 advisory lock（`pg_advisory_xact_lock(hashtext('exam_draw_questions'))`），所以抽題與管理操作不會同時進行（彼此會排隊，通常不到一瞬間）。列表是純讀取，不取鎖（與舊 `admin_list_questions` 一致）。
@@ -66,7 +66,7 @@
 
 ### 為什麼要停
 
-舊抽選器與舊管理頁用「共用密碼」，不看登入身分，是繞過「只有客服部」規則的漏洞（階段 2 已記錄，退役前要處理）。
+舊抽選器與舊管理頁用「共用密碼」，不看登入身分，是繞過「只有客戶關係部門」規則的漏洞（階段 2 已記錄，退役前要處理）。
 
 ### 實證：新系統沒有呼叫舊的密碼函式
 
@@ -86,7 +86,7 @@
 
 ### 停用步驟（之後老闆同意才做）
 
-1. 先跑 `bank_verify_fake.sql` 確認全部通過，並請客服部試用新題庫管理頁確認好用。
+1. 先跑 `bank_verify_fake.sql` 確認全部通過，並請客戶關係部門試用新題庫管理頁確認好用。
 2. Supabase SQL Editor → New query → 貼上 `bank_retire_legacy.sql` 整份 → Run。它只做一件事：對 8 個舊函式（`list_categories(text)`、`draw_questions(text, text[])`、`admin_login(text)`、`admin_list_questions(text)`、`admin_save_question(text, bigint, text, text, text, jsonb)`、`admin_delete_question(text, bigint)`、`admin_rename_category(text, text, text)`、`admin_reset(text, text)`）收回 `anon` 的 execute。
 3. 結果：舊抽選器與舊管理頁完全無法運作。**不刪除任何函式、不動 `app_secret`（密碼雜湊）、不動題庫資料。**
 4. 提醒：`assess_verify_fake.sql` 的「draw_questions 仍開放 anon 執行」那一列，停用後會顯示「失敗」，這是預期（那是停用前的驗證），其他列不受影響。

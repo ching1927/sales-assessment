@@ -113,7 +113,7 @@
     return dualInfo(a) && (Number(slot) === 1 || Number(slot) === 2) ? '考官' + Number(slot) : '';
   }
 
-  // 每題得分列：核心題組依 seq 在前，加考題在後。非客服部（showTitle 不為 true）完全不帶 title 欄位。
+  // 每題得分列：核心題組依 seq 在前，加考題在後。非客戶關係部門（showTitle 不為 true）完全不帶 title 欄位。
   function itemRows(items, opts) {
     var showTitle = !!(opts && opts.showTitle);
     var sorted = (items || []).slice().sort(function (a, b) {
@@ -132,7 +132,7 @@
       if (opts && opts.dual && !it.isExtra) { var sl = slotLabel(opts.dual, it.slot); if (sl) row.slot = Number(it.slot); }
       if (showTitle) {
         row.title = it.title || '';
-        // 三級制面向備註（只有客服部的資料才帶；舊單沒有就不加這個欄位）
+        // 三級制面向備註（只有客戶關係部門的資料才帶；舊單沒有就不加這個欄位）
         var notes = G3 ? G3.reportNotes(it.levels, it.dimNotes) : [];
         if (notes.length) row.notes = notes;
         // 題組備註（整個題組一則；只有完整版的店長／主管 PDF 才帶，opts.showNote；沒有備註就沒有這個欄位）

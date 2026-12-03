@@ -4,7 +4,7 @@
 -- ⚠️ 尚未執行，待老闆同意後才在 Supabase 執行（且必須先執行過 roster_schema.sql、accounts_schema.sql）。
 --
 -- 怎麼跑：Supabase SQL Editor → New query → 貼上整份 → Run。
--- 做了什麼：begin 之後，先「在這個交易內」把 app_users 清空（為了讓客服部人數可控；
+-- 做了什麼：begin 之後，先「在這個交易內」把 app_users 清空（為了讓客戶關係部門人數可控；
 --   真實帳號只是在交易內暫時看不到，rollback 後完整復原），再建立假門市／假員工／假帳號，
 --   跑完所有驗證，把結果記在暫存表，最後 rollback（假資料與交易內的刪除全部消失）。
 -- 假信箱：accounts_schema.sql 規定信箱必須以 @2motor.tw 結尾，用 example.invalid 會被拒，
@@ -119,7 +119,7 @@ do $$
 begin
   perform set_config('request.jwt.claims', '', true);
 
-  -- 交易內暫時清空 app_users（沒有登入者＝護欄不啟動），讓客服部人數完全由假資料決定。
+  -- 交易內暫時清空 app_users（沒有登入者＝護欄不啟動），讓客戶關係部門人數完全由假資料決定。
   -- 這個刪除只存在於本交易，rollback 後真實帳號原封不動。
   delete from public.app_users;
 
@@ -141,20 +141,20 @@ end
 $$;
 
 -- ============================================================
--- 區段 A：客服部新增、修改、移除一般帳號，操作紀錄正確
+-- 區段 A：客戶關係部門新增、修改、移除一般帳號，操作紀錄正確
 -- ============================================================
 do $$
 declare
   a1 text := 'vr-admin1@2motor.tw';
 begin
-  perform pg_temp.vr_eq('A','客服部新增一般帳號','OK',
+  perform pg_temp.vr_eq('A','客戶關係部門新增一般帳號','OK',
     pg_temp.vr_as('authenticated', a1,
       $q$insert into public.app_users (email, role, store_code) values ('vr-new@2motor.tw', 'store_manager', 'ZZ-A2')$q$, false));
-  perform pg_temp.vr_eq('A','客服部修改角色（店長→主管）','1',
+  perform pg_temp.vr_eq('A','客戶關係部門修改角色（店長→主管）','1',
     pg_temp.vr_as('authenticated', a1,
       $q$with u as (update public.app_users set role = 'hq_viewer', store_code = null
                     where email = 'vr-new@2motor.tw' returning 1) select count(*)::text from u$q$, true));
-  perform pg_temp.vr_eq('A','客服部移除一般帳號','1',
+  perform pg_temp.vr_eq('A','客戶關係部門移除一般帳號','1',
     pg_temp.vr_as('authenticated', a1,
       $q$with d as (delete from public.app_users where email = 'vr-new@2motor.tw' returning 1)
          select count(*)::text from d$q$, true));
@@ -180,56 +180,56 @@ end
 $$;
 
 -- ============================================================
--- 區段 B：至少保留一位客服部／不能移除或降級自己
--- 起始：vr-admin1、vr-admin2 兩位客服部
+-- 區段 B：至少保留一位客戶關係部門／不能移除或降級自己
+-- 起始：vr-admin1、vr-admin2 兩位客戶關係部門
 -- ============================================================
 do $$
 declare
   a1 text := 'vr-admin1@2motor.tw';
   v_cnt text := $q$select count(*)::text from public.app_users where role = 'cs_admin'$q$;
 begin
-  perform pg_temp.vr_eq('B','前提：客服部有 2 位','2', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('B','前提：客戶關係部門有 2 位','2', pg_temp.vr_q1(v_cnt));
 
-  perform pg_temp.vr_eq('B','有第二位客服部時，可移除另一位（不是自己）','1',
+  perform pg_temp.vr_eq('B','有第二位客戶關係部門時，可移除另一位（不是自己）','1',
     pg_temp.vr_as('authenticated', a1,
       $q$with d as (delete from public.app_users where email = 'vr-admin2@2motor.tw' returning 1)
          select count(*)::text from d$q$, true));
-  perform pg_temp.vr_eq('B','移除後客服部剩 1 位','1', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('B','移除後客戶關係部門剩 1 位','1', pg_temp.vr_q1(v_cnt));
 
-  -- 只剩最後一位：刪除、降級都被擋（訊息為「至少要保留一位客服部」）
-  perform pg_temp.vr_lk('B','最後一位客服部被刪除 → 被拒','報錯，訊息含：至少要保留一位客服部',
+  -- 只剩最後一位：刪除、降級都被擋（訊息為「至少要保留一位客戶關係部門」）
+  perform pg_temp.vr_lk('B','最後一位客戶關係部門被刪除 → 被拒','報錯，訊息含：至少要保留一位客戶關係部門',
     pg_temp.vr_as('authenticated', a1,
       $q$delete from public.app_users where email = 'vr-admin1@2motor.tw'$q$, false),
-    '%至少要保留一位客服部%');
-  perform pg_temp.vr_lk('B','最後一位客服部被降級 → 被拒','報錯，訊息含：至少要保留一位客服部',
+    '%至少要保留一位客戶關係部門%');
+  perform pg_temp.vr_lk('B','最後一位客戶關係部門被降級 → 被拒','報錯，訊息含：至少要保留一位客戶關係部門',
     pg_temp.vr_as('authenticated', a1,
       $q$update public.app_users set role = 'hq_viewer' where email = 'vr-admin1@2motor.tw'$q$, false),
-    '%至少要保留一位客服部%');
-  perform pg_temp.vr_eq('B','被拒後最後一位客服部仍在','1', pg_temp.vr_q1(v_cnt));
+    '%至少要保留一位客戶關係部門%');
+  perform pg_temp.vr_eq('B','被拒後最後一位客戶關係部門仍在','1', pg_temp.vr_q1(v_cnt));
 
   -- 補回第二位（由 admin1 新增）
-  perform pg_temp.vr_eq('B','客服部新增第二位客服部','OK',
+  perform pg_temp.vr_eq('B','客戶關係部門新增第二位客戶關係部門','OK',
     pg_temp.vr_as('authenticated', a1,
       $q$insert into public.app_users (email, role) values ('vr-admin2@2motor.tw', 'cs_admin')$q$, false));
 
-  -- 有第二位時：自己移除、自己降級仍被擋（訊息為「不能移除或降級自己的客服部身分」）
-  perform pg_temp.vr_lk('B','客服部移除自己 → 被拒','報錯，訊息含：不能移除或降級自己的客服部身分',
+  -- 有第二位時：自己移除、自己降級仍被擋（訊息為「不能移除或降級自己的客戶關係部門身分」）
+  perform pg_temp.vr_lk('B','客戶關係部門移除自己 → 被拒','報錯，訊息含：不能移除或降級自己的客戶關係部門身分',
     pg_temp.vr_as('authenticated', a1,
       $q$delete from public.app_users where email = 'vr-admin1@2motor.tw'$q$, false),
-    '%不能移除或降級自己的客服部身分%');
-  perform pg_temp.vr_lk('B','客服部把自己降級 → 被拒','報錯，訊息含：不能移除或降級自己的客服部身分',
+    '%不能移除或降級自己的客戶關係部門身分%');
+  perform pg_temp.vr_lk('B','客戶關係部門把自己降級 → 被拒','報錯，訊息含：不能移除或降級自己的客戶關係部門身分',
     pg_temp.vr_as('authenticated', a1,
       $q$update public.app_users set role = 'hq_viewer' where email = 'vr-admin1@2motor.tw'$q$, false),
-    '%不能移除或降級自己的客服部身分%');
-  perform pg_temp.vr_eq('B','被拒後兩位客服部都還在','2', pg_temp.vr_q1(v_cnt));
+    '%不能移除或降級自己的客戶關係部門身分%');
+  perform pg_temp.vr_eq('B','被拒後兩位客戶關係部門都還在','2', pg_temp.vr_q1(v_cnt));
 
-  perform pg_temp.vr_lk('B','客服部把自己的信箱改掉（等於移除自己）→ 被拒','報錯，訊息含：不能移除或降級自己的客服部身分',
+  perform pg_temp.vr_lk('B','客戶關係部門把自己的信箱改掉（等於移除自己）→ 被拒','報錯，訊息含：不能移除或降級自己的客戶關係部門身分',
     pg_temp.vr_as('authenticated', a1,
       $q$update public.app_users set email = 'vr-admin1b@2motor.tw' where email = 'vr-admin1@2motor.tw'$q$, false),
-    '%不能移除或降級自己的客服部身分%');
+    '%不能移除或降級自己的客戶關係部門身分%');
   perform pg_temp.vr_eq('B','自己的信箱被拒後沒有變','1',
     pg_temp.vr_q1($q$select count(*)::text from public.app_users where email = 'vr-admin1@2motor.tw'$q$));
-  perform pg_temp.vr_eq('B','客服部改另一位客服部的信箱（不是自己）→ 允許','1',
+  perform pg_temp.vr_eq('B','客戶關係部門改另一位客戶關係部門的信箱（不是自己）→ 允許','1',
     pg_temp.vr_as('authenticated', a1,
       $q$with u as (update public.app_users set email = 'vr-admin2b@2motor.tw' where email = 'vr-admin2@2motor.tw' returning 1)
          select count(*)::text from u$q$, true));
@@ -243,18 +243,18 @@ begin
       $q$with u as (update public.app_users set employee_id = 'MI-9802'
                     where email = 'vr-admin1@2motor.tw' returning 1) select count(*)::text from u$q$, true));
 
-  perform pg_temp.vr_lk('B','一次降級全部客服部（同一語句）→ 被拒','報錯，訊息含：至少要保留一位客服部',
+  perform pg_temp.vr_lk('B','一次降級全部客戶關係部門（同一語句）→ 被拒','報錯，訊息含：至少要保留一位客戶關係部門',
     pg_temp.vr_as('authenticated', a1,
       $q$update public.app_users set role = 'hq_viewer' where role = 'cs_admin'$q$, false),
-    '%至少要保留一位客服部%');
-  perform pg_temp.vr_eq('B','整批被拒後客服部仍是 2 位','2', pg_temp.vr_q1(v_cnt));
+    '%至少要保留一位客戶關係部門%');
+  perform pg_temp.vr_eq('B','整批被拒後客戶關係部門仍是 2 位','2', pg_temp.vr_q1(v_cnt));
 
-  perform pg_temp.vr_eq('B','降級另一位客服部（不是自己、仍剩 1 位）→ 允許','1',
+  perform pg_temp.vr_eq('B','降級另一位客戶關係部門（不是自己、仍剩 1 位）→ 允許','1',
     pg_temp.vr_as('authenticated', a1,
       $q$with u as (update public.app_users set role = 'hq_viewer' where email = 'vr-admin2@2motor.tw' returning 1)
          select count(*)::text from u$q$, true));
-  perform pg_temp.vr_eq('B','降級後客服部剩 1 位','1', pg_temp.vr_q1(v_cnt));
-  perform pg_temp.vr_eq('B','把另一位升回客服部 → 允許（客服部回到 2 位）','2',
+  perform pg_temp.vr_eq('B','降級後客戶關係部門剩 1 位','1', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('B','把另一位升回客戶關係部門 → 允許（客戶關係部門回到 2 位）','2',
     (select case when pg_temp.vr_as('authenticated', a1,
         $q$with u as (update public.app_users set role = 'cs_admin' where email = 'vr-admin2@2motor.tw' returning 1)
            select count(*)::text from u$q$, true) = '1'
@@ -339,15 +339,15 @@ begin
   v_audit_total := pg_temp.vr_q1($q$select count(*)::text from public.app_users_audit$q$);
   perform pg_temp.vr_rec('D','前提：操作紀錄表內有資料（讓「看不到」有意義）','> 0', v_audit_total, v_audit_total::int > 0);
 
-  -- 客服部：可讀；但連客服部也不能寫操作紀錄
-  perform pg_temp.vr_eq('D','客服部：可讀操作紀錄','true',
+  -- 客戶關係部門：可讀；但連客戶關係部門也不能寫操作紀錄
+  perform pg_temp.vr_eq('D','客戶關係部門：可讀操作紀錄','true',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw',
       $q$select (count(*) > 0)::text from public.app_users_audit$q$, true));
-  perform pg_temp.vr_lk('D','客服部：不能 insert 操作紀錄','報錯，訊息含：permission denied',
+  perform pg_temp.vr_lk('D','客戶關係部門：不能 insert 操作紀錄','報錯，訊息含：permission denied',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw', s_ins, false), '%permission denied%');
-  perform pg_temp.vr_lk('D','客服部：不能 update 操作紀錄','報錯，訊息含：permission denied',
+  perform pg_temp.vr_lk('D','客戶關係部門：不能 update 操作紀錄','報錯，訊息含：permission denied',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw', s_upd, false), '%permission denied%');
-  perform pg_temp.vr_lk('D','客服部：不能 delete 操作紀錄','報錯，訊息含：permission denied',
+  perform pg_temp.vr_lk('D','客戶關係部門：不能 delete 操作紀錄','報錯，訊息含：permission denied',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw', s_del, false), '%permission denied%');
 
   -- 店長、主管、有登入但沒有帳號
@@ -401,7 +401,7 @@ begin
     pg_temp.vr_as('service_role', null, s_del, false), '%permission denied%');
   perform pg_temp.vr_lk('D','service_role：不能 truncate 操作紀錄','報錯，訊息含：permission denied',
     pg_temp.vr_as('service_role', null, $q$truncate public.app_users_audit$q$, false), '%permission denied%');
-  perform pg_temp.vr_lk('D','客服部：不能 truncate 操作紀錄','報錯，訊息含：permission denied',
+  perform pg_temp.vr_lk('D','客戶關係部門：不能 truncate 操作紀錄','報錯，訊息含：permission denied',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw', $q$truncate public.app_users_audit$q$, false), '%permission denied%');
 
   -- 第二道鎖：連擁有者（postgres）直接 update／delete／truncate 也被觸發器擋下
@@ -425,11 +425,11 @@ $$;
 -- ============================================================
 do $$
 begin
-  perform pg_temp.vr_eq('G','客服部：accounts_list 看到全部假帳號（筆數與 app_users 相同）',
+  perform pg_temp.vr_eq('G','客戶關係部門：accounts_list 看到全部假帳號（筆數與 app_users 相同）',
     pg_temp.vr_q1($q$select count(*)::text from public.app_users where email like 'vr-%'$q$),
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw',
       $q$select count(*)::text from public.accounts_list where email like 'vr-%'$q$, true));
-  perform pg_temp.vr_eq('G','客服部：accounts_list 帶出員編、暱稱、姓名','MI-9802/VR暱稱乙/VR測試乙',
+  perform pg_temp.vr_eq('G','客戶關係部門：accounts_list 帶出員編、暱稱、姓名','MI-9802/VR暱稱乙/VR測試乙',
     pg_temp.vr_as('authenticated','vr-admin1@2motor.tw',
       $q$select employee_id || '/' || nickname || '/' || full_name from public.accounts_list
          where email = 'vr-admin1@2motor.tw'$q$, true));
@@ -459,30 +459,30 @@ declare
 begin
   perform pg_temp.vr_eq('E','前提：沒有登入者時 roster_my_email() 為空','(null)',
     pg_temp.vr_as('postgres', null, $q$select public.roster_my_email()$q$, true));
-  perform pg_temp.vr_eq('E','前提：目前客服部有 2 位','2', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('E','前提：目前客戶關係部門有 2 位','2', pg_temp.vr_q1(v_cnt));
 
-  perform pg_temp.vr_eq('E','沒有登入者：可一次刪掉全部客服部（含最後一位，緊急修復用）','2',
+  perform pg_temp.vr_eq('E','沒有登入者：可一次刪掉全部客戶關係部門（含最後一位，緊急修復用）','2',
     pg_temp.vr_as('postgres', null,
       $q$with d as (delete from public.app_users where role = 'cs_admin' returning 1)
          select count(*)::text from d$q$, true));
-  perform pg_temp.vr_eq('E','刪除後客服部為 0 位','0', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('E','刪除後客戶關係部門為 0 位','0', pg_temp.vr_q1(v_cnt));
   perform pg_temp.vr_eq('E','操作紀錄仍寫入：這兩筆 delete 的 by_email 為 (SQL Editor)','2',
     pg_temp.vr_q1($q$select count(*)::text from public.app_users_audit
                      where email in ('vr-admin1@2motor.tw', 'vr-admin2@2motor.tw')
                        and action = 'delete' and by_email = '(SQL Editor)'$q$));
 
-  perform pg_temp.vr_eq('E','沒有登入者：補回客服部（緊急修復）','OK',
+  perform pg_temp.vr_eq('E','沒有登入者：補回客戶關係部門（緊急修復）','OK',
     pg_temp.vr_as('postgres', null,
       $q$insert into public.app_users (email, role) values ('vr-emerg@2motor.tw', 'cs_admin')$q$, false));
   perform pg_temp.vr_eq('E','補回那筆的操作紀錄：by_email 為 (SQL Editor)、action 為 insert','(SQL Editor)/insert',
     pg_temp.vr_q1($q$select by_email || '/' || action from public.app_users_audit
                      where email = 'vr-emerg@2motor.tw'$q$));
 
-  perform pg_temp.vr_eq('E','沒有登入者：可把唯一的客服部降級（護欄不啟動）','1',
+  perform pg_temp.vr_eq('E','沒有登入者：可把唯一的客戶關係部門降級（護欄不啟動）','1',
     pg_temp.vr_as('postgres', null,
       $q$with u as (update public.app_users set role = 'hq_viewer' where email = 'vr-emerg@2motor.tw' returning 1)
          select count(*)::text from u$q$, true));
-  perform pg_temp.vr_eq('E','降級後客服部為 0 位','0', pg_temp.vr_q1(v_cnt));
+  perform pg_temp.vr_eq('E','降級後客戶關係部門為 0 位','0', pg_temp.vr_q1(v_cnt));
 
   perform pg_temp.vr_lk('E','沒有登入者：新增 example.invalid 信箱仍被拒','報錯，訊息含：只收公司信箱（@2motor.tw）',
     pg_temp.vr_as('postgres', null,
@@ -537,7 +537,7 @@ begin
     pg_temp.vr_q1($q$select string_agg(column_name, ',' order by ordinal_position)
                      from information_schema.columns
                      where table_schema = 'public' and table_name = 'app_users_audit'$q$));
-  perform pg_temp.vr_eq('F','app_users_audit 已啟用 RLS 且只有 1 條 policy（客服部讀）','true/accounts_audit_select_cs',
+  perform pg_temp.vr_eq('F','app_users_audit 已啟用 RLS 且只有 1 條 policy（客戶關係部門讀）','true/accounts_audit_select_cs',
     pg_temp.vr_q1($q$select c.relrowsecurity::text || '/' || (select string_agg(policyname, ',')
                        from pg_policies where schemaname = 'public' and tablename = 'app_users_audit')
                      from pg_class c where c.oid = 'public.app_users_audit'::regclass$q$));

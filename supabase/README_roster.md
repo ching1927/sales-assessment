@@ -16,7 +16,7 @@
 
 檔案：`roster_line_schema.sql`（結構）、`roster_line_verify_fake.sql`（假資料驗證）、`import/gen_line_import.js`（產生匯入檔）、`import/import_line.local.sql`（匯入檔，含真實姓名，只放本機）。
 
-新增內容：職稱「技師」「公務機」（不納入考核、免健檢，各名單都靠 `include_in_assessment` 自動排除）、員編放寬為 MI／PT／OF（公務機 OF-0001 起）、新表 `line_accounts`（12 個官方 LINE）與 `line_access`（誰有哪個 LINE 的回覆權限）、函式 `roster_set_line_access`。權限：客服部讀增改刪；總公司主管只讀全部；店長只讀自己門市人員；其他人與未登入沒有權限。
+新增內容：職稱「技師」「公務機」（不納入考核、免健檢，各名單都靠 `include_in_assessment` 自動排除）、員編放寬為 MI／PT／OF（公務機 OF-0001 起）、新表 `line_accounts`（12 個官方 LINE）與 `line_access`（誰有哪個 LINE 的回覆權限）、函式 `roster_set_line_access`。權限：客戶關係部門讀增改刪；總公司主管只讀全部；店長只讀自己門市人員；其他人與未登入沒有權限。
 
 ### 老闆照這個順序在 Supabase SQL Editor 執行（每一步貼上 → Run → 看到 Success 再做下一步）
 
@@ -63,7 +63,7 @@ select job_title, count(*) from public.employees
 
 | 身分 | stores | employees／檢視 | app_users |
 |---|---|---|---|
-| 客服部 cs_admin | 讀、增、改、刪 | 讀、增、改、刪 | 讀、增、改、刪（全部） |
+| 客戶關係部門 cs_admin | 讀、增、改、刪 | 讀、增、改、刪 | 讀、增、改、刪（全部） |
 | 總公司主管 hq_viewer | 只讀全部 | 只讀全部 | 只讀自己那一列 |
 | 店長 store_manager | 只讀自己門市 | 只讀自己門市 | 只讀自己那一列 |
 | 有 Google 登入但沒有 app_users 對應 | 看不到 | 看不到 | 看不到 |
@@ -87,7 +87,7 @@ select set_config('request.jwt.claims',
 rollback;
 ```
 
-### 1. 客服部（cs.test1@example.invalid）
+### 1. 客戶關係部門（cs.test1@example.invalid）
 
 ```sql
 select count(*) from public.employees;                 -- 預期 15
@@ -151,7 +151,7 @@ insert into public.employees (id, nickname, store_code, job_title)
 rollback;
 ```
 
-另測大小寫：信箱寫成 `"CS.Test1@Example.Invalid"`，預期仍被視為客服部（看到 15 筆）。
+另測大小寫：信箱寫成 `"CS.Test1@Example.Invalid"`，預期仍被視為客戶關係部門（看到 15 筆）。
 
 ### 5. 未登入（anon）
 
@@ -167,7 +167,7 @@ rollback;
 
 不該發生：回傳任何資料列（連 0 以外的數字都不行）。
 
-### 6. 約束檢查（用客服部身分或直接以管理者身分）
+### 6. 約束檢查（用客戶關係部門身分或直接以管理者身分）
 
 ```sql
 -- 預期都報錯（check 約束）：

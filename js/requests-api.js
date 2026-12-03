@@ -32,7 +32,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }
@@ -76,8 +76,8 @@
       });
     },
 
-    // ---- 讀取（RLS 已依角色過濾：客服部、主管全部，店長自己門市）----
-    // withEmails：只有客服部才取回報人與處理人信箱（requested_by、handled_by）；店長與主管不取
+    // ---- 讀取（RLS 已依角色過濾：客戶關係部門、主管全部，店長自己門市）----
+    // withEmails：只有客戶關係部門才取回報人與處理人信箱（requested_by、handled_by）；店長與主管不取
     loadRequests: function (withEmails) {
       var cols = 'id,kind,employee_id,employee_label,store_code,' + (withEmails ? 'requested_by,' : '') + 'requested_role,desired_dates,video_done,note,improvement_ticket_id,status,scheduled_at,reply_note,' + (withEmails ? 'handled_by,' : '') + 'cancel_by,cancel_reason,assessment_id,mgr_seen,created_at,updated_at';
       return pageAll(function (from, to) {
@@ -86,13 +86,13 @@
           .order('created_at', { ascending: false }).order('id').range(from, to);
       });
     },
-    // 寄信紀錄（只有客服部能讀）；不取信件內文，只取最近 MAIL_LIMIT 筆
+    // 寄信紀錄（只有客戶關係部門能讀）；不取信件內文，只取最近 MAIL_LIMIT 筆
     loadMail: function () {
       return wrap(sb.from('mail_outbox')
         .select('id,kind,request_id,to_emails,subject,status,last_error,created_at,updated_at')
         .order('created_at', { ascending: false }).order('id').limit(MAIL_LIMIT)).then(function (r) { return r.data || []; });
     },
-    // 待開通回覆權限清單（只有客服部用；RLS：客服部、總公司主管全部，店長自己門市）。不取 done_by（操作人信箱）
+    // 待開通回覆權限清單（只有客戶關係部門用；RLS：客戶關係部門、總公司主管全部，店長自己門市）。不取 done_by（操作人信箱）
     loadActivations: function () {
       return pageAll(function (from, to) {
         return sb.from('reply_activations')
@@ -142,7 +142,7 @@
     mailSync: function () {
       return wrap(sb.rpc('mail_outbox_sync'));
     },
-    // 客服部在 LINE 官方帳號開通後留紀錄（待開通 -> 已開通，資料庫記日期與操作人；已開通者會被拒絕）
+    // 客戶關係部門在 LINE 官方帳號開通後留紀錄（待開通 -> 已開通，資料庫記日期與操作人；已開通者會被拒絕）
     markActivationDone: function (id) {
       return wrap(sb.rpc('activation_mark_done', { p_id: id }));
     }

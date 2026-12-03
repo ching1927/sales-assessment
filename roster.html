@@ -214,7 +214,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
   var OTHER = '__other';
   var POSITIONS = ['店長', '業務', '收車業務', '業務/助理', '助理', '工讀', '技師', '公務機'];
   var DEFAULT_INC = { '業務': true, '收車業務': true, '業務/助理': true, '店長': false, '助理': false, '工讀': false, '技師': false, '公務機': false };
-  var ROLE_LABEL = { cs_admin: '客服部', hq_viewer: '總公司主管', store_manager: '店長' };
+  var ROLE_LABEL = { cs_admin: '客戶關係部門', hq_viewer: '總公司主管', store_manager: '店長' };
   var TAG = { '新人': 'new', '正式': 'reg', '未填到職日': 'unk' };
   var ID_RE = /^(MI|PT|OF)-[0-9]{4}$/;
 
@@ -324,7 +324,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
       lines = r[0]; access = LineCore.groupAccess(r[1]); lineOk = true;
     }, function () {
       lines = []; access = {}; lineOk = false;
-      showMsg('官方 LINE 回覆權限讀取失敗（其他欄位正常），請重新整理頁面；若持續發生請聯絡客服部。');
+      showMsg('官方 LINE 回覆權限讀取失敗（其他欄位正常），請重新整理頁面；若持續發生請聯絡客戶關係部門。');
     });
     return Promise.all([Api.loadStores(), Api.loadEmployees(), lineLoad]).then(function (r) {
       stores = r[0]; people = r[1];
@@ -372,7 +372,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
       }
       $('whoEmail').textContent = email;
       return Api.loadMe(email).then(function (row) {
-        if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客服部。'); return; }
+        if (!row || !ROLE_LABEL[row.role]) { showBlocked('你的帳號尚未開通，請聯絡客戶關係部門。'); return; }
         me = row;
         return reload().then(function () {
           applyUI();
@@ -394,7 +394,7 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
   $('blockedLogout').addEventListener('click', doLogout);
   Api.onSignedOut(function () { goLogin(''); });
 
-  // 納入考核開關與編輯（只有客服部看得到控制項；事件也再擋一次）
+  // 納入考核開關與編輯（只有客戶關係部門看得到控制項；事件也再擋一次）
   $('tbody').addEventListener('click', function (e) {
     if (!isCS()) return;
     var t = e.target.closest('[data-toggle]');
@@ -457,10 +457,10 @@ dialog::backdrop{background:rgba(15,23,42,0.30)}
     $('fHire').value = p ? (p.hire_date || '') : '';
     $('fStatus').value = p ? p.status : '在職';
     $('fInc').value = (p ? p.include_in_assessment : !!DEFAULT_INC[$('fPos').value]) ? '1' : '0';
-    // 回覆狀態：只有客服部看得到；新增預設考核期，編輯顯示目前值（資料庫預設是已上線，所以新增一定要明確帶）
+    // 回覆狀態：只有客戶關係部門看得到；新增預設考核期，編輯顯示目前值（資料庫預設是已上線，所以新增一定要明確帶）
     $('fPeriodWrap').hidden = !isCS();
     $('fPeriod').value = p ? (p.period_status === '考核期' ? '考核期' : '已上線') : LineCore.defaultPeriod($('fPos').value);
-    // 官方 LINE 回覆權限：只有客服部、且資料讀取成功才顯示勾選框
+    // 官方 LINE 回覆權限：只有客戶關係部門、且資料讀取成功才顯示勾選框
     $('fLines').hidden = !(isCS() && lineOk);
     var have = (p && access[p.id]) || [];
     $('fLinesGrid').innerHTML = lines.map(function (l) {

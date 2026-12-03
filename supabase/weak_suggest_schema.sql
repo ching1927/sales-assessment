@@ -15,7 +15,7 @@
 --   資料表：question_dims（題組的重點面向標記）
 --   約束：question_dims_dims_valid、question_dims_pkey（主鍵）、外鍵 question_dims_question_id_fkey
 --   RLS policy：question_dims_select
---   函式（全部授權 authenticated，函式內自己驗角色，只有客服部能用）：
+--   函式（全部授權 authenticated，函式內自己驗角色，只有客戶關係部門能用）：
 --     bank_set_dims(bigint, text[])
 --     assess_weak_profile(text)
 --     assess_suggest_pool(text)
@@ -35,11 +35,11 @@
 -- 重跑不會報錯，也不會動到既有資料（包含已經勾好的面向標記）。
 --
 -- 安全設計：
---   * question_dims 開 RLS，只有客服部能 select；直接寫入（insert／update／delete／truncate）
+--   * question_dims 開 RLS，只有客戶關係部門能 select；直接寫入（insert／update／delete／truncate）
 --     對所有網頁角色一律收回，只能經 bank_set_dims 寫入。
---   * 全部函式 security definer、固定 search_path；不是客服部（含未登入、沒帳號、總公司主管、店長）
+--   * 全部函式 security definer、固定 search_path；不是客戶關係部門（含未登入、沒帳號、總公司主管、店長）
 --     一律 raise exception '沒有權限'。收回 public／anon 的 execute，只授權 authenticated。
---   * 題組名稱屬機密，assess_suggest_pool 只有客服部能呼叫。
+--   * 題組名稱屬機密，assess_suggest_pool 只有客戶關係部門能呼叫。
 --   * assess_pick 與 assess_draw 共用同一把 advisory lock
 --     （pg_advisory_xact_lock(hashtext('exam_draw_questions'))），選題、抽題、題庫管理不會同時發生。
 --
@@ -111,13 +111,13 @@ alter table public.question_dims enable row level security;
 revoke all on table public.question_dims from public, anon, authenticated;
 grant select on public.question_dims to authenticated;
 
--- 只有客服部能讀（總公司主管、店長、未開通帳號都是 0 筆；anon 連 select 權限都沒有）
+-- 只有客戶關係部門能讀（總公司主管、店長、未開通帳號都是 0 筆；anon 連 select 權限都沒有）
 drop policy if exists question_dims_select on public.question_dims;
 create policy question_dims_select on public.question_dims
   for select to authenticated
   using (public.roster_my_role() = 'cs_admin');
 
--- ---------- 3. bank_set_dims：客服部替題組勾選重點面向 ----------
+-- ---------- 3. bank_set_dims：客戶關係部門替題組勾選重點面向 ----------
 -- p_dims 空陣列＝刪除標記（回到未標記）；有內容＝新增或覆蓋（以最後一次設定為準）。
 -- 驗證：不可為 null；不可含空值；只能是 5 個面向；不可重複；最多 3 個；題組必須存在。
 -- 存入時一律依固定順序（資訊正確性、預設訊息運用、問題掌握、主動引導、風險意識）排列。
@@ -473,7 +473,7 @@ end;
 $$;
 
 -- ---------- 7. 函式權限：收回 public／anon，只授權 authenticated ----------
--- 客服部與否由函式內部檢查（bank_assert_cs／assess_assert_cs）。
+-- 客戶關係部門與否由函式內部檢查（bank_assert_cs／assess_assert_cs）。
 revoke execute on function public.bank_set_dims(bigint, text[])        from public, anon, authenticated;
 revoke execute on function public.assess_weak_profile(text)            from public, anon, authenticated;
 revoke execute on function public.assess_suggest_pool(text)            from public, anon, authenticated;

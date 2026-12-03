@@ -7,7 +7,7 @@
  *   RecentReportsCore.dateOf(r)                    成績單的時間：送出時間，沒有就用建立時間（ISO 字串）
  *   RecentReportsCore.stamp(iso)                   ISO -> 'YYYY-MM-DD HH:mm'（台北）；無法解析回 ''
  *   RecentReportsCore.taipeiDate(iso)              ISO -> 'YYYY-MM-DD'（台北日期）
- *   RecentReportsCore.visibleRows(rows, me)        依身分過濾並由新到舊排序（客服部全部；其他只有已送出；店長再限自己門市）
+ *   RecentReportsCore.visibleRows(rows, me)        依身分過濾並由新到舊排序（客戶關係部門全部；其他只有已送出；店長再限自己門市）
  *   RecentReportsCore.applyFilters(rows, f, me)    f = { store, from, to, verdict, kind, q }；日期為台北日期、起訖含當天；店長忽略門市下拉
  *   RecentReportsCore.paginate(list, shown)        -> { rows, n, total, hasMore }
  *   RecentReportsCore.countText(n, total)          '顯示 N / 共 M 筆'
@@ -17,7 +17,7 @@
  *   RecentReportsCore.checkupLabel(r)              '健檢 2026 Q3'（沒年度只有 '健檢'）
  *   RecentReportsCore.hasAdviceLink(r)             健檢且已送出才有「建議單」連結
  *   RecentReportsCore.adviceUrl(r)                 'advice.html?assessment=<id>'
- *   RecentReportsCore.canVoid(r, me)               客服部且已送出（未作廢）才能作廢
+ *   RecentReportsCore.canVoid(r, me)               客戶關係部門且已送出（未作廢）才能作廢
  *   RecentReportsCore.fmt(x) / fmtSize(bytes)      數字（四捨五入一位）／檔案大小
  *   RecentReportsCore.safeNoteUrl(u)               只接受 http／https 的備註網址，否則回 ''
  */
@@ -36,7 +36,7 @@
   }
   function taipeiDate(iso) { return stamp(iso).slice(0, 10); }
 
-  // 非客服部只看已送出（資料庫規則本來就只給這些，這裡再擋一次）；店長再限自己門市；由新到舊
+  // 非客戶關係部門只看已送出（資料庫規則本來就只給這些，這裡再擋一次）；店長再限自己門市；由新到舊
   function visibleRows(rows, me) {
     var out = (rows || []).filter(function (r) {
       if (!isCS(me) && r.status !== 'submitted') return false;

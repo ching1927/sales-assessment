@@ -1,6 +1,6 @@
 /*
  * 建議單資料層（只給 advice.html 用）：只讀。全部查詢走 js/backoffice-api.js（BackofficeApi）的既有函式，
- * 權限一律由資料庫 RLS 把關（客服部、總公司主管、該店店長；前端不做假權限，讀不到就丟白話訊息）。
+ * 權限一律由資料庫 RLS 把關（客戶關係部門、總公司主管、該店店長；前端不做假權限，讀不到就丟白話訊息）。
  * 依賴：BackofficeApi（backoffice-api.js）、AdviceCore（advice-core.js）。
  * 不查機密表（assessment_item_secrets）：建議單不需要題名，loadReportItems 的 withTitle 一律傳 false。
  * 不把成績單內容、session 寫進 console 或瀏覽器儲存。

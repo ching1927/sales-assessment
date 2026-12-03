@@ -370,7 +370,7 @@ begin
     format(v_sql, '00000000-0000-0000-0000-000000000000', '{風險意識}', v_today + 5), '%找不到改善單%');
 
   -- 成功
-  perform pg_temp.vr_ok('3 update_plan','客服部成功（open）', cs, format(v_sql, tp, '{風險意識,資訊正確性}', v_today + 7));
+  perform pg_temp.vr_ok('3 update_plan','客戶關係部門成功（open）', cs, format(v_sql, tp, '{風險意識,資訊正確性}', v_today + 7));
   perform pg_temp.vr_eq('3 update_plan','面向照固定順序存、期限已更新','資訊正確性,風險意識/' || (v_today + 7)::text,
     pg_temp.vr_q1(format(v_f, tp)));
   perform pg_temp.vr_ok('3 update_plan','重複的面向會去重', cs, format(v_sql, tp, '{風險意識,風險意識,問題掌握}', v_today + 7));
@@ -427,22 +427,22 @@ begin
   perform pg_temp.vr_deny('4 mark_coached','輔導日期晚於今天被拒','authenticated', s1, format(v_sql, tc4, v_today + 1, '備註'), '%不可晚於今天%');
   perform pg_temp.vr_deny('4 mark_coached','輔導日期早於開單日被拒','authenticated', s1, format(v_sql, tc4, v_today - 1, '備註'), '%不可早於開單日%');
   perform pg_temp.vr_deny('4 mark_coached','輔導日期為 null 被拒','authenticated', s1, format(v_sql, tc4, null, '備註'), '%輔導日期不可空白%');
-  perform pg_temp.vr_deny('4 mark_coached','已結案（closed）的單被拒（客服部）','authenticated', cs, format(v_sql, tcx, v_today, '備註'), '%待改善或已輔導%');
+  perform pg_temp.vr_deny('4 mark_coached','已結案（closed）的單被拒（客戶關係部門）','authenticated', cs, format(v_sql, tcx, v_today, '備註'), '%待改善或已輔導%');
   perform pg_temp.vr_deny('4 mark_coached','已結案的單被拒（店長，回通用訊息）','authenticated', s1, format(v_sql, tcx, v_today, '備註'), '%找不到這張改善單或沒有權限%');
   perform pg_temp.vr_deny('4 mark_coached','已取消的單被拒（店長，回通用訊息，不洩漏存在）','authenticated', s1, format(v_sql, tcn, v_today, '備註'), '%找不到這張改善單或沒有權限%');
   perform pg_temp.vr_deny('4 mark_coached','不存在的單被拒（店長，與已取消單同一句通用訊息）','authenticated', s1,
     format(v_sql, '00000000-0000-0000-0000-000000000000', v_today, '備註'), '%找不到這張改善單或沒有權限%');
-  perform pg_temp.vr_deny('4 mark_coached','已取消的單被拒（客服部，狀態用中文）','authenticated', cs, format(v_sql, tcn, v_today, '備註'), '%待改善或已輔導（目前：已取消）');
-  perform pg_temp.vr_eq('4 mark_coached','客服部看到的錯誤訊息不含英文狀態值','false',
+  perform pg_temp.vr_deny('4 mark_coached','已取消的單被拒（客戶關係部門，狀態用中文）','authenticated', cs, format(v_sql, tcn, v_today, '備註'), '%待改善或已輔導（目前：已取消）');
+  perform pg_temp.vr_eq('4 mark_coached','客戶關係部門看到的錯誤訊息不含英文狀態值','false',
     (pg_temp.vr_as('authenticated', cs, format(v_sql, tcx, v_today, '備註'), false) ~* '(open|coached|closed|cancelled)')::text);
 
   -- 成功
   perform pg_temp.vr_ok('4 mark_coached','自己門市的店長成功', s1, format(v_sql, tc1, v_today, '  已面談，重點：主動引導  '));
   perform pg_temp.vr_eq('4 mark_coached','店長成功：狀態／日期／操作人／備註（已去前後空白）／時間',
     'coached/' || v_today::text || '/vr-sm1@2motor.tw/已面談，重點：主動引導/true', pg_temp.vr_q1(format(v_f, tc1)));
-  perform pg_temp.vr_ok('4 mark_coached','客服部成功', cs, format(v_sql, tc2, v_today, '客服部代填'));
-  perform pg_temp.vr_eq('4 mark_coached','客服部成功：操作人是客服部信箱',
-    'coached/' || v_today::text || '/vr-cs1@2motor.tw/客服部代填/true', pg_temp.vr_q1(format(v_f, tc2)));
+  perform pg_temp.vr_ok('4 mark_coached','客戶關係部門成功', cs, format(v_sql, tc2, v_today, '客戶關係部門代填'));
+  perform pg_temp.vr_eq('4 mark_coached','客戶關係部門成功：操作人是客戶關係部門信箱',
+    'coached/' || v_today::text || '/vr-cs1@2motor.tw/客戶關係部門代填/true', pg_temp.vr_q1(format(v_f, tc2)));
   perform pg_temp.vr_ok('4 mark_coached','超長備註（5000 字）成功', s1,
     format($q$select public.improve_mark_coached(%L::uuid, %L::date, repeat('字', 5000))$q$, tc3, v_today));
   perform pg_temp.vr_eq('4 mark_coached','超長備註完整存入（不限字數）','coached/5000',
@@ -498,11 +498,11 @@ begin
   perform pg_temp.vr_deny('5 close','anon 被拒（沒有 execute 權限）','anon', null, format(v_sql, tk1, rc_good, null), '%permission denied%');
   perform pg_temp.vr_eq('5 close','被拒之後單仍是 open','open', pg_temp.vr_q1(format('select status from public.improvement_tickets where id = %L', tk1)));
 
-  perform pg_temp.vr_ok('5 close','客服部：複檢「及格」→ 結案成功', cs, format(v_sql, tk1, rc_good, '  複檢通過  '));
+  perform pg_temp.vr_ok('5 close','客戶關係部門：複檢「及格」→ 結案成功', cs, format(v_sql, tk1, rc_good, '  複檢通過  '));
   perform pg_temp.vr_eq('5 close','結案欄位：狀態／操作人／連到複檢成績單／備註（去空白）／時間',
     'closed/vr-cs1@2motor.tw/true/複檢通過/true', pg_temp.vr_q1(format(v_f, rc_good, tk1)));
   perform pg_temp.vr_deny('5 close','已結案的單不能再結案','authenticated', cs, format(v_sql, tk1, rc_good, null), '%待改善或已輔導%');
-  perform pg_temp.vr_ok('5 close','客服部：複檢「優秀」→ 結案成功（不填備註）', cs, format(v_sql, tk2, rc_exc, null));
+  perform pg_temp.vr_ok('5 close','客戶關係部門：複檢「優秀」→ 結案成功（不填備註）', cs, format(v_sql, tk2, rc_exc, null));
   perform pg_temp.vr_eq('5 close','不填備註時 close_note 為空','closed/vr-cs1@2motor.tw/true/無/true',
     pg_temp.vr_q1(format(v_f, rc_exc, tk2)));
 
@@ -546,10 +546,10 @@ begin
   perform pg_temp.vr_deny('6 cancel','已結案的單被拒','authenticated', cs, format(v_sql, txc, '考生離職'), '%待改善或已輔導%');
   perform pg_temp.vr_eq('6 cancel','被拒之後單仍是 open','open', pg_temp.vr_q1(format('select status from public.improvement_tickets where id = %L', tx3)));
 
-  perform pg_temp.vr_ok('6 cancel','客服部取消 open 的單成功', cs, format(v_sql, tx1, '  考生已離職  '));
+  perform pg_temp.vr_ok('6 cancel','客戶關係部門取消 open 的單成功', cs, format(v_sql, tx1, '  考生已離職  '));
   perform pg_temp.vr_eq('6 cancel','取消欄位：狀態／操作人／原因（去空白）／時間','cancelled/vr-cs1@2motor.tw/考生已離職/true',
     pg_temp.vr_q1(format(v_f, tx1)));
-  perform pg_temp.vr_ok('6 cancel','客服部取消 coached 的單成功', cs, format(v_sql, tx2, '轉調他店'));
+  perform pg_temp.vr_ok('6 cancel','客戶關係部門取消 coached 的單成功', cs, format(v_sql, tx2, '轉調他店'));
   perform pg_temp.vr_eq('6 cancel','coached 單取消後欄位正確','cancelled/vr-cs1@2motor.tw/轉調他店/true', pg_temp.vr_q1(format(v_f, tx2)));
   perform pg_temp.vr_deny('6 cancel','已取消的單不能再取消','authenticated', cs, format(v_sql, tx1, '再取消'), '%待改善或已輔導%');
 exception when others then
@@ -611,7 +611,7 @@ begin
 
   for r in
     select * from (values
-      ('客服部',        'vr-cs1@2motor.tw',    '4', '4', '21'),
+      ('客戶關係部門',        'vr-cs1@2motor.tw',    '4', '4', '21'),
       ('總公司主管',    'vr-hq@2motor.tw',     '3', '3', '21'),
       ('店長（門市丙）','vr-sm1@2motor.tw',    '1', '1', '14'),
       ('店長（門市丁）','vr-sm2@2motor.tw',    '2', '2', '7'),
@@ -628,14 +628,14 @@ begin
       where pg_temp.vr_as('anon', null, t.sql, true) like 'ERROR: permission denied%'));
 
   -- 直接寫入一律被拒
-  perform pg_temp.vr_deny('7 直接寫入','客服部直接 insert 被拒','authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('7 直接寫入','客戶關係部門直接 insert 被拒','authenticated', 'vr-cs1@2motor.tw',
     format($q$insert into public.improvement_tickets (assessment_id, employee_id, store_code, due_date)
               values (%L, 'MI-9701', 'ZZ-B1', current_date)$q$, s1a), '%permission denied%');
-  perform pg_temp.vr_deny('7 直接寫入','客服部直接 update 被拒','authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('7 直接寫入','客戶關係部門直接 update 被拒','authenticated', 'vr-cs1@2motor.tw',
     format($q$update public.improvement_tickets set status = 'closed' where id = %L$q$, m1), '%permission denied%');
-  perform pg_temp.vr_deny('7 直接寫入','客服部直接 delete 被拒','authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('7 直接寫入','客戶關係部門直接 delete 被拒','authenticated', 'vr-cs1@2motor.tw',
     format($q$delete from public.improvement_tickets where id = %L$q$, m1), '%permission denied%');
-  perform pg_temp.vr_deny('7 直接寫入','客服部直接 truncate 被拒','authenticated', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_deny('7 直接寫入','客戶關係部門直接 truncate 被拒','authenticated', 'vr-cs1@2motor.tw',
     'truncate table public.improvement_tickets', '%permission denied%');
   perform pg_temp.vr_deny('7 直接寫入','店長直接 update 被拒','authenticated', 'vr-sm1@2motor.tw',
     format($q$update public.improvement_tickets set status = 'closed' where id = %L$q$, m1), '%permission denied%');
@@ -726,7 +726,7 @@ begin
   perform pg_temp.vr_eq('8 逾期','期限就是今天 → 不算逾期','false/0', pg_temp.vr_q1(format(v_f, o3)));
   perform pg_temp.vr_eq('8 逾期','期限還有 5 天 → 不算逾期','false/0', pg_temp.vr_q1(format(v_f, o4)));
   perform pg_temp.vr_eq('8 逾期','open 且過期 1 天 → 逾期、1 天','true/1', pg_temp.vr_q1(format(v_f, o5)));
-  perform pg_temp.vr_eq('8 逾期','客服部身分讀檢視結果相同','true/3',
+  perform pg_temp.vr_eq('8 逾期','客戶關係部門身分讀檢視結果相同','true/3',
     pg_temp.vr_as('authenticated', 'vr-cs1@2motor.tw', format(v_f, o1), true));
 exception when others then
   perform pg_temp.vr_rec('區段 8','逾期意外中斷','無例外', sqlerrm, false);
@@ -772,7 +772,7 @@ end
 $$;
 
 -- ============================================================
--- 區段 10：真實流程（以客服部身分真的呼叫 assess_start／assess_draw／assess_save_item／assess_submit／assess_void）
+-- 區段 10：真實流程（以客戶關係部門身分真的呼叫 assess_start／assess_draw／assess_save_item／assess_submit／assess_void）
 -- 前置資料沿用 assess_verify_fake.sql 的建法：假題庫（questions）、假員工，其餘（草稿、題組、drawn、
 -- 機密表 assessment_item_secrets、category_last）由真函式自己建立；全部在交易內，rollback 後消失。
 -- 區段 1～9 都是直接寫資料表模擬；這一段才證明改善單觸發器與真正的 assess_submit／assess_void 配合無誤。
@@ -861,7 +861,7 @@ begin
   perform pg_temp.vr_eq('10 真實流程','作廢後 closed 的單不動','closed/無', pg_temp.vr_q1(format(v_f, v_t_close)));
 
   -- 已結案的單，來源成績單被作廢後各角色讀到的內容
-  perform pg_temp.vr_eq('10 真實流程','已結案單（來源已作廢）：客服部讀檢視，名稱與來源判定仍在','假考生9705/需複訓/closed',
+  perform pg_temp.vr_eq('10 真實流程','已結案單（來源已作廢）：客戶關係部門讀檢視，名稱與來源判定仍在','假考生9705/需複訓/closed',
     pg_temp.vr_as('authenticated', cs,
       format($q$select coalesce(employee_label, '(null)') || '/' || coalesce(source_verdict, '(null)') || '/' || status
                 from public.improvement_ticket_view where id = %L$q$, v_t_close), true));

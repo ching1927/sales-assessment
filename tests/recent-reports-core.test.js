@@ -36,7 +36,7 @@ eq(C.stamp(''), '', '空字串回空');
 eq(C.stamp('not a date'), '', '壞格式回空');
 
 // ---- 身分過濾與排序 ----
-eq(C.visibleRows(ROWS, CS).map(function (r) { return r.id; }), ['c', 'd', 'a', 'e', 'b'], '客服部看全部，新到舊');
+eq(C.visibleRows(ROWS, CS).map(function (r) { return r.id; }), ['c', 'd', 'a', 'e', 'b'], '客戶關係部門看全部，新到舊');
 eq(C.visibleRows(ROWS, HQ).map(function (r) { return r.id; }), ['c', 'a', 'b'], '主管只看已送出（排除草稿與作廢）');
 eq(C.visibleRows(ROWS, MGR).map(function (r) { return r.id; }), ['a', 'b'], '店長只看自己門市已送出');
 eq(C.visibleRows([], CS), [], '空陣列');
@@ -103,7 +103,7 @@ eq(C.hasAdviceLink({ kind: 'exam', status: 'submitted' }), false, '一般考核�
 eq(C.adviceUrl({ id: 'a b&c' }), 'advice.html?assessment=a%20b%26c', '建議單網址要編碼');
 
 // ---- 作廢權限 ----
-eq(C.canVoid(ROWS[0], CS), true, '客服部可作廢已送出');
+eq(C.canVoid(ROWS[0], CS), true, '客戶關係部門可作廢已送出');
 eq(C.canVoid(ROWS[3], CS), false, '草稿不可作廢');
 eq(C.canVoid(ROWS[4], CS), false, '已作廢不可再作廢');
 eq(C.canVoid(ROWS[0], HQ), false, '主管不可作廢');

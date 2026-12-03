@@ -113,7 +113,7 @@ alter table public.improvement_tickets enable row level security;
 revoke all on table public.improvement_tickets from public, anon, authenticated;
 grant select on public.improvement_tickets to authenticated;
 
--- 客服部：全看（含已取消）；總公司主管：全看但不含已取消；店長：只看自己門市且不含已取消
+-- 客戶關係部門：全看（含已取消）；總公司主管：全看但不含已取消；店長：只看自己門市且不含已取消
 drop policy if exists improvement_tickets_select on public.improvement_tickets;
 create policy improvement_tickets_select on public.improvement_tickets
   for select to authenticated
@@ -161,7 +161,7 @@ create trigger improvement_auto_open_trg
 
 -- ---------- 觸發器：成績單作廢時自動取消改善單 ----------
 -- 成績單 status 變成 voided：對應改善單中 open／coached 的改為 cancelled；
--- 已結案（closed）與已取消的不動（取捨：結案是客服部已確認的歷史，不隨來源成績單作廢而翻動）。
+-- 已結案（closed）與已取消的不動（取捨：結案是客戶關係部門已確認的歷史，不隨來源成績單作廢而翻動）。
 create or replace function public.improvement_auto_cancel()
 returns trigger
 language plpgsql
@@ -208,7 +208,7 @@ as $$
          end;
 $$;
 
--- ---------- 函式：客服部調整改善面向與期限 ----------
+-- ---------- 函式：客戶關係部門調整改善面向與期限 ----------
 create or replace function public.improve_update_plan(p_ticket_id uuid, p_target_dims text[], p_due_date date)
 returns void
 language plpgsql
@@ -258,7 +258,7 @@ begin
 end;
 $$;
 
--- ---------- 函式：回填「已輔導」（客服部，或自己門市的店長） ----------
+-- ---------- 函式：回填「已輔導」（客戶關係部門，或自己門市的店長） ----------
 create or replace function public.improve_mark_coached(p_ticket_id uuid, p_coached_on date, p_note text)
 returns void
 language plpgsql
@@ -276,7 +276,7 @@ begin
   end if;
 
   select * into v_t from public.improvement_tickets where id = p_ticket_id for update;
-  -- 店長（非客服部）：找不到、別間門市、不是待改善／已輔導的單，一律回同一句通用訊息，
+  -- 店長（非客戶關係部門）：找不到、別間門市、不是待改善／已輔導的單，一律回同一句通用訊息，
   -- 不讓店長藉由單號探知別間門市或已取消、已結案單的存在
   if v_role = 'store_manager'
      and (not found
@@ -314,7 +314,7 @@ begin
 end;
 $$;
 
--- ---------- 函式：結案（客服部確認複檢通過，連到複檢成績單） ----------
+-- ---------- 函式：結案（客戶關係部門確認複檢通過，連到複檢成績單） ----------
 create or replace function public.improve_close(p_ticket_id uuid, p_recheck_assessment_id uuid, p_note text default null)
 returns void
 language plpgsql
@@ -367,7 +367,7 @@ begin
 end;
 $$;
 
--- ---------- 函式：取消改善單（考生離職或轉調等，客服部） ----------
+-- ---------- 函式：取消改善單（考生離職或轉調等，客戶關係部門） ----------
 create or replace function public.improve_cancel(p_ticket_id uuid, p_reason text)
 returns void
 language plpgsql
@@ -450,7 +450,7 @@ grant select on public.improvement_ticket_view to authenticated;
 -- ---------- 檢視：弱項分析資料來源（每張已送出成績單、每個題組、每個面向一列） ----------
 -- 只含 status = 'submitted' 的成績單；level_pct 為等級百分比（不適用為 null）。
 -- 不 join 機密表，因此不含題組名稱、步驟、考點、備註；可見範圍與成績單 RLS 一致
--- （security_invoker：主管全看、店長自己門市、客服部全看；草稿與作廢的不會出現）。
+-- （security_invoker：主管全看、店長自己門市、客戶關係部門全看；草稿與作廢的不會出現）。
 create or replace view public.analytics_dim_rates
 with (security_invoker = true) as
 select

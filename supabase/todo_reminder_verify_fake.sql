@@ -120,7 +120,7 @@ begin
     (('td-sm2' || pg_temp.dom()), 'store_manager', 'ZZ-T2');
 end $$;
 
--- 客服部基準數（資料庫裡若已有真實資料，客服部只看「增減量」）
+-- 客戶關係部門基準數（資料庫裡若已有真實資料，客戶關係部門只看「增減量」）
 create temp table vr_base as
   select pg_temp.vr_im(('td-cs' || pg_temp.dom()))::int as im,
          pg_temp.vr_sp(('td-cs' || pg_temp.dom()))::int as sp,
@@ -158,7 +158,7 @@ insert into vr_ids values
 -- ============================================================
 select pg_temp.vr_eq('一 改善單紅點', '甲店店長：9902、9904 兩張 open（離職的不算）＝2', '2', pg_temp.vr_im(('td-sm1' || pg_temp.dom())));
 select pg_temp.vr_eq('一 改善單紅點', '乙店店長只看自己門市＝1', '1', pg_temp.vr_im(('td-sm2' || pg_temp.dom())));
-select pg_temp.vr_eq('一 改善單紅點', '客服部＝全部（比基準多 3）', '3',
+select pg_temp.vr_eq('一 改善單紅點', '客戶關係部門＝全部（比基準多 3）', '3',
   (pg_temp.vr_im(('td-cs' || pg_temp.dom()))::int - (select im from vr_base))::text);
 select pg_temp.vr_eq('一 改善單紅點', '主管 0', '0', pg_temp.vr_im(('td-hq' || pg_temp.dom())));
 select pg_temp.vr_eq('一 改善單紅點', '沒開通帳號被拒', 'ERROR: 沒有權限', pg_temp.vr_im(('td-nobody' || pg_temp.dom())));
@@ -170,7 +170,7 @@ select pg_temp.vr_eq('一 改善單紅點', '匿名被拒', 'true',
 -- ============================================================
 select pg_temp.vr_eq('二 異常回覆單紅點', '甲店店長：y1 有效未輔導＝1（y2 作廢、y4 已輔導不算）', '1', pg_temp.vr_sp(('td-sm1' || pg_temp.dom())));
 select pg_temp.vr_eq('二 異常回覆單紅點', '乙店店長＝1（y3）', '1', pg_temp.vr_sp(('td-sm2' || pg_temp.dom())));
-select pg_temp.vr_eq('二 異常回覆單紅點', '客服部＝全部（比基準多 2）', '2',
+select pg_temp.vr_eq('二 異常回覆單紅點', '客戶關係部門＝全部（比基準多 2）', '2',
   (pg_temp.vr_sp(('td-cs' || pg_temp.dom()))::int - (select sp from vr_base))::text);
 select pg_temp.vr_eq('二 異常回覆單紅點', '主管 0', '0', pg_temp.vr_sp(('td-hq' || pg_temp.dom())));
 select pg_temp.vr_eq('二 異常回覆單紅點', '沒開通帳號被拒', 'ERROR: 沒有權限', pg_temp.vr_sp(('td-nobody' || pg_temp.dom())));
@@ -186,7 +186,7 @@ select pg_temp.vr_eq('二 異常回覆單紅點', '加入 9907 黃單後甲店�
 -- ============================================================
 select pg_temp.vr_eq('三 未回報清單', '甲店店長清單', 'MI-9901:新人', pg_temp.vr_rows(('td-sm1' || pg_temp.dom())));
 select pg_temp.vr_eq('三 未回報清單', '乙店店長只看自己門市', 'MI-9906:新人', pg_temp.vr_rows(('td-sm2' || pg_temp.dom())));
-select pg_temp.vr_eq('三 未回報清單', '客服部看全部假門市', 'MI-9901:新人,MI-9906:新人', pg_temp.vr_rows(('td-cs' || pg_temp.dom())));
+select pg_temp.vr_eq('三 未回報清單', '客戶關係部門看全部假門市', 'MI-9901:新人,MI-9906:新人', pg_temp.vr_rows(('td-cs' || pg_temp.dom())));
 select pg_temp.vr_eq('三 未回報清單', '主管回空', '(空)', pg_temp.vr_rows(('td-hq' || pg_temp.dom())));
 select pg_temp.vr_eq('三 未回報清單', '沒開通帳號被拒', 'ERROR: 沒有權限', pg_temp.vr_rows(('td-nobody' || pg_temp.dom())));
 select pg_temp.vr_eq('三 未回報清單', '匿名被拒', 'true',
@@ -197,7 +197,7 @@ select pg_temp.vr_eq('三 未回報清單', '名稱欄位顯示暱稱', '假員9
   pg_temp.vr_u(('td-sm1' || pg_temp.dom()), $q$select employee_label from public.todo_unreported_rows() where employee_id = 'MI-9901'$q$));
 select pg_temp.vr_eq('三 紅點', '甲店店長 exam_req_badge＝清單筆數 1', '1', pg_temp.vr_ex(('td-sm1' || pg_temp.dom())));
 select pg_temp.vr_eq('三 紅點', '乙店店長 exam_req_badge＝1', '1', pg_temp.vr_ex(('td-sm2' || pg_temp.dom())));
-select pg_temp.vr_eq('三 紅點', '客服部分支不變：不因新人增加', '0',
+select pg_temp.vr_eq('三 紅點', '客戶關係部門分支不變：不因新人增加', '0',
   (pg_temp.vr_ex(('td-cs' || pg_temp.dom()))::int - (select ex from vr_base))::text);
 select pg_temp.vr_eq('三 紅點', '主管 0', '0', pg_temp.vr_ex(('td-hq' || pg_temp.dom())));
 select pg_temp.vr_eq('三 紅點', '沒開通帳號被拒', 'ERROR: 沒有權限', pg_temp.vr_ex(('td-nobody' || pg_temp.dom())));
@@ -357,7 +357,7 @@ select pg_temp.vr_eq('七 已上線已輔導', '已上線＋已輔導（9909）�
 select pg_temp.vr_eq('七 已上線已輔導', '9909 的 since_on＝輔導日（台北今天）', to_char((now() at time zone 'Asia/Taipei')::date, 'YYYY-MM-DD'),
   pg_temp.vr_u('td-sm1' || pg_temp.dom(), $q$select to_char(since_on, 'YYYY-MM-DD') from public.todo_unreported_rows() where employee_id = 'MI-9909'$q$));
 select pg_temp.vr_eq('七 已上線已輔導', '他店店長看不到 9909', '(空)', pg_temp.vr_r2('td-sm2' || pg_temp.dom()));
-select pg_temp.vr_eq('七 已上線已輔導', '客服部看得到 9909', 'MI-9909:已輔導未約考,MI-9911:已輔導未約考', pg_temp.vr_r2('td-cs' || pg_temp.dom()));
+select pg_temp.vr_eq('七 已上線已輔導', '客戶關係部門看得到 9909', 'MI-9909:已輔導未約考,MI-9911:已輔導未約考', pg_temp.vr_r2('td-cs' || pg_temp.dom()));
 select pg_temp.vr_eq('七 已上線已輔導', '與 coached_pending() 一致：9909 也在舊清單內', 'true',
   pg_temp.vr_u('td-sm1' || pg_temp.dom(), $q$select exists (select 1 from public.coached_pending() where employee_id = 'MI-9909')::text$q$));
 select pg_temp.vr_eq('七 已上線已輔導', '待考回報紅點＝清單筆數（含已上線已輔導者）', 'true',

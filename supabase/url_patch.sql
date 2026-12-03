@@ -17,7 +17,7 @@
 --    assess_save_item 新增第 4 個參數 p_note_url text default null。
 --    assess_save_item 以「最後生效的版本」為基礎：notes_visible_schema.sql（備註寫入 assessment_items.note）
 --    晚於 assess_schema.sql，所以以 notes_visible_schema.sql 的版本為準，其餘行為逐行保留
---    （簽名前三個參數、回傳 void、security definer、固定 search_path、客服部檢查、題組歸屬／草稿／本人檢查、
+--    （簽名前三個參數、回傳 void、security definer、固定 search_path、客戶關係部門檢查、題組歸屬／草稿／本人檢查、
 --      check_levels 驗證、備註處理 nullif(btrim(p_note), '') 都完全相同）。
 --    新增行為：p_note_url 去頭尾空白後，空字串或全空白視為 null；格式錯誤丟
 --    「備註網址格式不正確（需 http 或 https 開頭，不可含空白，最長 500 字）」；排在所有既有檢查之後。
@@ -25,8 +25,8 @@
 --    ⚠️ 舊的三參數呼叫（例如尚未更新的前端）仍可運作，但每次存檔會把 note_url 清成 null；
 --       前端存檔時必須一併傳 p_note_url。
 --    為避免函式重載產生歧義，先 drop 舊的三參數版本，再建立新版，並重做 revoke／grant。
---    可見性：note_url 在 assessment_items 上，沿用既有 RLS（客服部全看；主管看已送出；店長看自己門市已送出；
---    草稿與作廢只有客服部），不需改 RLS。已送出／作廢後 assess_save_item 一律被拒，note_url 同樣不可改。
+--    可見性：note_url 在 assessment_items 上，沿用既有 RLS（客戶關係部門全看；主管看已送出；店長看自己門市已送出；
+--    草稿與作廢只有客戶關係部門），不需改 RLS。已送出／作廢後 assess_save_item 一律被拒，note_url 同樣不可改。
 --
 -- 怎麼執行（之後老闆同意才做）：
 --   1. Supabase SQL Editor → New query → 貼上整份 → Run。
@@ -76,7 +76,7 @@ comment on column public.assessment_items.note_url is
   '考核備註網址（非必填，http 或 https 開頭、不含空白、最長 500 字）。可見範圍與備註文字相同。';
 
 -- ---------- 2. spot_register：p_message 改為必填的 LINE 聊天室網址（與 spotcheck_schema.sql 相同） ----------
--- 登記一次抽查（客服部）。
+-- 登記一次抽查（客戶關係部門）。
 -- 驗證人員資格、七面向等級（缺一不可、不適用最多 2 個）、不適當必填原因；寫入抽查；
 -- p_message ＝「訊息抽檢-LINE聊天室網址」：去頭尾空白後必填、符合 ^https?://[^[:space:]]+$（不分大小寫）、長度 <= 500，
 -- 存去空白後的值；這項驗證排在其他所有驗證之後（其他錯誤優先）。

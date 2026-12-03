@@ -210,7 +210,7 @@ returns text language sql as $$
   select case when j ->> k is null then '無' else '有' end;
 $$;
 
--- 客服部登記一次抽查（今天），回傳 jsonb；失敗回 {"error": "..."}
+-- 客戶關係部門登記一次抽查（今天），回傳 jsonb；失敗回 {"error": "..."}
 create or replace function pg_temp.vr_reg(p_emp text, p_verdict text, p_reason text default null,
                                            p_email text default 'vr-cs1@2motor.tw')
 returns jsonb language plpgsql as $$
@@ -240,7 +240,7 @@ begin
   return j;
 end $$;
 
--- 自訂等級／判定／原因／日期的登記，回傳 spot_register 的結果文字或 'ERROR: …'（客服部身分）
+-- 自訂等級／判定／原因／日期的登記，回傳 spot_register 的結果文字或 'ERROR: …'（客戶關係部門身分）
 create or replace function pg_temp.vr_rawreg(p_emp text, p_levels jsonb, p_verdict text, p_reason text)
 returns text language plpgsql as $$
 begin
@@ -278,7 +278,7 @@ begin
     p_emp, p_kind, p_status));
 end $$;
 
--- 客服部看到的人員抽查狀態：黃單數／紅單數／回考核期狀態
+-- 客戶關係部門看到的人員抽查狀態：黃單數／紅單數／回考核期狀態
 create or replace function pg_temp.vr_st(p_emp text)
 returns text language plpgsql as $$
 begin
@@ -326,7 +326,7 @@ begin
   return v_t;
 end $$;
 
--- 真實考核流程：客服部 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
+-- 真實考核流程：客戶關係部門 assess_start → assess_draw → assess_save_item，回傳考核 id；失敗丟例外
 create or replace function pg_temp.vr_flow(p_emp text, p_override text, p_levels jsonb)
 returns uuid language plpgsql as $$
 declare
@@ -537,50 +537,50 @@ end
 $$;
 
 -- ============================================================
--- 區段 1：角色權限（函式層）——客服部／主管／店長／未開通帳號／匿名
+-- 區段 1：角色權限（函式層）——客戶關係部門／主管／店長／未開通帳號／匿名
 -- ============================================================
 do $$
 declare
   cs text := 'vr-cs1@2motor.tw';
   v_none text := '00000000-0000-0000-0000-000000000000';
 begin
-  -- spot_candidates：只有客服部
+  -- spot_candidates：只有客戶關係部門
   perform pg_temp.vr_denyset('1 角色權限','spot_candidates', 'select * from public.spot_candidates()', 'hsna');
-  perform pg_temp.vr_ok('1 角色權限','spot_candidates：客服部可呼叫', cs, 'select * from public.spot_candidates()');
+  perform pg_temp.vr_ok('1 角色權限','spot_candidates：客戶關係部門可呼叫', cs, 'select * from public.spot_candidates()');
 
-  -- spot_register：只有客服部（先被角色擋下，不會碰到員工）
+  -- spot_register：只有客戶關係部門（先被角色擋下，不會碰到員工）
   perform pg_temp.vr_denyset('1 角色權限','spot_register',
     $q$select public.spot_register('MI-9801', current_date, 'https://line.me/R/ti/p/test-1', '{}'::jsonb, '適當', null)$q$, 'hsna');
 
-  -- spot_void_ticket：只有客服部
+  -- spot_void_ticket：只有客戶關係部門
   perform pg_temp.vr_denyset('1 角色權限','spot_void_ticket',
     format($q$select public.spot_void_ticket(%L::uuid, 'x')$q$, v_none), 'hsna');
-  perform pg_temp.vr_deny('1 角色權限','spot_void_ticket：客服部對不存在的單報「找不到單據」','authenticated', cs,
+  perform pg_temp.vr_deny('1 角色權限','spot_void_ticket：客戶關係部門對不存在的單報「找不到單據」','authenticated', cs,
     format($q$select public.spot_void_ticket(%L::uuid, 'x')$q$, v_none), '%找不到單據%');
 
-  -- spot_mark_executed：只有客服部
+  -- spot_mark_executed：只有客戶關係部門
   perform pg_temp.vr_denyset('1 角色權限','spot_mark_executed',
     format($q$select public.spot_mark_executed(%L::uuid)$q$, v_none), 'hsna');
-  perform pg_temp.vr_deny('1 角色權限','spot_mark_executed：客服部對不存在的紀錄報「找不到回考核期紀錄」','authenticated', cs,
+  perform pg_temp.vr_deny('1 角色權限','spot_mark_executed：客戶關係部門對不存在的紀錄報「找不到回考核期紀錄」','authenticated', cs,
     format($q$select public.spot_mark_executed(%L::uuid)$q$, v_none), '%找不到回考核期紀錄%');
 
-  -- spot_cancel_probation：只有客服部
+  -- spot_cancel_probation：只有客戶關係部門
   perform pg_temp.vr_denyset('1 角色權限','spot_cancel_probation',
     format($q$select public.spot_cancel_probation(%L::uuid, 'x')$q$, v_none), 'hsna');
-  perform pg_temp.vr_deny('1 角色權限','spot_cancel_probation：客服部對不存在的紀錄報「找不到回考核期紀錄」','authenticated', cs,
+  perform pg_temp.vr_deny('1 角色權限','spot_cancel_probation：客戶關係部門對不存在的紀錄報「找不到回考核期紀錄」','authenticated', cs,
     format($q$select public.spot_cancel_probation(%L::uuid, 'x')$q$, v_none), '%找不到回考核期紀錄%');
 
-  -- spot_coach：客服部與店長可用；主管、未開通、匿名被拒（店長對別店的單另在區段 7 測）
+  -- spot_coach：客戶關係部門與店長可用；主管、未開通、匿名被拒（店長對別店的單另在區段 7 測）
   perform pg_temp.vr_denyset('1 角色權限','spot_coach',
     format($q$select public.spot_coach(%L::uuid, current_date, 'x')$q$, v_none), 'hna');
-  perform pg_temp.vr_deny('1 角色權限','spot_coach：客服部對不存在的單報「找不到單據」','authenticated', cs,
+  perform pg_temp.vr_deny('1 角色權限','spot_coach：客戶關係部門對不存在的單報「找不到單據」','authenticated', cs,
     format($q$select public.spot_coach(%L::uuid, current_date, 'x')$q$, v_none), '%找不到單據%');
   perform pg_temp.vr_deny('1 角色權限','spot_coach：店長對不存在的單只回通用訊息','authenticated', 'vr-sm1@2motor.tw',
     format($q$select public.spot_coach(%L::uuid, current_date, 'x')$q$, v_none), '%找不到這張單據或沒有權限%');
 
   -- spot_status：全部已開通角色可用；未開通、匿名被拒
   perform pg_temp.vr_denyset('1 角色權限','spot_status', 'select * from public.spot_status()', 'na');
-  perform pg_temp.vr_ok('1 角色權限','spot_status：客服部可呼叫', cs, 'select * from public.spot_status()');
+  perform pg_temp.vr_ok('1 角色權限','spot_status：客戶關係部門可呼叫', cs, 'select * from public.spot_status()');
   perform pg_temp.vr_ok('1 角色權限','spot_status：總公司主管可呼叫', 'vr-hq@2motor.tw', 'select * from public.spot_status()');
   perform pg_temp.vr_ok('1 角色權限','spot_status：店長可呼叫', 'vr-sm1@2motor.tw', 'select * from public.spot_status()');
 exception when others then
@@ -609,9 +609,9 @@ begin
       $q$select nickname || '/' || store_code || '/' || job_title || '/' || coalesce(hire_date::text, '(空)')
          from public.spot_candidates() where id = 'MI-9802'$q$, true));
 
-  perform pg_temp.vr_eq('2 名單','spot_status（客服部）：看到全部「正式或考核期」人員（新人不列、考核期 9808 列入）', v_all,
+  perform pg_temp.vr_eq('2 名單','spot_status（客戶關係部門）：看到全部「正式或考核期」人員（新人不列、考核期 9808 列入）', v_all,
     pg_temp.vr_as('authenticated', cs, v_q, true));
-  perform pg_temp.vr_eq('2 名單','spot_status（總公司主管）：同客服部，看到全部', v_all,
+  perform pg_temp.vr_eq('2 名單','spot_status（總公司主管）：同客戶關係部門，看到全部', v_all,
     pg_temp.vr_as('authenticated', 'vr-hq@2motor.tw', v_q, true));
   perform pg_temp.vr_eq('2 名單','spot_status（店長 K1）：只看到自己門市', v_k1,
     pg_temp.vr_as('authenticated', 'vr-sm1@2motor.tw', v_q, true));
@@ -849,7 +849,7 @@ begin
       $q$select probation_since::text from public.employees_with_tenure where id = 'MI-9801'$q$, true));
 
   -- 作廢紅單不會倒回回考核期
-  perform pg_temp.vr_ok('4 作廢不倒回','客服部作廢第 1 張紅單成功', 'vr-cs1@2motor.tw',
+  perform pg_temp.vr_ok('4 作廢不倒回','客戶關係部門作廢第 1 張紅單成功', 'vr-cs1@2motor.tw',
     format($q$select public.spot_void_ticket(%L::uuid, '測試作廢紅單')$q$, v_r1));
   perform pg_temp.vr_eq('4 作廢不倒回','紅單作廢後，回考核期紀錄仍是「待執行」、probation_since 仍在（不倒回）','待執行/' || pg_temp.vr_today()::text,
     pg_temp.vr_q1(format($q$select (select status from public.spot_probations where id = %L::uuid) || '/'
@@ -947,7 +947,7 @@ begin
     format($q$select public.spot_void_ticket(%L::uuid, %L)$q$, y1, chr(12288)), '%作廢原因不可空白%');
   perform pg_temp.vr_eq('6 作廢','原因不合格的作廢沒有生效','有效', pg_temp.vr_q1(format('select status from public.spot_tickets where id = %L::uuid', y1)));
 
-  perform pg_temp.vr_ok('6 作廢','客服部作廢黃單（寫原因）成功', cs,
+  perform pg_temp.vr_ok('6 作廢','客戶關係部門作廢黃單（寫原因）成功', cs,
     format($q$select public.spot_void_ticket(%L::uuid, '誤登')$q$, y1));
   perform pg_temp.vr_set('tv', y1);
   perform pg_temp.vr_eq('6 作廢','作廢後欄位：狀態／原因／作廢人／作廢時間有值','作廢/誤登/vr-cs1@2motor.tw/true',
@@ -984,7 +984,7 @@ begin
   perform pg_temp.vr_eq('6 作廢不倒回','作廢黃單不會倒回去取消已開的紅單：紅單仍有效','有效',
     pg_temp.vr_q1(format('select status from public.spot_tickets where id = %L::uuid', v_red)));
   perform pg_temp.vr_eq('6 作廢不倒回','紅單仍在，黃單從紅單之後算：黃 0／紅 1','0/1/無', pg_temp.vr_st('MI-9815'));
-  perform pg_temp.vr_ok('6 作廢不倒回','客服部作廢紅單成功', cs,
+  perform pg_temp.vr_ok('6 作廢不倒回','客戶關係部門作廢紅單成功', cs,
     format($q$select public.spot_void_ticket(%L::uuid, '紅單誤開')$q$, v_red));
   perform pg_temp.vr_eq('6 作廢不倒回','紅單作廢後，次數由有效單即時重算：黃 4（5 張扣掉已作廢的 1 張）、紅 0','4/0/無', pg_temp.vr_st('MI-9815'));
 exception when others then
@@ -993,7 +993,7 @@ end
 $$;
 
 -- ============================================================
--- 區段 7：輔導回填（客服部、本門市店長可；他店店長、主管不可；備註必填；作廢單不可）
+-- 區段 7：輔導回填（客戶關係部門、本門市店長可；他店店長、主管不可；備註必填；作廢單不可）
 -- ============================================================
 do $$
 declare
@@ -1016,9 +1016,9 @@ begin
   perform pg_temp.vr_eq('7 輔導','被拒的回填沒有改到單（K1 的單輔導欄位仍為空）','(null)',
     pg_temp.vr_q1(format('select coach_note from public.spot_tickets where id = %L::uuid', t1)));
 
-  perform pg_temp.vr_ok('7 輔導','客服部回填輔導成功', cs,
-    format($q$select public.spot_coach(%L::uuid, %L::date, '客服部輔導內容')$q$, t1, v_today::text));
-  perform pg_temp.vr_eq('7 輔導','輔導欄位：日期／備註／回填人','true/客服部輔導內容/vr-cs1@2motor.tw',
+  perform pg_temp.vr_ok('7 輔導','客戶關係部門回填輔導成功', cs,
+    format($q$select public.spot_coach(%L::uuid, %L::date, '客戶關係部門輔導內容')$q$, t1, v_today::text));
+  perform pg_temp.vr_eq('7 輔導','輔導欄位：日期／備註／回填人','true/客戶關係部門輔導內容/vr-cs1@2motor.tw',
     pg_temp.vr_q1(format($q$select (coached_on = %L::date)::text || '/' || coach_note || '/' || coached_by
                            from public.spot_tickets where id = %L::uuid$q$, v_today::text, t1)));
   perform pg_temp.vr_eq('7 輔導','回填輔導不改單的狀態與次數','有效', pg_temp.vr_q1(format('select status from public.spot_tickets where id = %L::uuid', t1)));
@@ -1028,7 +1028,7 @@ begin
     pg_temp.vr_q1(format('select coach_note || ''/'' || coached_by from public.spot_tickets where id = %L::uuid', t1b)));
   perform pg_temp.vr_ok('7 輔導','K2 店長可對 K2 的單回填', sm2,
     format($q$select public.spot_coach(%L::uuid, %L::date, 'K2 店長輔導')$q$, t2, v_today::text));
-  perform pg_temp.vr_ok('7 輔導','客服部也可以對紅單回填輔導', cs,
+  perform pg_temp.vr_ok('7 輔導','客戶關係部門也可以對紅單回填輔導', cs,
     format($q$select public.spot_coach(%L::uuid, %L::date, '紅單輔導')$q$, tr, v_today::text));
 
   perform pg_temp.vr_deny('7 輔導','備註為 null 被拒','authenticated', cs,
@@ -1039,15 +1039,15 @@ begin
     format($q$select public.spot_coach(%L::uuid, current_date, %L)$q$, t1, chr(12288)), '%輔導備註不可為空%');
   perform pg_temp.vr_deny('7 輔導','輔導日期為空被拒','authenticated', cs,
     format($q$select public.spot_coach(%L::uuid, null, '有備註')$q$, t1), '%輔導日期不可空白%');
-  perform pg_temp.vr_eq('7 輔導','被拒後原備註沒被覆蓋','客服部輔導內容',
+  perform pg_temp.vr_eq('7 輔導','被拒後原備註沒被覆蓋','客戶關係部門輔導內容',
     pg_temp.vr_q1(format('select coach_note from public.spot_tickets where id = %L::uuid', t1)));
-  perform pg_temp.vr_deny('7 輔導','作廢的單不能回填輔導（客服部）','authenticated', cs,
+  perform pg_temp.vr_deny('7 輔導','作廢的單不能回填輔導（客戶關係部門）','authenticated', cs,
     format($q$select public.spot_coach(%L::uuid, current_date, '想補輔導')$q$, tv), '%作廢的單不能回填%');
   perform pg_temp.vr_deny('7 輔導','作廢的單不能回填輔導（本門市店長）','authenticated', sm1,
     format($q$select public.spot_coach(%L::uuid, current_date, '想補輔導')$q$, tv), '%作廢的單不能回填%');
   perform pg_temp.vr_eq('7 輔導','作廢單的輔導欄位仍為空','(null)',
     pg_temp.vr_q1(format('select coach_note from public.spot_tickets where id = %L::uuid', tv)));
-  perform pg_temp.vr_ok('7 輔導','已回填的單可以重填修改（客服部）', cs,
+  perform pg_temp.vr_ok('7 輔導','已回填的單可以重填修改（客戶關係部門）', cs,
     format($q$select public.spot_coach(%L::uuid, %L::date, '修改後的輔導內容')$q$, t1, v_today::text));
   perform pg_temp.vr_eq('7 輔導','重填後備註已更新','修改後的輔導內容',
     pg_temp.vr_q1(format('select coach_note from public.spot_tickets where id = %L::uuid', t1)));
@@ -1073,7 +1073,7 @@ begin
   perform pg_temp.vr_deny('8 標記已執行','店長不能標記已執行','authenticated','vr-sm1@2motor.tw',
     format($q$select public.spot_mark_executed(%L::uuid)$q$, p1), '%沒有權限%');
   perform pg_temp.vr_eq('8 標記已執行','被拒後狀態仍是待執行','待執行', pg_temp.vr_q1(format('select status from public.spot_probations where id = %L::uuid', p1)));
-  perform pg_temp.vr_ok('8 標記已執行','客服部標記已執行成功', cs, format($q$select public.spot_mark_executed(%L::uuid)$q$, p1));
+  perform pg_temp.vr_ok('8 標記已執行','客戶關係部門標記已執行成功', cs, format($q$select public.spot_mark_executed(%L::uuid)$q$, p1));
   perform pg_temp.vr_eq('8 標記已執行','狀態改已執行，記日期（台北今天）與人','已執行/' || v_today::text || '/vr-cs1@2motor.tw',
     pg_temp.vr_q1(format($q$select status || '/' || executed_on::text || '/' || executed_by from public.spot_probations where id = %L::uuid$q$, p1)));
   perform pg_temp.vr_deny('8 標記已執行','已執行的不能再標記','authenticated', cs,
@@ -1100,7 +1100,7 @@ begin
   perform pg_temp.vr_eq('8 取消','原因不合格的取消沒有生效：仍待執行、probation_since 仍在','待執行/' || v_today::text,
     pg_temp.vr_q1(format($q$select (select status from public.spot_probations where id = %L::uuid) || '/'
                                    || (select probation_since::text from public.employees where id = 'MI-9812')$q$, p2)));
-  perform pg_temp.vr_ok('8 取消','客服部取消回考核期（待執行）成功', cs,
+  perform pg_temp.vr_ok('8 取消','客戶關係部門取消回考核期（待執行）成功', cs,
     format($q$select public.spot_cancel_probation(%L::uuid, '誤判，取消')$q$, p2));
   perform pg_temp.vr_eq('8 取消','取消後：狀態已取消、原因有記、probation_since 清除','已取消/誤判，取消/(null)',
     pg_temp.vr_q1(format($q$select (select status || '/' || cancel_reason from public.spot_probations where id = %L::uuid) || '/'
@@ -1142,7 +1142,7 @@ begin
     pg_temp.vr_st('MI-9812') || '/' || pg_temp.vr_q1($q$select probation_since::text from public.employees where id = 'MI-9812'$q$));
 
   -- 9801：已執行也可以取消
-  perform pg_temp.vr_ok('8 取消','已執行的回考核期也可以取消（客服部）', cs,
+  perform pg_temp.vr_ok('8 取消','已執行的回考核期也可以取消（客戶關係部門）', cs,
     format($q$select public.spot_cancel_probation(%L::uuid, '已執行後發現誤判')$q$, p1));
   perform pg_temp.vr_eq('8 取消','9801 取消後：狀態已取消、probation_since 清除；已執行的日期紀錄保留','已取消/(null)/' || v_today::text,
     pg_temp.vr_q1(format($q$select (select status from public.spot_probations where id = %L::uuid) || '/'
@@ -1156,7 +1156,7 @@ $$;
 -- ============================================================
 -- 區段 9：與考核串接（assess_start／assess_submit）與既有行為不變
 -- 前置：假題庫（questions）；考核期的人用擁有者身分直接造「回考核期紀錄＋probation_since」；
--- 考核流程以客服部身分真的呼叫 assess_start → assess_draw → assess_save_item → assess_submit → assess_void。
+-- 考核流程以客戶關係部門身分真的呼叫 assess_start → assess_draw → assess_save_item → assess_submit → assess_void。
 -- ============================================================
 do $$
 declare
@@ -1319,7 +1319,7 @@ begin
   values ('MI-9809', '假員9809', 'ZZ-K2', '{}'::uuid[], pg_temp.vr_today(), '待執行');
 
   foreach t in array array['spot_inspections', 'spot_tickets', 'spot_probations'] loop
-    perform pg_temp.vr_cmp('10 可見範圍', t || '：客服部看到全部（假資料）', 'authenticated', cs,
+    perform pg_temp.vr_cmp('10 可見範圍', t || '：客戶關係部門看到全部（假資料）', 'authenticated', cs,
       format($q$select count(*)::text from public.%I where store_code like 'ZZ-K%%'$q$, t),
       format($q$select count(*)::text from public.%I where store_code like 'ZZ-K%%'$q$, t));
     perform pg_temp.vr_cmp('10 可見範圍', t || '：總公司主管看到全部（假資料）', 'authenticated', hq,
@@ -1347,25 +1347,25 @@ begin
     pg_temp.vr_as('authenticated', sm2,
       format($q$select count(*)::text from public.spot_tickets where id = %L::uuid$q$, pg_temp.vr_get('tv')), true));
 
-  -- 直接寫入一律被拒（含客服部）
+  -- 直接寫入一律被拒（含客戶關係部門）
   v_before := pg_temp.vr_q1($q$select (select count(*) from public.spot_tickets)::text || '/'
                                    || (select count(*) from public.spot_inspections)::text || '/'
                                    || (select count(*) from public.spot_probations)::text$q$);
 
   foreach t in array array['spot_inspections', 'spot_tickets', 'spot_probations'] loop
-    perform pg_temp.vr_deny('10 直接寫入', t || '：客服部直接 update 被拒', 'authenticated', cs,
+    perform pg_temp.vr_deny('10 直接寫入', t || '：客戶關係部門直接 update 被拒', 'authenticated', cs,
       format($q$update public.%I set store_code = store_code$q$, t), '%permission denied%');
-    perform pg_temp.vr_deny('10 直接寫入', t || '：客服部直接 delete 被拒', 'authenticated', cs,
+    perform pg_temp.vr_deny('10 直接寫入', t || '：客戶關係部門直接 delete 被拒', 'authenticated', cs,
       format('delete from public.%I', t), '%permission denied%');
   end loop;
 
-  perform pg_temp.vr_deny('10 直接寫入','spot_inspections：客服部直接 insert 被拒','authenticated', cs,
+  perform pg_temp.vr_deny('10 直接寫入','spot_inspections：客戶關係部門直接 insert 被拒','authenticated', cs,
     $q$insert into public.spot_inspections (employee_id, employee_label, store_code, checked_on, levels, total_score, verdict, examiner_email)
        values ('MI-9801', 'x', 'ZZ-K1', current_date, '{}'::jsonb, 50, '適當', 'vr-cs1@2motor.tw')$q$, '%permission denied%');
-  perform pg_temp.vr_deny('10 直接寫入','spot_tickets：客服部直接 insert 被拒','authenticated', cs,
+  perform pg_temp.vr_deny('10 直接寫入','spot_tickets：客戶關係部門直接 insert 被拒','authenticated', cs,
     $q$insert into public.spot_tickets (kind, employee_id, employee_label, store_code, source_ticket_ids, issued_on)
        values ('紅', 'MI-9801', 'x', 'ZZ-K1', '{}'::uuid[], current_date)$q$, '%permission denied%');
-  perform pg_temp.vr_deny('10 直接寫入','spot_probations：客服部直接 insert 被拒','authenticated', cs,
+  perform pg_temp.vr_deny('10 直接寫入','spot_probations：客戶關係部門直接 insert 被拒','authenticated', cs,
     $q$insert into public.spot_probations (employee_id, employee_label, store_code, red_ticket_ids, triggered_on)
        values ('MI-9801', 'x', 'ZZ-K1', '{}'::uuid[], current_date)$q$, '%permission denied%');
   perform pg_temp.vr_deny('10 直接寫入','spot_tickets：總公司主管直接 update 被拒','authenticated', hq,

@@ -32,7 +32,7 @@
     if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('networkerror') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
       return '網路連線失敗，請檢查網路後再試一次。';
     }
-    return '系統發生問題，請稍後再試；若持續發生請聯絡客服部。';
+    return '系統發生問題，請稍後再試；若持續發生請聯絡客戶關係部門。';
   }
 
   function fail(error) { var e = new Error(explain(error)); e.userMessage = e.message; throw e; }
@@ -83,7 +83,7 @@
     loadStatus: function () {
       return wrap(sb.rpc('spot_status')).then(function (r) { return r.data || []; });
     },
-    // 符合抽查對象的人（只有客服部）
+    // 符合抽查對象的人（只有客戶關係部門）
     loadCandidates: function () {
       return wrap(sb.rpc('spot_candidates')).then(function (r) { return r.data || []; });
     },
@@ -145,7 +145,7 @@
     coach: function (ticketId, coachedOn, note) {
       return wrap(sb.rpc('spot_coach', { p_ticket_id: ticketId, p_coached_on: coachedOn, p_note: note }));
     },
-    // 某張異常回覆的輔導紀錄版本（新到舊；客服部與該店店長，其他人資料庫回「沒有權限」）
+    // 某張異常回覆的輔導紀錄版本（新到舊；客戶關係部門與該店店長，其他人資料庫回「沒有權限」）
     coachVersions: function (ticketId) {
       return wrap(sb.rpc('spot_coach_versions', { p_ticket_id: ticketId })).then(function (r) { return r.data || []; });
     },
