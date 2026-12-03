@@ -4,7 +4,8 @@
  *
  * 規則（老闆已核可）：
  *   * 季次一律用日曆季：Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月；以抽查日期 checked_on 落在該季計。
- *   * 該季沒有抽查紀錄的人不出現；不另存健檢單，清單與 PDF 都用 spot_inspections 該季資料現算。
+ *   * 名單是所有正式人員（checkup_formal_people）；該季沒有登記的人也出現，待加強為 0（回覆表現優良）；
+ *     該季有登記但目前不是正式人員（例如離職）的人仍保留。不另存健檢單，清單與 PDF 都用 spot_inspections 該季資料現算。
  *   * 2026-12 起只登記待加強回覆（資料庫判定值「不適當」）；統計只剩待加強回覆數，不再有優良回覆數。
  *   * 強項＝該季／全年沒有被登記到待加強的面向（被勾次數 0）；七個面向都被勾過就沒有強項；整段期間沒有待加強回覆＝回覆表現優良。
  *   * 面向「被勾次數」只算新制勾選（improve_dims）；舊制紀錄沒有勾選就是 0，並標舊制分數。
@@ -14,7 +15,8 @@
  *   CheckupSheetCore.quarterLabel(2026, 3)           '2026 年第 3 季（7–9 月）'
  *   CheckupSheetCore.summarize(rows)                 抽查紀錄 -> 每人一筆摘要（見下），依門市順序、員編排序
  *       { employee_id, name, store_code, total, weak, counts[7], top[], records[] }
- *   CheckupSheetCore.filterByStore(list, store)      門市篩選（空字串＝全部）
+ *   CheckupSheetCore.mergeFormal(sums, people)       把正式人員中沒登記的人補成零登記摘要（total=0、weak=0、records=[]），已有登記者不變，重新排序
+ *   CheckupSheetCore.filterByStore(list, store)     門市篩選（空字串＝全部）
  *   CheckupSheetCore.dimCounts(records)              七面向被勾次數（依 SpotDims.DIMS 順序）
  *   CheckupSheetCore.topDims(counts)                 被勾最多的面向名稱（並列全列；全為 0 回空陣列）
  *   CheckupSheetCore.buildModel(sum, o)              整理成 PDF 要畫的內容；o：{ year, quarter, storeName, nowMs, ctxRows }
@@ -82,6 +84,18 @@
       var counts = dimCounts(recs);
       return { employee_id: id, name: last.employee_label || id, store_code: last.store_code, total: recs.length, weak: weak,
         counts: counts, top: topDims(counts), records: recs };
+    });
+    return CheckupCore.sortStores(out, 'store_code', 'employee_id');
+  }
+  // 把「所有正式人員」補進摘要：people（{employee_id, display_name, store_code}）中不在 sums 的人補成零登記的摘要；已有登記者保留原樣
+  function mergeFormal(sums, people) {
+    var out = (sums || []).slice(), have = {};
+    out.forEach(function (s) { have[s.employee_id] = true; });
+    (people || []).forEach(function (p) {
+      if (!p || !p.employee_id || have[p.employee_id]) return;
+      have[p.employee_id] = true;
+      out.push({ employee_id: p.employee_id, name: p.display_name || p.employee_id, store_code: p.store_code,
+        total: 0, weak: 0, counts: DIMS.map(function () { return 0; }), top: [], records: [] });
     });
     return CheckupCore.sortStores(out, 'store_code', 'employee_id');
   }
@@ -386,7 +400,7 @@
   function yearCards(qs) {
     var ins = yearInsights(qs), n = function (i) { return DIMS[i]; };
     return [
-      { kind: 'strong', title: '全年強項', text: ins && ins.perfect ? '七個面向都很穩' : (ins && ins.strong.length && ins.strong.length < IDX.length ? ins.strong.map(n).join('、') : null) },
+      { kind: 'strong', title: '全年強項', text: (!ins || ins.perfect) ? '七個面向都很穩' : (ins && ins.strong.length && ins.strong.length < IDX.length ? ins.strong.map(n).join('、') : null) },
       { kind: 'weak', title: '最需要加強', text: ins && ins.weakest.length ? ins.weakest.map(n).join('、') + ' ' + pct(ins.ts[ins.weakest[0]]) + '%' : null },
       { kind: 'improve', title: 'Q4 進步最多', text: ins && ins.improve ? n(ins.improve.i) + ' ▲' + ins.improve.diff : null },
       { kind: 'decline', title: 'Q4 需要留意', text: ins && ins.decline ? n(ins.decline.i) + ' ▼' + ins.decline.diff : null }
@@ -404,7 +418,8 @@
   // 年度分析：帶標籤的條列（感謝、強項、待加強、進步、留意）；不提次數、句子裡不用括號
   function yearItems(qs) {
     var ins = yearInsights(qs), out = [];
-    if (!ins) return out;
+    // 全年一筆登記都沒有（正式人員名單中沒被登記的人）＝沒有待加強回覆，視同回覆表現優良
+    if (!ins) return [{ tag: '感謝', text: '這一年回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！' }, { tag: '強項', text: '七個面向都很穩，繼續保持！' }];
     var have = [0, 1, 2, 3].filter(function (q) { return !!ins.sc[q]; });
     out.push({ tag: '感謝', text: ins.perfect ? '這一年回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！' : '這一年有登記到的待加強回覆已整理在下方，謝謝你願意一起把回覆做得更好！' });
     if (ins.perfect) out.push({ tag: '強項', text: '七個面向都很穩，繼續保持！' });
@@ -566,7 +581,7 @@
 
   var api = {
     quarterRange: quarterRange, quarterLabel: quarterLabel, dimCounts: dimCounts, topDims: topDims,
-    summarize: summarize, filterByStore: filterByStore, buildModel: buildModel, fileName: fileName, fileNameYear: fileNameYear, buildCards: buildCards, capItems: capItems, fitQuarterChart: fitQuarterChart, quarterChartMaxH: quarterChartMaxH, worstSummaryItems: worstSummaryItems, summaryHeight: summaryHeight, summaryBudget: summaryBudget, chartHeight: chartHeight, SUMMARY_MAX_ROWS: SUMMARY_MAX_ROWS, QCHART_W: QCHART_W, PAGE1: PAGE1, showScrollHint: showScrollHint, HINT_MIN_GAP: HINT_MIN_GAP, HINT_TEXT: HINT_TEXT, paginateCards: paginateCards, cardHeight: cardHeight, cardDate: cardDate, clampNote: clampNote, CARD: CARD, CARD_H: CARD_H, CARD_GAP: CARD_GAP, NOTE_MAX: NOTE_MAX, yearRange: yearRange,
+    summarize: summarize, mergeFormal: mergeFormal, filterByStore: filterByStore, buildModel: buildModel, fileName: fileName, fileNameYear: fileNameYear, buildCards: buildCards, capItems: capItems, fitQuarterChart: fitQuarterChart, quarterChartMaxH: quarterChartMaxH, worstSummaryItems: worstSummaryItems, summaryHeight: summaryHeight, summaryBudget: summaryBudget, chartHeight: chartHeight, SUMMARY_MAX_ROWS: SUMMARY_MAX_ROWS, QCHART_W: QCHART_W, PAGE1: PAGE1, showScrollHint: showScrollHint, HINT_MIN_GAP: HINT_MIN_GAP, HINT_TEXT: HINT_TEXT, paginateCards: paginateCards, cardHeight: cardHeight, cardDate: cardDate, clampNote: clampNote, CARD: CARD, CARD_H: CARD_H, CARD_GAP: CARD_GAP, NOTE_MAX: NOTE_MAX, yearRange: yearRange,
     quarterModel: quarterModel, sumModel: sumModel, prevQuarterOf: prevQuarterOf, modelFromRows: modelFromRows, contextRange: contextRange, DIMS: DIMS, scoreOf: scoreOf, totalModel: totalModel,
     radarSvg: radarSvg, quarterCompareSvg: quarterCompareSvg, totalSvg: totalSvg, sparkRange: sparkRange, sparkSvg: sparkSvg, SPARK: SPARK, fitYearChart: fitYearChart, yearItemsHeight: yearItemsHeight, yearChartMaxH: yearChartMaxH, YEAR1: YEAR1,
     quarterAnalysis: quarterAnalysis, yearAnalysis: yearAnalysis, quarterItems: quarterItems, yearItems: yearItems, yearInsights: yearInsights, yearCards: yearCards, yearTableModel: yearTableModel, emphOf: emphOf, strongIdxOf: strongIdxOf, COLORS: COLORS, TAG_COLOR: TAG_COLOR, WEAK_LINE: WEAK_LINE, DIFF_MIN: DIFF_MIN, DIM_ADVICE: DIM_ADVICE, DIM_SUBTITLE: DIM_SUB, Q_NAMES: Q_NAMES, pct: pct

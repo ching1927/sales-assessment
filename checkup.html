@@ -201,12 +201,12 @@ dialog::backdrop{background:var(--scrim)}
         </div>
         <div class="sub" id="lockMsg" style="margin-bottom:var(--sp-2)"></div>
         <div class="msg info" id="zipMsg" role="status" hidden></div>
-        <p class="sub" style="margin-bottom:var(--sp-3)">季次是日曆季（Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月），以登記日期計；這一季沒有登記紀錄的人不會出現。季度健檢單隔季 10 號起開放給店長下載（Q1→4/10、Q2→7/10、Q3→10/10）；第四季與年度→隔年 1/10。客戶關係部門與總公司主管不受限制。</p>
+        <p class="sub" style="margin-bottom:var(--sp-3)">季次是日曆季（Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月），以登記日期計；名單是所有正式人員，這一季沒有登記紀錄的人也會出現，待加強回覆為 0。季度健檢單隔季 10 號起開放給店長下載（Q1→4/10、Q2→7/10、Q3→10/10）；第四季與年度→隔年 1/10。客戶關係部門與總公司主管不受限制。</p>
         <div class="msg err" id="listMsg" role="alert" hidden></div>
         <div class="msg info" id="pdfMsg" role="status" hidden></div>
         <div class="msg info" id="pdfMsgYear" role="status" hidden></div>
         <div class="scroll" tabindex="0" aria-label="健檢單清單，可左右捲動"><table class="list" id="rosterTable"><thead><tr><th>人員</th><th>門市</th><th class="num">本季登記次數</th><th class="num">待加強回覆次數</th><th>被勾最多的面向</th><th class="stick">操作</th></tr></thead><tbody id="listBody"></tbody></table></div>
-        <div class="empty" id="listEmpty" hidden>這一季沒有登記紀錄。</div>
+        <div class="empty" id="listEmpty" hidden>目前沒有正式人員可列。</div>
       </section>
     </section>
 
@@ -501,9 +501,9 @@ dialog::backdrop{background:var(--scrim)}
     sheetsLoaded = true;
     showMsg('listMsg', ''); showMsg('pdfMsg', ''); showMsg('pdfMsgYear', '');
     sheets = []; renderSheets(true);
-    CheckupApi.sheetInspections(rg.start, rg.end).then(function (rows) {
+    Promise.all([CheckupApi.sheetInspections(rg.start, rg.end), CheckupApi.formalPeople()]).then(function (res) {
       if (seq !== sheetSeq) return;      // 已切換年度或季次，舊回應不採用
-      sheets = SC.summarize(rows); refreshStoreOptions(); renderSheets(false);
+      sheets = SC.mergeFormal(SC.summarize(res[0]), res[1]); refreshStoreOptions(); renderSheets(false);
     }, function (e) {
       if (seq !== sheetSeq) return;
       showMsg('listMsg', '讀取健檢單失敗：' + errText(e));
@@ -533,7 +533,7 @@ dialog::backdrop{background:var(--scrim)}
   function renderSheets(loading) {
     var y = selYear(), q = selQ();
     var rows = SC.filterByStore(sheets, isMgr() ? '' : $('listStore').value);
-    $('listInfo').textContent = loading ? '載入中…' : SC.quarterLabel(y, q) + '　共 ' + rows.length + ' 人有登記紀錄';
+    $('listInfo').textContent = loading ? '載入中…' : SC.quarterLabel(y, q) + '　共 ' + rows.length + ' 人（其中 ' + rows.filter(function (r) { return r.total > 0; }).length + ' 人有登記紀錄）';
     $('listEmpty').hidden = loading || rows.length > 0 || !!$('listMsg').textContent;
     renderZipBtns(loading ? [] : rows);
     $('listBody').innerHTML = rows.map(function (r) {

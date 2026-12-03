@@ -213,7 +213,7 @@ eq(S.yearCards(YQS).map(function (c) { return c.title + '：' + c.text; }), ['�
 // 沒有符合者：卡片 text 為 null、不報錯
 var noImp = S.yearCards([null, null, null, M8]);
 eq([noImp[2].text, noImp[3].text], [null, null], '沒有第三季：進步／退步卡沒有內容');
-eq(S.yearCards([null, null, null, null]).map(function (c) { return c.text; }), [null, null, null, null], '全年沒紀錄：四張卡都沒內容、不報錯');
+eq(S.yearCards([null, null, null, null]).map(function (c) { return c.text; }), ['七個面向都很穩', null, null, null], '全年沒紀錄：強項卡寫七個面向都很穩、其餘沒內容、不報錯');
 var lowAll = S.yearCards([null, null, null, { checks: 10, weak: 5, counts: [3, 3, 3, 3, 3, 3, 3] }]);
 eq(lowAll[0].text, null, '每個面向都被登記到：沒有強項');
 eq(lowAll[1].text, null, '全部相同：沒有最弱');
@@ -290,7 +290,7 @@ ok(YI[0].advice === undefined && YIS[1].advice === undefined, '感謝與強項�
 eq(S.yearItems([YQS[0], YQS[1], YQS[2], { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }]).map(function (it) { return it.tag; }).indexOf('留意'), -1, '沒有退步：不產生留意列');
 eq(S.yearItems([null, null, null, M8]).map(function (it) { return it.tag; }).indexOf('進步'), -1, '沒有第三季：不產生進步列');
 ok(S.yearItems([null, null, null, M8]).some(function (it) { return it.tag === '待加強' && it.text.indexOf('是全年最低') > 0; }), '只有一季資料：不說「四季都是最低」');
-eq(S.yearItems([null, null, null, null]), [], '全年沒紀錄：沒有分析列');
+eq(S.yearItems([null, null, null, null]).map(function (it) { return it.tag; }), ['感謝', '強項'], '全年沒紀錄（沒被登記的正式人員）：回覆表現優良，感謝＋強項');
 eq(S.yearAnalysis(YQS).length, 4, '年度分析字串陣列與列數一致');
 eq(S.quarterItems(M8, prevM).map(function (it) { return it.tag; }), ['強項', '進步', '待加強', '待加強'], '單季小結用標籤：強項（語氣與禮貌沒被登記）、進步、待加強');
 ok(S.quarterItems(M8, prevM)[0].text.indexOf('「語氣與禮貌」都沒有被登記到待加強') > 0, '單季強項列點名沒被登記的面向');
@@ -555,5 +555,41 @@ ok(S.YEAR1.head + S.YEAR1.cards + S.YEAR1.chartTitle + S.yearItemsHeight(worstYe
 ok(S.yearItemsHeight(worstYear) >= S.yearItemsHeight(S.yearItems(YQS)), '最壞分析比實際分析高');
 eq(S.YEAR1.minR, 150, '星狀圖最小半徑底線 150');
 eq([typeof S.lineChartSvg, typeof S.markerSvg, typeof S.DIM_COLORS, typeof S.DIM_DASH], ['undefined', 'undefined', 'undefined', 'undefined'], '舊的年度折線圖已移除');
+
+// ---- mergeFormal：名單改為所有正式人員 ----
+var mfSums = S.summarize([R('f1', 'MI-0002', '新莊', '2026-07-05', '不適當', ['問題掌握'])]);
+var mfPeople = [
+  { employee_id: 'MI-0001', display_name: '小明', store_code: '中和' },
+  { employee_id: 'MI-0002', display_name: '改名後', store_code: '新莊' },
+  { employee_id: 'MI-0003', display_name: '小華', store_code: '新莊' }
+];
+var mf = S.mergeFormal(mfSums, mfPeople);
+eq(mf.length, 3, '正式人員 3 人（1 人有登記）→ 3 筆');
+var mf1 = mf.filter(function (s) { return s.employee_id === 'MI-0001'; })[0];
+eq(mf1, { employee_id: 'MI-0001', name: '小明', store_code: '中和', total: 0, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0], top: [], records: [] }, '沒登記者補成零登記摘要');
+eq(Object.keys(mf1).sort(), Object.keys(mfSums[0]).sort(), '補入摘要與 summarize 輸出同形');
+eq(mf.filter(function (s) { return s.employee_id === 'MI-0002'; })[0], mfSums[0], '已有登記者保留原樣（不被名單覆蓋）');
+// 離職但有登記者仍保留（不在 people 內）
+var mfGone = S.mergeFormal(S.summarize([R('g1', 'MI-0009', '中和', '2026-07-05', '不適當', [])]), [{ employee_id: 'MI-0001', display_name: '小明', store_code: '中和' }]);
+eq(mfGone.map(function (s) { return s.employee_id; }).sort(), ['MI-0001', 'MI-0009'], '不在正式名單但有登記者仍保留');
+// 空 people／null
+eq(S.mergeFormal(mfSums, []), mfSums, 'people 空陣列 → 原樣');
+eq(S.mergeFormal(mfSums, null), mfSums, 'people null → 原樣');
+eq(S.mergeFormal([], []), [], '全空 → 空');
+eq(S.mergeFormal(null, mfPeople).length, 3, 'sums null → 全補入');
+eq(S.mergeFormal(mfSums, [{ employee_id: 'MI-0004', store_code: '中和' }, { employee_id: 'MI-0004', display_name: '重複', store_code: '中和' }, null, {}]).length, 2, '重複與壞資料忽略；缺姓名用員編');
+eq(S.mergeFormal([], [{ employee_id: 'MI-0004', store_code: '中和' }])[0].name, 'MI-0004', '缺姓名用員編');
+// 排序：同 summarize（門市順序、員編）
+var mfSorted = S.mergeFormal([], [
+  { employee_id: 'MI-0003', display_name: 'c', store_code: '新莊' }, { employee_id: 'MI-0001', display_name: 'a', store_code: '中和' },
+  { employee_id: 'MI-0002', display_name: 'b', store_code: '新莊' }]);
+eq(mfSorted.map(function (s) { return s.employee_id; }), S.summarize([
+  R('s1', 'MI-0003', '新莊', '2026-07-01', '適當'), R('s2', 'MI-0001', '中和', '2026-07-01', '適當'), R('s3', 'MI-0002', '新莊', '2026-07-01', '適當')]).map(function (s) { return s.employee_id; }), '排序與 summarize 一致');
+// 零登記摘要能產生季度與年度內容（不除以 0、不 undefined）
+var zq = S.buildModel(mf1, { year: 2026, quarter: 3, storeName: '中和店', nowMs: NOW, ctxRows: [], yearRows: null });
+eq(zq.records, [], '零登記季度：沒有登記卡片');
+ok(JSON.stringify(zq).indexOf('NaN') < 0 && JSON.stringify(zq).indexOf('undefined') < 0, '零登記季度模型沒有 NaN／undefined');
+var zy = S.buildModel(mf1, { year: 2026, quarter: 4, storeName: '中和店', nowMs: NOW, ctxRows: [], yearRows: [] });
+ok(JSON.stringify(zy).indexOf('NaN') < 0, '零登記年度模型沒有 NaN');
 
 console.log('健檢單 core 測試通過：' + passed + ' 項');

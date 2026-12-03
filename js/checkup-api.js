@@ -133,6 +133,10 @@
       }
       return next(0);
     },
+    // 健檢單名單用：所有正式人員（資料庫函式 checkup_formal_people 已依角色過濾，店長只回自己門市）
+    formalPeople: function () {
+      return wrap(sb.rpc('checkup_formal_people')).then(function (r) { return r.data || []; });
+    },
     // 截圖簽名網址（私有 bucket assess-notes；storage 的 RLS 決定誰讀得到：店長只有自己門市）
     signedUrl: function (path) {
       return wrap(sb.storage.from(BUCKET).createSignedUrl(path, URL_TTL)).then(function (r) {
