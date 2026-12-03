@@ -5,14 +5,15 @@
  * 規則（老闆已核可）：
  *   * 季次一律用日曆季：Q1＝1–3 月、Q2＝4–6 月、Q3＝7–9 月、Q4＝10–12 月；以抽查日期 checked_on 落在該季計。
  *   * 該季沒有抽查紀錄的人不出現；不另存健檢單，清單與 PDF 都用 spot_inspections 該季資料現算。
- *   * 判定資料庫值仍是適當／不適當，畫面一律走 SpotDims.verdictLabel（優良回覆／待加強回覆）。
+ *   * 2026-12 起只登記待加強回覆（資料庫判定值「不適當」）；統計只剩待加強回覆數，不再有優良回覆數。
+ *   * 強項＝該季／全年沒有被登記到待加強的面向（被勾次數 0）；七個面向都被勾過就沒有強項；整段期間沒有待加強回覆＝回覆表現優良。
  *   * 面向「被勾次數」只算新制勾選（improve_dims）；舊制紀錄沒有勾選就是 0，並標舊制分數。
  *
  * 用法：
  *   CheckupSheetCore.quarterRange(2026, 3)           { start:'2026-07-01', end:'2026-09-30' }；年季不合法回 null
  *   CheckupSheetCore.quarterLabel(2026, 3)           '2026 年第 3 季（7–9 月）'
  *   CheckupSheetCore.summarize(rows)                 抽查紀錄 -> 每人一筆摘要（見下），依門市順序、員編排序
- *       { employee_id, name, store_code, total, good, weak, counts[7], top[], records[] }
+ *       { employee_id, name, store_code, total, weak, counts[7], top[], records[] }
  *   CheckupSheetCore.filterByStore(list, store)      門市篩選（空字串＝全部）
  *   CheckupSheetCore.dimCounts(records)              七面向被勾次數（依 SpotDims.DIMS 順序）
  *   CheckupSheetCore.topDims(counts)                 被勾最多的面向名稱（並列全列；全為 0 回空陣列）
@@ -76,10 +77,10 @@
     });
     var out = order.map(function (id) {
       var recs = by[id].slice().sort(recordCmp), last = recs[recs.length - 1];
-      var good = 0, weak = 0;
-      recs.forEach(function (r) { if (r.verdict === '適當') good++; else if (r.verdict === '不適當') weak++; });
+      var weak = 0;
+      recs.forEach(function (r) { if (r.verdict === '不適當') weak++; });
       var counts = dimCounts(recs);
-      return { employee_id: id, name: last.employee_label || id, store_code: last.store_code, total: recs.length, good: good, weak: weak,
+      return { employee_id: id, name: last.employee_label || id, store_code: last.store_code, total: recs.length, weak: weak,
         counts: counts, top: topDims(counts), records: recs };
     });
     return CheckupCore.sortStores(out, 'store_code', 'employee_id');
@@ -109,7 +110,7 @@
     }
     return {
       name: sum.name, id: sum.employee_id, store: o.storeName || sum.store_code, quarterText: quarterLabel(o.year, o.quarter),
-      year: o.year, quarter: o.quarter, total: sum.total, good: sum.good, weak: sum.weak, counts: sum.counts.slice(), top: sum.top.slice(),
+      year: o.year, quarter: o.quarter, total: sum.total, weak: sum.weak, counts: sum.counts.slice(), top: sum.top.slice(),
       cur: cur, prev: prev, prevName: Q_NAMES[pq.quarter - 1], isQ4: q === 4, yearQs: yearQs,
       analysis: quarterAnalysis(cur, prev), items: quarterItems(cur, prev), yearItems: yearQs ? yearItems(yearQs) : null, yearAnalysis: yearQs ? yearAnalysis(yearQs) : null,
       records: recs, generated: ymd(typeof o.nowMs === 'number' ? o.nowMs : Date.now())
@@ -256,14 +257,14 @@
   var CUR = { color: '#111', fill: 'rgba(217,255,0,.45)', width: 2.5, dots: true };
   function dotColorsOf(em) { return IDX.map(function (i) { return em[i] ? em[i].dot : null; }); }
   function quarterCompareSvg(cur, prev, R) {
-    var p = scoreOf(prev), em = emphOf(scoreOf(cur), true);
+    var p = scoreOf(prev), em = emphOf(scoreOf(cur), true, cur);
     return radarSvg([
       p ? { scores: p, color: '#0669EB', fill: 'rgba(6,105,235,.05)', width: 2.2, dash: '8 5' } : null,
       { scores: scoreOf(cur), color: CUR.color, fill: CUR.fill, width: CUR.width, dots: true, dotColors: dotColorsOf(em) }
     ], { labelIdx: 1, emph: em, tagMode: 'append', R: R || 130 });   // R：星狀圖半徑（預設 130；第 1 頁由 fitQuarterChart 依剩餘高度挑最大的）
   }
   function totalSvg(qs, R) {
-    var ts = scoreOf(totalModel(qs)), em = ts ? emphOf(ts) : {};
+    var tot = totalModel(qs), ts = scoreOf(tot), em = ts ? emphOf(ts, false, tot) : {};
     return radarSvg([{ scores: ts, color: COLORS.blue, fill: 'rgba(31,111,209,.12)', width: 2.5, dots: true, dotColors: dotColorsOf(em) }],
       { labelIdx: 0, R: R || 160, fs: 18, emph: em, tagMode: 'replace' });
   }
@@ -287,7 +288,14 @@
     gold: '#C98A00', goldTx: '#7F5700', goldBg: '#FAF3E6',
     gray: '#9AA0A6', grayTx: '#4A4F5A', grayBg: '#F1F2F3', thanksTx: '#5F6368'
   };
-  var STRONG_MIN = 0.85;   // 分數 >= 85% 才算強項
+  // 強項（2026-12 起）＝這一季／全年「沒有被登記到待加強」的面向（被勾次數 = 0）；不再用分數門檻。七個面向都被勾過＝沒有強項；
+  // 整段期間沒有任何待加強回覆（weak = 0）＝七個面向都算強項（回覆表現優良）。
+  function strongIdxOf(m) {
+    if (!m || !(m.checks > 0)) return [];
+    var s = IDX.filter(function (i) { return !(Number(m.counts[i]) > 0); });
+    // 有待加強回覆卻一個面向都沒勾（七個全是 0）＝沒有可說的強項，回空陣列
+    return (s.length === IDX.length && m.weak > 0) ? [] : s;
+  }
   var WEAK_LINE = 0.6;     // 全年數值表：低於 60% 標紅底（星狀圖上沒有 60% 虛線）
   var DIFF_MIN = 10;       // 與上一季差距（百分點）>= 10 才標 ▲▼、才算進步／退步
   var TAG_COLOR = { '感謝': COLORS.thanksTx, '強項': COLORS.greenTx, '待加強': COLORS.redTx, '進步': COLORS.blueTx, '留意': COLORS.goldTx };
@@ -339,17 +347,18 @@
     if (ps) IDX.forEach(function (i) { var d = cs[i] - ps[i]; if (d >= 0.1 - EPS) up.push({ i: i, d: d }); });
     up.sort(function (a, b) { return b.d - a.d || a.i - b.i; });
     var upIdx = up.map(function (x) { return x.i; }).slice(0, 3);
-    var highIdx = IDX.filter(function (i) { return cs[i] >= GOOD - EPS && upIdx.indexOf(i) < 0; });
-    highIdx.sort(function (a, b) { return cs[b] - cs[a] || a - b; });
-    highIdx = highIdx.slice(0, Math.max(0, 3 - upIdx.length));
-    var weak = byScoreAsc(cs, IDX.filter(function (i) { return cs[i] < GOOD - EPS; })).slice(0, 2);
-    if (highIdx.length) out.push({ tag: '強項', text: '這季表現很棒，' + andNames(highIdx.map(function (i) { return DIMS[i]; })) + '都做得很穩！' });
-    if (upIdx.length) out.push({ tag: '進步', text: andNames(upIdx.map(function (i) { return DIMS[i]; })) + '比上季進步很多，繼續保持！' });
-    if (!weak.length) out.push({ tag: '強項', text: out.length ? '七個面向都很穩，繼續保持！' : '七個面向都很穩，表現很棒，繼續保持！' });
-    else {
-      if (!out.length) out.push({ tag: '感謝', text: '這季有認真在做，每一步都算數，繼續加油！' });
-      weak.forEach(function (i) { out.push({ tag: '待加強', text: '「' + DIMS[i] + '」還有進步空間', advice: DIM_ADVICE[DIMS[i]] }); });
+    // 整季沒有任何待加強回覆：回覆表現優良（感謝＋七面向都很穩）
+    if (!(cur && cur.weak > 0)) {
+      return capItems([{ tag: '感謝', text: '這季回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！' }, { tag: '強項', text: '七個面向都很穩，繼續保持！' }]);
     }
+    // 強項＝這季沒有被登記到待加強的面向（七個面向都被勾過就沒有強項列）
+    var strongIdx = strongIdxOf(cur);
+    var weak = byScoreAsc(cs, IDX.filter(function (i) { return cs[i] < GOOD - EPS; })).slice(0, 2);
+    // 有待加強回覆卻一個面向都沒勾（strongIdx 七個全有）＝沒有可說的強項，不顯示，避免與待加強筆數矛盾
+    if (strongIdx.length && strongIdx.length < IDX.length) out.push({ tag: '強項', text: '這季' + andNames(strongIdx.map(function (i) { return DIMS[i]; })) + '都沒有被登記到待加強，做得很穩！' });
+    if (upIdx.length) out.push({ tag: '進步', text: andNames(upIdx.map(function (i) { return DIMS[i]; })) + '比上季進步很多，繼續保持！' });
+    weak.forEach(function (i) { out.push({ tag: '待加強', text: '「' + DIMS[i] + '」還有進步空間', advice: DIM_ADVICE[DIMS[i]] }); });
+    if (!out.length) out.push({ tag: '感謝', text: '這季有登記到的待加強回覆已整理在下方，謝謝你願意一起把回覆做得更好！' });
     return capItems(out);
   }
   function quarterAnalysis(cur, prev) { return itemsText(quarterItems(cur, prev), '，建議：'); }
@@ -360,7 +369,8 @@
     if (!ts) return null;
     var sc = (qs || []).map(scoreOf);
     var mx = Math.max.apply(null, ts), mn = Math.min.apply(null, ts);
-    var strong = mx >= STRONG_MIN - EPS ? IDX.filter(function (i) { return mx - ts[i] < EPS; }) : [];
+    var perfect = !(tot.weak > 0);   // 全年沒有任何待加強回覆
+    var strong = strongIdxOf(tot);   // 全年沒有被登記到待加強的面向（七個面向都被勾過＝空）
     var weakest = (mn < 1 - EPS && mx - mn > EPS) ? IDX.filter(function (i) { return ts[i] - mn < EPS; }) : [];
     var diffs = null, impC = [], decC = [];
     if (sc[2] && sc[3]) {
@@ -370,23 +380,23 @@
     }
     var improve = impC.length ? { i: impC[0], diff: diffs[impC[0]] } : null;
     var decline = decC.length ? { i: decC[0], diff: -diffs[decC[0]] } : null;
-    return { tot: tot, ts: ts, sc: sc, strong: strong, weakest: weakest, improve: improve, decline: decline, diffs: diffs };
+    return { tot: tot, ts: ts, sc: sc, strong: strong, perfect: perfect, weakest: weakest, improve: improve, decline: decline, diffs: diffs };
   }
   // 年度頁頂端 4 張摘要卡；沒有符合者 text 為 null（畫面顯示「—」）
   function yearCards(qs) {
     var ins = yearInsights(qs), n = function (i) { return DIMS[i]; };
     return [
-      { kind: 'strong', title: '全年強項', text: ins && ins.strong.length ? ins.strong.map(n).join('、') + ' ' + pct(ins.ts[ins.strong[0]]) + '%' : null },
+      { kind: 'strong', title: '全年強項', text: ins && ins.perfect ? '七個面向都很穩' : (ins && ins.strong.length && ins.strong.length < IDX.length ? ins.strong.map(n).join('、') : null) },
       { kind: 'weak', title: '最需要加強', text: ins && ins.weakest.length ? ins.weakest.map(n).join('、') + ' ' + pct(ins.ts[ins.weakest[0]]) + '%' : null },
       { kind: 'improve', title: 'Q4 進步最多', text: ins && ins.improve ? n(ins.improve.i) + ' ▲' + ins.improve.diff : null },
       { kind: 'decline', title: 'Q4 需要留意', text: ins && ins.decline ? n(ins.decline.i) + ' ▼' + ins.decline.diff : null }
     ];
   }
-  // 星狀圖標籤強調：強項（綠，>= 85%，並列全列）、最弱（紅）；all＝全部相同時不標最弱
-  function emphOf(scores, quarter) {
-    var mx = Math.max.apply(null, scores), mn = Math.min.apply(null, scores), out = {};
+  // 星狀圖標籤強調：強項（綠，沒有被登記到待加強的面向，並列全列；m＝該季／全年模型）、最弱（紅）；all＝全部相同時不標最弱
+  function emphOf(scores, quarter, m) {
+    var mx = Math.max.apply(null, scores), mn = Math.min.apply(null, scores), out = {}, strongIdx = strongIdxOf(m);
     IDX.forEach(function (i) {
-      if (mx >= STRONG_MIN - EPS && mx - scores[i] < EPS) out[i] = { color: COLORS.greenTx, dot: COLORS.green, tag: quarter ? '★ 本季強項' : '★ 全年強項' };
+      if (strongIdx.indexOf(i) >= 0) out[i] = { color: COLORS.greenTx, dot: COLORS.green, tag: quarter ? '★ 本季強項' : '★ 全年強項' };
       else if (mn < 1 - EPS && mx - mn > EPS && scores[i] - mn < EPS) out[i] = { color: COLORS.redTx, dot: COLORS.red, tag: '▲ 最需要加強' };
     });
     return out;
@@ -396,8 +406,9 @@
     var ins = yearInsights(qs), out = [];
     if (!ins) return out;
     var have = [0, 1, 2, 3].filter(function (q) { return !!ins.sc[q]; });
-    out.push({ tag: '感謝', text: '這一年辛苦了，優良回覆佔 ' + pct(1 - ins.tot.weak / ins.tot.checks) + '%，謝謝你的用心！' });
-    if (ins.strong.length) out.push({ tag: '強項', text: listNames(ins.strong.map(function (i) { return DIMS[i]; })) + '全年都是 ' + pct(ins.ts[ins.strong[0]]) + '%，是你最穩定的地方，請繼續保持。' });
+    out.push({ tag: '感謝', text: ins.perfect ? '這一年回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！' : '這一年有登記到的待加強回覆已整理在下方，謝謝你願意一起把回覆做得更好！' });
+    if (ins.perfect) out.push({ tag: '強項', text: '七個面向都很穩，繼續保持！' });
+    else if (ins.strong.length && ins.strong.length < IDX.length) out.push({ tag: '強項', text: listNames(ins.strong.map(function (i) { return DIMS[i]; })) + '全年都沒有被登記到待加強，是你最穩定的地方，請繼續保持。' });
     if (ins.weakest.length && ins.ts[ins.weakest[0]] < GOOD - EPS) {
       var w = ins.weakest[0];
       var allLow = have.length >= 2 && have.every(function (q) { return ins.sc[q][w] - Math.min.apply(null, ins.sc[q]) < EPS; });
@@ -419,7 +430,8 @@
     var sc = (qs || []).map(scoreOf), ts = scoreOf(totalModel(qs)) || IDX.map(function () { return 0; });
     var ins = yearInsights(qs), strongL = ins ? ins.strong : [], weakL = ins ? ins.weakest : [];
     var weakIdx = weakL.length ? weakL.slice().sort(function (x, y) { return ts[x] - ts[y] || x - y; })[0] : -1;
-    function bg(v) { return v >= STRONG_MIN - EPS ? 'green' : v < WEAK_LINE - EPS ? 'red' : ''; }
+    // 格子底色：該季沒被登記到待加強的面向＝綠；分數低於 60% ＝紅
+    function bg(v, q, i) { var m = qs && qs[q]; return (m && m.checks > 0 && !(Number(m.counts[i]) > 0)) ? 'green' : v < WEAK_LINE - EPS ? 'red' : ''; }
     return IDX.map(function (i) {
       return {
         name: DIMS[i], sub: DIM_SUB[DIMS[i]], nameRed: ts[i] < WEAK_LINE - EPS,
@@ -434,7 +446,7 @@
           if (!sc[q]) return { has: false };
           var diff = null;
           if (q > 0 && sc[q - 1]) { var dd = pdiff(sc[q][i], sc[q - 1][i]); if (Math.abs(dd) >= DIFF_MIN) diff = { dir: dd > 0 ? 'up' : 'down', n: Math.abs(dd) }; }
-          return { has: true, pct: pct(sc[q][i]), bg: bg(sc[q][i]), diff: diff };
+          return { has: true, pct: pct(sc[q][i]), bg: bg(sc[q][i], q, i), diff: diff };
         }),
         total: { pct: pct(ts[i]), bg: ts[i] < WEAK_LINE - EPS ? 'red' : '' }
       };
@@ -557,7 +569,7 @@
     summarize: summarize, filterByStore: filterByStore, buildModel: buildModel, fileName: fileName, fileNameYear: fileNameYear, buildCards: buildCards, capItems: capItems, fitQuarterChart: fitQuarterChart, quarterChartMaxH: quarterChartMaxH, worstSummaryItems: worstSummaryItems, summaryHeight: summaryHeight, summaryBudget: summaryBudget, chartHeight: chartHeight, SUMMARY_MAX_ROWS: SUMMARY_MAX_ROWS, QCHART_W: QCHART_W, PAGE1: PAGE1, showScrollHint: showScrollHint, HINT_MIN_GAP: HINT_MIN_GAP, HINT_TEXT: HINT_TEXT, paginateCards: paginateCards, cardHeight: cardHeight, cardDate: cardDate, clampNote: clampNote, CARD: CARD, CARD_H: CARD_H, CARD_GAP: CARD_GAP, NOTE_MAX: NOTE_MAX, yearRange: yearRange,
     quarterModel: quarterModel, sumModel: sumModel, prevQuarterOf: prevQuarterOf, modelFromRows: modelFromRows, contextRange: contextRange, DIMS: DIMS, scoreOf: scoreOf, totalModel: totalModel,
     radarSvg: radarSvg, quarterCompareSvg: quarterCompareSvg, totalSvg: totalSvg, sparkRange: sparkRange, sparkSvg: sparkSvg, SPARK: SPARK, fitYearChart: fitYearChart, yearItemsHeight: yearItemsHeight, yearChartMaxH: yearChartMaxH, YEAR1: YEAR1,
-    quarterAnalysis: quarterAnalysis, yearAnalysis: yearAnalysis, quarterItems: quarterItems, yearItems: yearItems, yearInsights: yearInsights, yearCards: yearCards, yearTableModel: yearTableModel, emphOf: emphOf, COLORS: COLORS, TAG_COLOR: TAG_COLOR, STRONG_MIN: STRONG_MIN, WEAK_LINE: WEAK_LINE, DIFF_MIN: DIFF_MIN, DIM_ADVICE: DIM_ADVICE, DIM_SUBTITLE: DIM_SUB, Q_NAMES: Q_NAMES, pct: pct
+    quarterAnalysis: quarterAnalysis, yearAnalysis: yearAnalysis, quarterItems: quarterItems, yearItems: yearItems, yearInsights: yearInsights, yearCards: yearCards, yearTableModel: yearTableModel, emphOf: emphOf, strongIdxOf: strongIdxOf, COLORS: COLORS, TAG_COLOR: TAG_COLOR, WEAK_LINE: WEAK_LINE, DIFF_MIN: DIFF_MIN, DIM_ADVICE: DIM_ADVICE, DIM_SUBTITLE: DIM_SUB, Q_NAMES: Q_NAMES, pct: pct
   };
   if (isNode) module.exports = api;
   else root.CheckupSheetCore = api;

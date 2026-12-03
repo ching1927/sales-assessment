@@ -30,7 +30,7 @@
 '#csDoc .ph h3{font-size:21px;margin:1px 0 0;line-height:1.3;font-weight:800}' +
 '#csDoc .ph p{font-size:12.5px;color:rgba(255,255,255,.75)}' +
 '#csDoc .ph .logo{position:absolute;right:24px;top:9px;height:30px;width:auto}' +
-'#csDoc .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}' +
+'#csDoc .stats{display:grid;grid-template-columns:1fr;gap:10px}' +
 '#csDoc .stat{border:1px solid #E3E7ED;border-radius:10px;padding:3px 14px;white-space:nowrap}' +
 '#csDoc .stat b{display:inline;font-size:20px;font-weight:800;line-height:1.3}' +
 '#csDoc .stat span{display:inline;margin-left:8px;font-size:12px;color:#4A4F5A;font-weight:600}' +
@@ -199,8 +199,7 @@
     var h = '', hasPrev = !!(m.prev && m.prev.checks > 0), fit = Core.fitQuarterChart(m.cur, hasPrev ? m.prev : null);   // 星狀圖：寬度撐滿、半徑挑剩餘高度放得進的最大值
     h += blk('blk', '<div class="ph"><img class="logo" src="' + LOGO + '" alt=""><small>每季健檢單</small><h3>' + esc(m.name) + '　健檢單</h3><p>' +
       esc(m.store) + '　／　' + esc(m.quarterText) + '　／　員編 ' + esc(m.id) + '</p></div>');
-    h += blk('blk', '<div class="stats"><div class="stat"><b>' + m.total + '</b><span>本季登記次數</span></div>' +
-      '<div class="stat ok"><b>' + m.good + '</b><span>優良回覆</span></div><div class="stat bad"><b>' + m.weak + '</b><span>待加強回覆</span></div></div>');
+    h += blk('blk', '<div class="stats"><div class="stat bad"><b>' + m.weak + '</b><span>待加強回覆</span></div></div>');
     h += blk('blk', '<div class="ptitle">面向分數星狀圖（越外圈越好）' + (hasPrev ? '　對比：' + esc(m.prevName) : '') + '</div><div class="chart">' + sized(fit.L, fit.width) + '</div>' +
       '<div class="legend"><span>' + curSwatch() + '實線＝本季（' + m.cur.checks + ' 次紀錄）</span>' +
       (hasPrev ? '<span>' + lineSwatch('#0669EB', 2.2, '8 5') + '虛線＝上一季，對比：' + esc(m.prevName) + '（' + m.prev.checks + ' 次紀錄）</span>' : '<span class="tag0">上季無紀錄，只畫本季實線</span>') + '</div>' +

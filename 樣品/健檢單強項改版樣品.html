@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>健檢單強項改版樣品</title>
+<style>
+:root{--black:#0A0A0A;--blue:#0669EB;--yellow:#D9FF00;--ink2:#4A4F5A;--line:#E3E6EB;--bg:#F4F6F9;--green:#10B981;--red:#DC2626;--gold:#B7791F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--black);line-height:1.6}
+header{background:var(--black);color:#fff;padding:16px;border-bottom:4px solid var(--yellow)}
+header h1{font-size:20px}header p{font-size:13px;color:rgba(255,255,255,.75)}
+main{max-width:860px;margin:0 auto;padding:16px}
+h2{font-size:17px;margin:20px 0 8px}
+.note{font-size:13px;color:var(--ink2);margin-bottom:10px}
+.case{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.case h3{font-size:15px;margin-bottom:4px}
+.rule{font-size:13px;color:var(--ink2);margin-bottom:10px;padding:8px 10px;background:#F4F6F9;border-radius:8px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}
+.tag{flex:none;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;color:#fff;margin-top:2px}
+.t-thx{background:var(--gold)}.t-ok{background:var(--green)}.t-bad{background:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink2)}
+.chip.g{background:var(--green);border-color:var(--green);color:#fff}
+.chip.r{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+.stats{display:flex;gap:10px;margin-top:10px}
+.stat{flex:1;border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}.stat span{font-size:13px}
+.stat.bad{background:#FEE2E2;color:#991B1B}.stat.ok{background:#D1FAE5;color:#065F46}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.ba{grid-template-columns:1fr}}
+.lab{font-size:12px;font-weight:800;color:var(--ink2);margin-bottom:4px}
+.gone{text-decoration:line-through;color:#9CA3AF}
+</style>
+</head>
+<body>
+<header><h1>健檢單「強項」改版樣品</h1><p>只是示意文字與標籤，正式版會套進真正的健檢單與 PDF。名字、數字都是假的。</p></header>
+<main>
+  <div class="note">規則：<b>強項＝這一季（或全年）沒有被登記到待加強的面向</b>。優良回覆拿掉後，統計只剩「待加強回覆」。</div>
+
+  <h2>① 一般情況：有幾個面向被登記到</h2>
+  <div class="case">
+    <h3>測試考生-正式　第 4 季　共被登記 3 筆待加強回覆</h3>
+    <div class="rule">被登記到的面向：問題掌握（2 次）、語氣與禮貌（1 次）</div>
+    <div class="chips"><span class="chip g">★ 資訊正確性</span><span class="chip g">★ 預設訊息運用</span><span class="chip r">問題掌握</span><span class="chip g">★ 主動引導</span><span class="chip g">★ 風險意識</span><span class="chip r">語氣與禮貌</span><span class="chip g">★ 文字品質與標籤姓名正確性</span></div>
+    <div class="row"><span class="tag t-ok">強項</span><div>這季資訊正確性、預設訊息運用、主動引導、風險意識、文字品質與標籤姓名正確性都沒有被登記到待加強，做得很穩！</div></div>
+    <div class="row"><span class="tag t-bad">待加強</span><div>問題掌握、語氣與禮貌被登記到待加強，建議多留意。</div></div>
+    <div class="stats"><div class="stat bad"><b>3</b><span>待加強回覆</span></div></div>
+    <div class="note" style="margin-top:8px">改動：①強項由「分數 ≥ 85%」改成「沒被登記到」；②綠色星號跟著改；③PDF 只剩「待加強回覆」一個數字方塊。</div>
+  </div>
+
+  <h2>② 七個面向全部都曾被登記到</h2>
+  <div class="case">
+    <h3>某人員　全年　共被登記 12 筆待加強回覆</h3>
+    <div class="rule">七個面向整年每個至少被登記過一次</div>
+    <div class="chips"><span class="chip r">資訊正確性</span><span class="chip r">預設訊息運用</span><span class="chip r">問題掌握</span><span class="chip r">主動引導</span><span class="chip r">風險意識</span><span class="chip r">語氣與禮貌</span><span class="chip r">文字品質與標籤姓名正確性</span></div>
+    <div class="row"><span class="tag t-bad">待加強</span><div>被登記最多的是問題掌握，建議優先留意。</div></div>
+    <div class="note" style="margin-top:8px">改動：<b>不顯示強項</b>那一列，星狀圖也沒有綠色星號。</div>
+  </div>
+
+  <h2>③ 整季（整年）都沒有被登記到待加強</h2>
+  <div class="case">
+    <h3>某人員　全年　0 筆待加強回覆</h3>
+    <div class="rule">一筆待加強都沒有</div>
+    <div class="row"><span class="tag t-thx">感謝</span><div>這一年回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！</div></div>
+    <div class="row"><span class="tag t-ok">強項</span><div>七個面向都很穩，繼續保持！</div></div>
+    <div class="stats"><div class="stat ok"><b>0</b><span>待加強回覆</span></div></div>
+    <div class="note" style="margin-top:8px">改動：用你說的「回覆表現優良，你好棒」取代原本的「優良回覆佔 X%」。季度版文字相同，只是把「這一年」換成「這一季」。</div>
+  </div>
+
+  <h2>④ 文字前後對照</h2>
+  <div class="case">
+    <div class="ba">
+      <div><div class="lab">現在</div>
+        <div class="row"><span class="tag t-thx">感謝</span><div class="gone">這一年辛苦了，優良回覆佔 58%，謝謝你的用心！</div></div>
+        <div class="row"><span class="tag t-ok">強項</span><div class="gone">資訊正確性全年都是 92%，是你最穩定的地方，請繼續保持。</div></div>
+        <div class="stats"><div class="stat ok"><b>7</b><span>優良回覆</span></div><div class="stat bad"><b>5</b><span>待加強回覆</span></div></div></div>
+      <div><div class="lab">改版後</div>
+        <div class="row"><span class="tag t-thx">感謝</span><div>這一年有登記到的待加強回覆已整理在下方，謝謝你願意一起把回覆做得更好！</div></div>
+        <div class="row"><span class="tag t-ok">強項</span><div>資訊正確性全年都沒有被登記到待加強，是你最穩定的地方，請繼續保持。</div></div>
+        <div class="stats"><div class="stat bad"><b>5</b><span>待加強回覆</span></div></div></div>
+    </div>
+  </div>
+  <div class="note">也請你看一下：有登記待加強的人，感謝語我暫時寫成「謝謝你願意一起把回覆做得更好」。原本「優良回覆佔 X%」拿掉後這句沒有數字可放，措辭你可以改。</div>
+</main>
+</body>
+</html>

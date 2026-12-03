@@ -55,7 +55,7 @@ var ROWS = [
 var sum = S.summarize(ROWS);
 eq(sum.map(function (s) { return s.employee_id; }), ['MI-0001', 'MI-0002', 'MI-0003', 'MI-0009'], '依門市順序（中和、新莊、台南）再員編');
 var s2 = sum[1];
-eq([s2.total, s2.good, s2.weak], [3, 1, 2], '次數與優良／待加強');
+eq([s2.total, s2.good, s2.weak], [3, undefined, 2], '登記次數與待加強次數（不再統計優良回覆）');
 eq(s2.counts, [2, 0, 0, 2, 1, 0, 0], '面向被勾次數');
 eq(s2.top, ['資訊正確性', '主動引導'], '被勾最多並列');
 eq(s2.records.map(function (r) { return r.id; }), ['r1', 'r2', 'r3'], '紀錄依日期由舊到新');
@@ -76,7 +76,7 @@ eq(tie[0].records.map(function (r) { return r.id; }), ['a', 'b'], '同日同時�
 var NOW = Date.parse('2026-10-02T09:00:00+08:00');
 var m = S.buildModel(s2, { year: 2026, quarter: 3, storeName: '新莊店', nowMs: NOW });
 eq([m.name, m.id, m.store, m.quarterText], ['範例2', 'MI-0002', '新莊店', '2026 年第 3 季（7–9 月）'], '標題資料');
-eq([m.total, m.good, m.weak], [3, 1, 2], '次數');
+eq([m.total, m.good, m.weak], [3, undefined, 2], '次數（不再有優良回覆數）');
 eq(m.generated, '2026-10-02', '產生日期（台北）');
 eq(m.records[1].verdict, '待加強回覆', '判定顯示名（待加強回覆）');
 eq(m.records[0].verdict, '優良回覆', '判定顯示名（優良回覆）');
@@ -205,23 +205,37 @@ ok(T4.svg.indexOf('問題掌握（' + S.pct(totS[2]) + '%）') > 0, '全年總�
 var YQS = [{ checks: 6, weak: 2, counts: [2, 1, 3, 0, 1, 0, 2] }, { checks: 9, weak: 4, counts: [3, 2, 4, 1, 2, 1, 3] }, M8, { checks: 10, weak: 5, counts: [3, 1, 6, 0, 2, 1, 4] }];
 var INS = S.yearInsights(YQS);
 eq(INS.ts.map(S.pct), [64, 82, 45, 94, 76, 94, 67], '全年綜合分數（手算：1 − 被勾 ÷ 登記）');
-eq(INS.strong.map(function (i) { return DIMS[i]; }), ['主動引導', '語氣與禮貌'], '全年強項：最高且 ≥ 85%，並列全列');
+eq(INS.strong, [], '全年強項：每個面向全年都曾被登記到待加強 → 沒有強項');
+eq(INS.perfect, false, '全年有待加強回覆：不是「回覆表現優良」');
 eq(INS.weakest.map(function (i) { return DIMS[i]; }), ['問題掌握'], '全年最低');
 eq([INS.improve.i, INS.improve.diff, INS.decline.i, INS.decline.diff], [0, 20, 6, 15], 'Q4 進步最多 ▲20、退步最多 ▼15');
-eq(S.yearCards(YQS).map(function (c) { return c.title + '：' + c.text; }), ['全年強項：主動引導、語氣與禮貌 94%', '最需要加強：問題掌握 45%', 'Q4 進步最多：資訊正確性 ▲20', 'Q4 需要留意：文字品質與標籤姓名正確性 ▼15'], '四張摘要卡');
+eq(S.yearCards(YQS).map(function (c) { return c.title + '：' + c.text; }), ['全年強項：null', '最需要加強：問題掌握 45%', 'Q4 進步最多：資訊正確性 ▲20', 'Q4 需要留意：文字品質與標籤姓名正確性 ▼15'], '四張摘要卡');
 // 沒有符合者：卡片 text 為 null、不報錯
 var noImp = S.yearCards([null, null, null, M8]);
 eq([noImp[2].text, noImp[3].text], [null, null], '沒有第三季：進步／退步卡沒有內容');
 eq(S.yearCards([null, null, null, null]).map(function (c) { return c.text; }), [null, null, null, null], '全年沒紀錄：四張卡都沒內容、不報錯');
 var lowAll = S.yearCards([null, null, null, { checks: 10, weak: 5, counts: [3, 3, 3, 3, 3, 3, 3] }]);
-eq(lowAll[0].text, null, '全部 70%：沒有 ≥ 85% 的強項');
+eq(lowAll[0].text, null, '每個面向都被登記到：沒有強項');
 eq(lowAll[1].text, null, '全部相同：沒有最弱');
-// 強項門檻 85%
-eq(S.yearInsights([null, null, null, { checks: 20, weak: 3, counts: [3, 5, 5, 5, 5, 5, 5] }]).strong, [0], '85% 剛好算強項');
-eq(S.yearInsights([null, null, null, { checks: 20, weak: 3, counts: [4, 5, 5, 5, 5, 5, 5] }]).strong, [], '80% 不算強項');
+// 強項＝沒有被登記到待加強的面向（次數 = 0），不看分數
+eq(S.yearInsights([null, null, null, { checks: 20, weak: 3, counts: [0, 5, 5, 5, 5, 5, 5] }]).strong, [0], '只有一個面向沒被登記：它是強項');
+eq(S.yearInsights([null, null, null, { checks: 20, weak: 3, counts: [1, 5, 5, 5, 5, 5, 5] }]).strong, [], '每個面向都被登記過（哪怕只 1 次）：沒有強項');
+eq(S.yearInsights([null, null, null, { checks: 20, weak: 3, counts: [0, 0, 0, 0, 0, 0, 5] }]).strong, [0, 1, 2, 3, 4, 5], '多個面向沒被登記：並列全列');
+var perfY = [null, null, null, { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }];
+eq(S.yearInsights(perfY).perfect, true, '全年沒有待加強回覆：perfect');
+eq(S.yearInsights(perfY).strong, [0, 1, 2, 3, 4, 5, 6], '全年沒有待加強回覆：七個面向都是強項');
+eq(S.yearCards(perfY)[0].text, '七個面向都很穩', '全年優良：強項卡寫七個面向都很穩');
+eq(S.yearItems(perfY).map(function (it) { return it.tag; }), ['感謝', '強項'], '全年優良：感謝＋強項兩列');
+eq(S.yearItems(perfY)[0].text, '這一年回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！', '全年優良感謝句');
+eq(S.yearItems(perfY)[1].text, '七個面向都很穩，繼續保持！', '全年優良強項句');
+eq(S.strongIdxOf(null), [], '沒有資料：沒有強項');
+eq(S.strongIdxOf({ checks: 0, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }), [], '登記次數 0：沒有強項');
+eq(S.STRONG_MIN, undefined, '舊的 85% 強項門檻已移除');
 
 // ---- 星狀圖：60% 待加強線、強項（綠）／最弱（紅）、副標單行截斷 ----
-var TS = S.totalSvg(YQS);
+var YQS_S = [{ checks: 6, weak: 2, counts: [2, 1, 3, 0, 1, 0, 2] }, { checks: 9, weak: 4, counts: [3, 2, 4, 0, 2, 0, 3] }, { checks: 8, weak: 3, counts: [4, 2, 5, 0, 3, 0, 2] }, { checks: 10, weak: 5, counts: [3, 1, 6, 0, 2, 0, 4] }];   // 第 4、6 個面向全年沒被登記
+var TS = S.totalSvg(YQS_S);
+eq((S.totalSvg(YQS).svg.match(/★ 全年強項/g) || []).length, 0, '每個面向都被登記過：星狀圖沒有強項標示');
 ok(TS.svg.indexOf('stroke-dasharray="6 4"') < 0 && !/fill="none" stroke="#D64B3C"/.test(TS.svg), '全年綜合星狀圖沒有紅色 60% 虛線');
 eq((TS.svg.match(/★ 全年強項/g) || []).length, 2, '強項並列兩個都標 ★ 全年強項');
 eq((TS.svg.match(/▲ 最需要加強/g) || []).length, 1, '最弱標 ▲ 最需要加強');
@@ -236,9 +250,11 @@ var QE = S.quarterCompareSvg(M8, prevM);
 ok(QE.svg.indexOf('stroke-dasharray="6 4"') < 0 && !/fill="none" stroke="#D64B3C"/.test(QE.svg), '單季星狀圖沒有紅色 60% 虛線');
 ok(QE.svg.indexOf('★ 本季強項') > 0 && QE.svg.indexOf('▲ 最需要加強') > 0, '單季：最強（語氣與禮貌 100%）綠色、最弱（問題掌握）紅色標示');
 ok(QE.svg.indexOf('聽懂客戶需求') > 0, '單季標籤保留副標（標示接在副標下）');
-eq(Object.keys(S.emphOf([0.9, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8])).length, 7, '強項與最弱都標（0.9 強項、其餘並列最弱）');
-eq(S.emphOf([0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])[0].tag, '★ 全年強項', '全部一樣：只有強項、沒有最弱');
-eq(Object.keys(S.emphOf([0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7])).length, 0, '全部 70%：沒有強項也沒有最弱');
+eq(Object.keys(S.emphOf([0.9, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8], false, { checks: 10, weak: 6, counts: [0, 2, 2, 2, 2, 2, 2] })).length, 7, '強項與最弱都標（沒被登記的面向強項、其餘並列最弱）');
+eq(S.emphOf([1, 1, 1, 1, 1, 1, 1], false, { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] })[0].tag, '★ 全年強項', '全部一樣：只有強項、沒有最弱');
+eq(S.emphOf([1, 1, 1, 1, 1, 1, 1], true, { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] })[0].tag, '★ 本季強項', '單季標「本季強項」');
+eq(Object.keys(S.emphOf([0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7], false, { checks: 10, weak: 5, counts: [3, 3, 3, 3, 3, 3, 3] })).length, 0, '全部都被登記且分數相同：沒有強項也沒有最弱');
+eq(S.emphOf([0.9, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]) && Object.keys(S.emphOf([0.9, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8], false, null)).filter(function (k) { return S.emphOf([0.9, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8], false, null)[k].tag.indexOf('強項') >= 0; }).length, 0, '沒給資料模型：不會標強項');
 
 
 
@@ -247,8 +263,10 @@ var TM = S.yearTableModel(YQS);
 var c0 = TM[0].cells;
 eq(c0.map(function (c) { return c.pct; }), [67, 67, 50, 70], '資訊正確性 各季');
 eq(c0.map(function (c) { return c.diff ? c.diff.dir + c.diff.n : null; }), [null, null, 'down17', 'up20'], '▲▼ 與上一季差距（Q1 不標）');
-eq(c0.map(function (c) { return c.bg; }), ['', '', 'red', ''], '< 60% 紅底、其餘白底');
-eq(TM[1].cells.map(function (c) { return [c.bg, c.diff ? c.diff.dir + c.diff.n : null].join('|'); }), ['|', '|', '|', 'green|up15'], '預設訊息運用：90% 綠底 ▲15');
+eq(c0.map(function (c) { return c.bg; }), ['', '', 'red', ''], '< 60% 紅底；有被登記到的格子不是綠底');
+eq(TM[1].cells.map(function (c) { return [c.bg, c.diff ? c.diff.dir + c.diff.n : null].join('|'); }), ['|', '|', '|', '|up15'], '預設訊息運用：有被登記到、不是綠底，▲15 照標');
+eq(S.yearTableModel(YQS_S)[3].cells.map(function (c) { return c.bg; }), ['green', 'green', 'green', 'green'], '該季沒被登記到待加強的面向：綠底');
+eq(S.yearTableModel([null, null, null, { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }])[0].cells.map(function (c) { return c.bg; }), [undefined, undefined, undefined, 'green'], '沒紀錄的季不上色、0 筆待加強的季整排綠底');
 eq([TM[2].nameRed, TM[2].total.bg, TM[0].nameRed], [true, 'red', false], '全年 < 60% 的面向名稱與全年格標紅');
 eq(TM[5].cells.map(function (c) { return c.diff ? c.diff.dir + c.diff.n : null; }), [null, 'down11', 'up11', 'down10'], '差距剛好 10 也標');
 var tm9 = S.yearTableModel([{ checks: 100, weak: 0, counts: [10, 0, 0, 0, 0, 0, 0] }, { checks: 100, weak: 0, counts: [1, 0, 0, 0, 0, 0, 0] }, null, null]);
@@ -260,20 +278,28 @@ ok(TM.every(function (r) { return r.sub === D.DIM_SUBTITLE[r.name]; }), '表格�
 
 // ---- 年度分析：帶標籤的條列 ----
 var YI = S.yearItems(YQS);
-eq(YI.map(function (it) { return it.tag; }), ['感謝', '強項', '待加強', '進步', '留意'], '標籤順序');
-eq(YI[0].text, '這一年辛苦了，優良回覆佔 58%，謝謝你的用心！', '感謝列');
-ok(YI[1].text.indexOf('「主動引導」、「語氣與禮貌」全年都是 94%') === 0, '強項列點名全年強項');
-ok(YI[2].text.indexOf('「問題掌握」全年 45%，四季都是最低') === 0 && YI[2].advice === S.DIM_ADVICE['問題掌握'], '待加強列：全年最低＋四季都最低＋建議');
-ok(YI[3].text.indexOf('「資訊正確性」第四季從 50% 進步到 70%') === 0 && YI[3].advice.indexOf(S.DIM_ADVICE['資訊正確性']) >= 0, '進步列：由 50% 到 70%＋建議');
-ok(YI[4].text.indexOf('「文字品質與標籤姓名正確性」第四季降到 60%') === 0 && YI[4].advice === S.DIM_ADVICE['文字品質與標籤姓名正確性'], '留意列：降到 60%＋建議');
+eq(YI.map(function (it) { return it.tag; }), ['感謝', '待加強', '進步', '留意'], '標籤順序（每個面向都被登記過：沒有強項列）');
+eq(YI[0].text, '這一年有登記到的待加強回覆已整理在下方，謝謝你願意一起把回覆做得更好！', '感謝列（有待加強回覆）');
+var YIS = S.yearItems(YQS_S);
+ok(YIS[1].tag === '強項' && YIS[1].text.indexOf('全年都沒有被登記到待加強') > 0 && YIS[1].text.indexOf('「') === 0, '部分面向沒被登記：強項列點名這些面向');
+ok(YI[1].text.indexOf('「問題掌握」全年 45%，四季都是最低') === 0 && YI[1].advice === S.DIM_ADVICE['問題掌握'], '待加強列：全年最低＋四季都最低＋建議');
+ok(YI[2].text.indexOf('「資訊正確性」第四季從 50% 進步到 70%') === 0 && YI[2].advice.indexOf(S.DIM_ADVICE['資訊正確性']) >= 0, '進步列：由 50% 到 70%＋建議');
+ok(YI[3].text.indexOf('「文字品質與標籤姓名正確性」第四季降到 60%') === 0 && YI[3].advice === S.DIM_ADVICE['文字品質與標籤姓名正確性'], '留意列：降到 60%＋建議');
 YI.forEach(function (it) { ok(!/[（）()]/.test(it.text + (it.advice || '')), '年度分析句子沒有括號：' + it.tag); ok(!/\d+\s*次/.test(it.text), '年度分析沒有次數句：' + it.tag); ok(!!S.TAG_COLOR[it.tag], '標籤有顏色：' + it.tag); });
-ok(YI[0].advice === undefined && YI[1].advice === undefined, '感謝與強項列沒有建議');
+ok(YI[0].advice === undefined && YIS[1].advice === undefined, '感謝與強項列沒有建議');
 eq(S.yearItems([YQS[0], YQS[1], YQS[2], { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }]).map(function (it) { return it.tag; }).indexOf('留意'), -1, '沒有退步：不產生留意列');
 eq(S.yearItems([null, null, null, M8]).map(function (it) { return it.tag; }).indexOf('進步'), -1, '沒有第三季：不產生進步列');
 ok(S.yearItems([null, null, null, M8]).some(function (it) { return it.tag === '待加強' && it.text.indexOf('是全年最低') > 0; }), '只有一季資料：不說「四季都是最低」');
 eq(S.yearItems([null, null, null, null]), [], '全年沒紀錄：沒有分析列');
-eq(S.yearAnalysis(YQS).length, 5, '年度分析字串陣列與列數一致');
-eq(S.quarterItems(M8, prevM).map(function (it) { return it.tag; }), ['進步', '待加強', '待加強'], '單季小結用標籤：進步、待加強');
+eq(S.yearAnalysis(YQS).length, 4, '年度分析字串陣列與列數一致');
+eq(S.quarterItems(M8, prevM).map(function (it) { return it.tag; }), ['強項', '進步', '待加強', '待加強'], '單季小結用標籤：強項（語氣與禮貌沒被登記）、進步、待加強');
+ok(S.quarterItems(M8, prevM)[0].text.indexOf('「語氣與禮貌」都沒有被登記到待加強') > 0, '單季強項列點名沒被登記的面向');
+var allFlagged = { checks: 10, weak: 6, counts: [1, 1, 1, 1, 1, 1, 1] };
+ok(S.quarterItems(allFlagged, null).every(function (it) { return it.tag !== '強項'; }), '單季每個面向都被登記：沒有強項列');
+var zeroQ = S.quarterItems({ checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }, null);
+eq(zeroQ.map(function (it) { return it.tag; }), ['感謝', '強項'], '單季 0 筆待加強：感謝＋強項');
+eq(zeroQ[0].text, '這季回覆表現優良，沒有被登記到任何待加強回覆，你好棒，謝謝你的用心！', '單季優良感謝句');
+eq(zeroQ[1].text, '七個面向都很穩，繼續保持！', '單季優良強項句');
 eq(S.quarterItems(allGood0(), null)[0].tag, '強項', '單季全穩：強項');
 function allGood0() { return { checks: 20, weak: 1, counts: [1, 0, 0, 2, 0, 0, 0] }; }
 
@@ -287,7 +313,7 @@ function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0
 Object.keys(S.TAG_COLOR).forEach(function (t) { ok(contrast('#FFFFFF', S.TAG_COLOR[t]) >= 4.5, '標籤白字對色塊 ≥ 4.5：' + t); });
 ok(contrast(S.COLORS.grayTx, S.COLORS.grayBg) >= 4.5 && contrast('#6B7280', '#FFFFFF') >= 4.5, '灰字對比');
 eq([S.COLORS.green, S.COLORS.red, S.COLORS.blue, S.COLORS.gold, S.COLORS.gray], ['#2E7D5B', '#D64B3C', '#1F6FD1', '#C98A00', '#9AA0A6'], '配色主色');
-eq([S.STRONG_MIN, S.WEAK_LINE, S.DIFF_MIN], [0.85, 0.6, 10], '門檻常數');
+eq([S.WEAK_LINE, S.DIFF_MIN], [0.6, 10], '門檻常數');
 eq(S.fileNameYear({ name: '範例2', year: 2026 }), '年度健檢單_範例2_2026.pdf', '年度檔名');
 eq(S.fileNameYear({ name: 'a/b:c', year: 2026 }), '年度健檢單_a_b_c_2026.pdf', '年度檔名去掉不允許字元');
 ok(S.fileNameYear({ name: 'x', year: 2026 }) !== S.fileName({ name: 'x', year: 2026, quarter: 4 }), '季度與年度檔名不同');
@@ -321,7 +347,7 @@ ok(PDF._buildHtml(mQ, {}) === hq, '預設是季度頁');
 
 // ---- 小結文案 ----
 var A = S.quarterAnalysis(M8, prevM);
-eq(A, '「語氣與禮貌」比上季進步很多，繼續保持！「問題掌握」還有進步空間，建議：' + S.DIM_ADVICE['問題掌握'] + '「資訊正確性」還有進步空間，建議：' + S.DIM_ADVICE['資訊正確性'], '單季小結：進步鼓勵＋最低兩個面向建議（手算核對）');
+eq(A, '這季「語氣與禮貌」都沒有被登記到待加強，做得很穩！「語氣與禮貌」比上季進步很多，繼續保持！「問題掌握」還有進步空間，建議：' + S.DIM_ADVICE['問題掌握'] + '「資訊正確性」還有進步空間，建議：' + S.DIM_ADVICE['資訊正確性'], '單季小結：進步鼓勵＋最低兩個面向建議（手算核對）');
 var allGood = { checks: 20, weak: 1, counts: [1, 0, 0, 2, 0, 0, 0] };   // 95%、100%、100%、90%…全部 ≥ 90%
 var AG = S.quarterAnalysis(allGood, null);
 ok(AG.indexOf('建議') < 0 && AG.indexOf('很穩') > 0, '全部 ≥ 90%：只寫鼓勵、沒有不足建議');
@@ -334,7 +360,7 @@ var ml = S.quarterAnalysis(manyLow, null);
 eq((ml.match(/還有進步空間/g) || []).length, 2, '不足面向最多 2 個');
 ok(ml.indexOf('「文字品質與標籤姓名正確性」還有進步空間') >= 0 && ml.indexOf('「風險意識」還有進步空間') >= 0, '不足取分數最低的兩個（文字品質與標籤姓名正確性 30%、風險意識 40%）');
 var manyUp = S.quarterAnalysis({ checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }, { checks: 10, weak: 9, counts: [5, 4, 3, 2, 6, 1, 7] });
-ok(manyUp.indexOf('比上季進步很多') > 0 && manyUp.indexOf('建議') < 0, '全進步且全穩：只鼓勵');
+ok(manyUp.indexOf('回覆表現優良') > 0 && manyUp.indexOf('建議') < 0, '本季沒有待加強回覆：只鼓勵');
 eq(((manyUp.match(/「[^」]+」/g)) || []).length <= 3, true, '優秀面向最多 3 個');
 var qaList = [A, AG, ml, manyUp, S.quarterAnalysis(M8, null), S.quarterAnalysis(legacyOnly, null)];
 var yaList = S.yearAnalysis(mq4.yearQs).concat(S.yearAnalysis([M8, M8, M8, M8]), S.yearAnalysis([null, null, null, M8]), S.yearAnalysis([allGood, allGood, allGood, allGood]));
@@ -346,7 +372,8 @@ qaList.concat(yaList).forEach(function (t) {
 Object.keys(S.DIM_ADVICE).forEach(function (k) { ok(DIMS.indexOf(k) >= 0 && S.DIM_ADVICE[k].indexOf('抽查') < 0 && !/[（）()]/.test(S.DIM_ADVICE[k]), '建議句：' + k); });
 eq(Object.keys(S.DIM_ADVICE).length, 7, '七個面向都有建議句');
 var YA = S.yearAnalysis([allGood, allGood, allGood, allGood]);
-ok(YA.join('').indexOf('建議') < 0 && YA[0].indexOf('優良回覆佔 95%') >= 0, '年度全穩：只鼓勵；優良回覆佔 95%');
+ok(YA.join('').indexOf('建議') < 0 && YA[0].indexOf('待加強回覆已整理在下方') >= 0, '年度全穩：只鼓勵、有登記就說已整理在下方');
+ok(S.yearAnalysis(perfY)[0].indexOf('回覆表現優良') >= 0, '年度 0 筆待加強：回覆表現優良');
 var YB = S.yearAnalysis([manyLow, manyLow, manyLow, manyLow]);
 eq(YB.filter(function (t) { return t.indexOf('建議：') > 0; }).length, 1, '年度只點名全年最低的一個面向給建議');
 ok(S.yearAnalysis([M8, null, null, prevM]).length >= 2, '年度分析可處理缺季');
@@ -502,8 +529,10 @@ function firstCy(svg) { return Number(svg.match(/<circle cx="[\d.]+" cy="([\d.]+
 eq(firstCy(S.sparkSvg([0.7, 0.7, 0.7, 0.7], SR0)), firstCy(S.sparkSvg([0.7, 0.9, 0.9, 0.9], SR0)), '同一刻度：相同分數畫在相同高度（所有列共用範圍）');
 ok(firstCy(S.sparkSvg([0.4, 0.4, 0.4, 0.4], SR0)) > firstCy(S.sparkSvg([1, 1, 1, 1], SR0)), '分數越高越靠上');
 var TM2 = S.yearTableModel(YQS);
-eq(TM2.map(function (r) { return r.nameCls; }), ['', '', 'rn', 'gn', '', 'gn', ''], '面向名稱顏色：全年最低紅字、全年強項綠字');
-eq(TM2.map(function (r) { return r.tags.map(function (t) { return t.t; }); }), [['Q4 進步最多'], [], ['全年最低'], ['全年強項'], [], ['全年強項'], ['Q4 退步最多']], '列尾標籤');
+eq(TM2.map(function (r) { return r.nameCls; }), ['', '', 'rn', '', '', '', ''], '面向名稱顏色：全年最低紅字（每個面向都被登記過：沒有綠字）');
+eq(S.yearTableModel(YQS_S).map(function (r) { return r.nameCls; }), ['', '', 'rn', 'gn', '', 'gn', ''], '面向名稱顏色：全年沒被登記到的面向綠字');
+eq(TM2.map(function (r) { return r.tags.map(function (t) { return t.t; }); }), [['Q4 進步最多'], [], ['全年最低'], [], [], [], ['Q4 退步最多']], '列尾標籤（每個面向都被登記過：沒有全年強項）');
+eq(S.yearTableModel(YQS_S).map(function (r) { return r.tags.map(function (t) { return t.t; }).indexOf('全年強項') >= 0; }), [false, false, false, true, false, true, false], '全年沒被登記到的面向標「全年強項」');
 eq(TM2[0].scores, [YQS[0], YQS[1], YQS[2], YQS[3]].map(function (m) { return S.scoreOf(m)[0]; }), '每列帶四季分數（給迷你折線）');
 var dupT = S.yearTableModel([null, null, { checks: 10, weak: 0, counts: [0, 0, 0, 0, 0, 0, 0] }, { checks: 10, weak: 5, counts: [6, 1, 1, 1, 1, 1, 1] }]);
 eq(dupT[0].tags.map(function (t) { return t.t; }), ['全年最低', 'Q4 退步最多'], '一列可有多個標籤');

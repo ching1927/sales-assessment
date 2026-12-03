@@ -183,13 +183,12 @@ dialog::backdrop{background:var(--scrim)}
         <div class="fgrid">
           <div><label class="lb" for="rEmp">登記人員</label><select class="ctrl" id="rEmp"></select></div>
           <div><label class="lb" for="rDay">登記日期</label><input class="ctrl" type="date" id="rDay"></div>
-          <div><label class="lb" for="rVerdict">判定</label><select class="ctrl" id="rVerdict"></select></div>
         </div>
         <label class="lb" for="rMsg">訊息抽檢-LINE聊天室網址</label>
         <input class="ctrl" type="url" id="rMsg" autocomplete="off" placeholder="https://chat.line.biz/...">
-        <label class="lb" for="rWhy" id="rWhyLb" style="margin-top:var(--sp-3)">原因（判定待加強回覆時必填，會寫進異常回覆）</label>
+        <label class="lb" for="rWhy" id="rWhyLb" style="margin-top:var(--sp-3)">原因（必填，會寫進異常回覆）</label>
         <textarea class="ctrl" id="rWhy" placeholder="例：沒有確認客人需求就直接報價"></textarea>
-        <div class="sec-t" id="rDimsT">可改善面向（可複選，不打分數；判定優良回覆也可以勾）</div>
+        <div class="sec-t" id="rDimsT">可改善面向（可複選，不打分數）</div>
         <div class="chips" id="rDims" role="group" aria-labelledby="rDimsT"></div>
         <div class="sec-t">截圖（可多張）</div>
         <div class="shotzone" id="rZone" tabindex="0" aria-label="截圖區，可貼上、拖曳或選擇圖片">
@@ -214,7 +213,7 @@ dialog::backdrop{background:var(--scrim)}
     <!-- ② 抽查紀錄：頂端「門市」下拉同時篩選下面三個區塊 -->
     <section class="pane" id="paneRecords" role="tabpanel" hidden>
     <section class="glass intro">
-      <b>規則：</b>登記對象是「正式業務」。客服部每次登記判定「優良回覆／待加強回覆」，並勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；判定<b>待加強回覆</b>就列為一次<b>異常回覆</b>（觀察單）。
+      <b>規則：</b>登記對象是「正式業務」。客服部只登記<b>待加強回覆</b>（不再登記優良回覆），寫下原因、勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；每一筆登記就列為一次<b>異常回覆</b>（觀察單）。
       異常回覆依日曆月累計，作為輔導與追蹤的依據。評錯的單可作廢（寫原因、不刪除）；店長可為異常回覆回填輔導紀錄。
     </section>
 
@@ -227,7 +226,7 @@ dialog::backdrop{background:var(--scrim)}
     <section class="tablebox glass">
       <div class="scroll" tabindex="0" aria-label="人員登記狀態表，可左右捲動">
         <table style="min-width:640px">
-          <thead><tr><th>人員</th><th>門市</th><th style="text-align:center">本月異常回覆</th><th style="text-align:center">本月優良回覆</th><th>狀態</th></tr></thead>
+          <thead><tr><th>人員</th><th>門市</th><th style="text-align:center">本月異常回覆</th><th>狀態</th></tr></thead>
           <tbody id="stBody"></tbody>
         </table>
       </div>
@@ -252,9 +251,8 @@ dialog::backdrop{background:var(--scrim)}
       </div>
       <div class="empty" id="tEmpty" hidden>沒有符合條件的單據</div>
     </section>
-    <h2 class="sec">登記紀錄（含優良回覆）</h2>
+    <h2 class="sec">登記紀錄</h2>
     <section class="toolbar glass" aria-label="登記紀錄篩選">
-      <select class="ctrl" id="iVerdict" aria-label="判定篩選"></select>
       <span class="count" id="iCount" aria-live="polite"></span>
     </section>
     <section class="tablebox glass">
@@ -333,7 +331,7 @@ dialog::backdrop{background:var(--scrim)}
 
   // ====== 狀態 ======
   var me = null, stores = [], storeName = {};
-  var goodMap = null, statusRows = [], tickets = [], cands = [], msgById = {}, insList = [], insById = {};
+  var statusRows = [], tickets = [], cands = [], msgById = {}, insList = [], insById = {};
   var coachStats = null;   // 異常回覆輔導版本統計 { 單據id: 統計列 }；null＝資料庫函式尚未啟用或讀取失敗，畫面就不顯示版本資訊
   var busy = false, dyn = [], insShown = 30;
   var INS_PAGE = 30;
@@ -383,7 +381,7 @@ dialog::backdrop{background:var(--scrim)}
       var y = Number(r.yellow_month) || 0;
       var st = y > 0 ? '<span class="tag y">本月有異常回覆</span>' : '<span class="tag ok">正常</span>';
       return '<tr><td><b>' + esc(r.employee_label || r.employee_id) + '</b> <span class="mono sub">' + esc(r.employee_id) + '</span></td><td>' + esc(sName(r.store_code)) + '</td>' +
-        '<td style="text-align:center"><b>' + y + '</b> 張</td><td style="text-align:center">' + (goodMap && Object.prototype.hasOwnProperty.call(goodMap, r.employee_id) ? '<b>' + goodMap[r.employee_id] + '</b> 筆' : '—') + '</td><td>' + st + '</td></tr>';
+        '<td style="text-align:center"><b>' + y + '</b> 張</td><td>' + st + '</td></tr>';
     }).join('');
     $('stEmpty').hidden = rows.length > 0;
   }
@@ -398,14 +396,7 @@ dialog::backdrop{background:var(--scrim)}
     var x = Array.prototype.map.call(b, function (n) { return (n < 16 ? '0' : '') + n.toString(16); }).join('');
     return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20);
   }
-  function verdictOptions(withAll) {
-    return (withAll ? '<option value="">全部判定</option>' : '') + SpotDims.VERDICTS.map(function (v) {
-      return '<option value="' + esc(v.value) + '">' + esc(v.label + (!withAll && v.value === '不適當' ? '（列為異常回覆）' : '')) + '</option>';
-    }).join('');
-  }
   function buildForm() {
-    $('rVerdict').innerHTML = verdictOptions(false);
-    $('iVerdict').innerHTML = verdictOptions(true);
     $('rDims').innerHTML = DIMS.map(function (d) {
       return '<label class="chip"><input type="checkbox" value="' + esc(d) + '"><span>' + esc(d) + '</span></label>';
     }).join('');
@@ -429,9 +420,6 @@ dialog::backdrop{background:var(--scrim)}
   function showCounts() {
     $('cntD').textContent = readDims().length;
     $('cntS').textContent = shots.length;
-  }
-  function syncWhyLabel() {
-    $('rWhyLb').textContent = $('rVerdict').value === '不適當' ? '原因（必填，會寫進異常回覆）' : '原因（判定待加強回覆時必填，會寫進異常回覆）';
   }
 
   // ---- 截圖：縮圖後先放在記憶體，按「登記」才上傳（上傳到 Storage 的 spot/{抽查id}/）----
@@ -518,7 +506,7 @@ dialog::backdrop{background:var(--scrim)}
     ev.preventDefault();
     if (!isCS() || busy) return;
     var err = $('rErr'); err.hidden = true;
-    var emp = $('rEmp').value, day = $('rDay').value, verdict = $('rVerdict').value, why = $('rWhy').value.trim(), msg = $('rMsg').value.trim();
+    var emp = $('rEmp').value, day = $('rDay').value, verdict = '不適當', why = $('rWhy').value.trim(), msg = $('rMsg').value.trim();
     var note = $('rNote').value.trim(), dims = readDims();
     if (shotBusy) { err.textContent = '截圖還在處理中，請稍等一下再按登記。'; err.hidden = false; return; }
     var m = SpotDims.validateReg({ emp: emp, day: day, url: msg, verdict: verdict, reason: why, dims: dims, note: note, shotCount: shots.length });
@@ -529,7 +517,7 @@ dialog::backdrop{background:var(--scrim)}
       return SpotApi.register(regId, emp, day, msg, verdict, why, dims, note, paths);
     }).then(function (res) {
       $('rLog').innerHTML = SpotDims.resultLines(label, day, verdict, res).map(esc).join('<br>');
-      $('rWhy').value = ''; $('rMsg').value = ''; $('rNote').value = ''; $('rVerdict').value = '適當'; syncWhyLabel();
+      $('rWhy').value = ''; $('rMsg').value = ''; $('rNote').value = '';
       Array.prototype.forEach.call($('rDims').querySelectorAll('input'), function (i) { i.checked = false; });
       regId = uuid(); clearShots();
       toast('登記完成。');
@@ -658,8 +646,8 @@ dialog::backdrop{background:var(--scrim)}
     return h;
   }
   function renderInspections() {
-    var st = $('rcStore').value, v = $('iVerdict').value;
-    var list = insList.filter(function (r) { return (!st || r.store_code === st) && (!v || r.verdict === v); });
+    var st = $('rcStore').value;
+    var list = insList.filter(function (r) { return !st || r.store_code === st; });
     var shown = list.slice(0, insShown);
     $('iBody').innerHTML = shown.map(function (r) {
       var bad = r.verdict === '不適當';
@@ -762,13 +750,12 @@ dialog::backdrop{background:var(--scrim)}
   }
   function reloadAll(withCands) {
     var jobs = [SpotApi.loadStatus(), SpotApi.loadTickets(), SpotApi.loadInspections()];
-    var goodJob = SpotApi.loadGood();
     var cs = withCands && isCS();
     if (cs) jobs.push(SpotApi.loadCandidates());
     // 版本統計只有客服部與店長讀得到；讀不到（函式未啟用等）就不顯示版本資訊，不影響頁面
     var stat = (isCS() || isMgr()) ? SpotApi.coachStats().catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([Promise.all(jobs), stat, goodJob]).then(function (rr) {
-      var r = rr[0]; coachStats = rr[1]; goodMap = rr[2];
+    return Promise.all([Promise.all(jobs), stat]).then(function (rr) {
+      var r = rr[0]; coachStats = rr[1];
       statusRows = r[0]; tickets = r[1].filter(function (t) { return t.kind === '黃'; });   // 只顯示異常回覆（紅單已停用）
       msgById = {}; insById = {}; insList = r[2];
       r[2].forEach(function (i) { msgById[i.id] = i.message; insById[i.id] = i; });
@@ -816,7 +803,6 @@ dialog::backdrop{background:var(--scrim)}
   $('blockedLogout').addEventListener('click', doLogout);
   $('regForm').addEventListener('submit', submitReg);
   $('rDims').addEventListener('change', showCounts);
-  $('rVerdict').addEventListener('change', syncWhyLabel);
   $('rPick').addEventListener('click', function () { $('rFile').click(); });
   $('rFile').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
   $('rShots').addEventListener('click', function (e) { var b = e.target.closest('[data-rmshot]'); if (b) removeShot(+b.dataset.rmshot); });
@@ -834,7 +820,6 @@ dialog::backdrop{background:var(--scrim)}
   $('rZone').addEventListener('dragover', function (e) { if (!hasFiles(e)) return; e.preventDefault(); this.classList.add('drag'); });
   $('rZone').addEventListener('dragleave', function () { this.classList.remove('drag'); });
   $('rZone').addEventListener('drop', function (e) { this.classList.remove('drag'); if (!hasFiles(e)) return; e.preventDefault(); addFiles(e.dataTransfer.files); });
-  $('iVerdict').addEventListener('change', function () { insShown = INS_PAGE; renderInspections(); });
   $('iMore').addEventListener('click', function () { insShown += INS_PAGE; renderInspections(); });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-shots]'); if (b) showShots(b.dataset.shots); });
   $('fEmp').addEventListener('change', renderTickets);

@@ -3,8 +3,8 @@
  * 瀏覽器：window.SpotDims；Node：module.exports。
  *
  * 規則（老闆已核可）：
- *   * 資料庫存的判定值仍是「適當／不適當」，不改、不遷移；畫面一律顯示「優良回覆／待加強回覆」。
- *     所有顯示判定的地方都走 verdictLabel（共用對照函式），不要在別處自己寫對照。
+ *   * 2026-12 起只登記「待加強回覆」（資料庫判定值一律「不適當」），不再有優良回覆；舊的「適當」紀錄
+ *     在資料庫刪除前仍可能出現，verdictLabel 對它們照舊顯示。所有顯示判定的地方都走 verdictLabel。
  *   * 七面向不再打分，改成「可改善面向」複選（0～7 個）＋截圖（最多 10 張）＋說明（選填，500 字內）。
  *   * 舊抽查紀錄（有七面向等級與分數）一筆不改；legacyScore 讓畫面可以標示「舊制分數」。
  *
@@ -73,8 +73,7 @@
     if (!/^https?:\/\/\S/i.test(url)) return '網址必須以 http:// 或 https:// 開頭，後面要接完整網址。';
     if (/\s/.test(url)) return '網址不可含空白。';
     if (url.length > 500) return '網址不可超過 500 字。';
-    if (f.verdict !== '適當' && f.verdict !== '不適當') return '請選擇判定。';
-    if (f.verdict === '不適當' && !reason) return '判定待加強回覆時，原因必填。';
+    if (!reason) return '原因必填（會寫進異常回覆）。';   // 2026-12 起只登記待加強回覆，不再有判定欄位（verdict 一律送「不適當」）
     if (Array.isArray(f.dims) && normalizeDims(f.dims).length !== f.dims.length) return '可改善面向有不認得或重複的項目，請重新勾選。';
     if (note.length > MAX_NOTE) return '說明最多 ' + MAX_NOTE + ' 字。';
     if ((f.shotCount || 0) > MAX_SHOTS) return '截圖最多 ' + MAX_SHOTS + ' 張。';
