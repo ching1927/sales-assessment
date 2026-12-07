@@ -37,7 +37,7 @@
     if (!Array.isArray(v)) return [];
     return v.map(function (s) {
       s = s && typeof s === 'object' ? s : {};
-      return { action: s.action == null ? '' : String(s.action), point: s.point == null ? '' : String(s.point) };
+      return { action: s.action == null ? '' : String(s.action), point: s.point == null ? '' : String(s.point), answer: s.answer == null ? '' : String(s.answer) };
     });
   }
 

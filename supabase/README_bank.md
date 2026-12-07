@@ -115,3 +115,13 @@
 - 「新系統沒有呼叫舊密碼函式」目前是讀檔結論；資料庫端以 `bank_retire_legacy.sql` 開頭防護與驗證區段 9 的實證測項確認。
 - `grant`／`revoke` 對 Supabase 預設權限（`alter default privileges` 會自動授權給 anon）的實際效果，要靠區段 8、9 的 `has_function_privilege` 與 `set local role anon` 測項實跑才算確認。
 - 還原後舊函式的「恢復」只以 `has_function_privilege` 判斷，沒有實際呼叫。
+
+## 題庫「參考答案」與成績單 PDF 參考答案頁（2026-12）
+
+- 檔案：`reference_answers_schema.sql`（唯一要執行的檔；冪等、純 create or replace，不改任何既有資料列；檔尾最後一個結果是驗證表，「通過」欄全是「通過」才算成功）。另有一份放在 Downloads：`題庫參考答案_貼Supabase執行.sql`（內容相同）。
+- 執行順序：`bank_schema.sql` → `fullreport_schema.sql` → **`reference_answers_schema.sql`** → 之後才上線新網頁（questions.html、js/、backoffice.html）。
+- 上線前備份（檔頭有指令）：`create table public.bak_refans_questions as select * from public.questions;` 並啟用 row level security。
+- 內容：`bank_save_question` 多收每步選填 `answer`（≤1000 字，存檔保留 action／point／answer 三鍵）；新增 `report_reference_answers(p_assessment uuid)`，只回 action 與 answer（絕不含考點）。權限同 `fullreport_items`：客戶關係部門全部、主管只限已送出未作廢、店長只限自己門市已送出未作廢，其他角色與 anon 報「沒有權限」；主管／店長查範圍外的成績單回空。
+- 舊網頁相容：舊網頁存題不送 answer 會存成空字串；新網頁在 SQL 未執行前下載 PDF 會降級（少參考答案頁並提示「參考答案讀取失敗」）。
+- 還原：`drop function if exists public.report_reference_answers(uuid);`，`bank_save_question` 重跑 `bank_schema.sql` 內該函式定義。
+- 已用本機 PGlite（假資料表）驗證 36 項（各角色權限、不含 point、舊快照回空答案、作廢／草稿擋主管與店長、店長跨門市擋、answer 驗證與長度上限）；尚未在真實 Supabase 跑。

@@ -81,6 +81,16 @@
 '#rpdfDoc .stag.s2{background:#D9FF00;color:#0A0A0A}' +
 '#rpdfDoc .qnote{font-size:11px;color:#4A4F5A;padding-top:6px}' +
 '#rpdfDoc .trend svg{display:block;width:100%;height:auto}' +
+'#rpdfDoc .rq{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;border-top:2px solid #0A0A0A;padding-top:10px}' +
+'#rpdfDoc .rq .tag{font-size:12px;font-weight:800;background:#0A0A0A;color:#D9FF00;border-radius:999px;padding:1px 10px;white-space:nowrap}' +
+'#rpdfDoc .rq .tag.x{background:#D9FF00;color:#0A0A0A}' +
+'#rpdfDoc .rq .cd{font-size:11px;font-weight:400;color:#4A4F5A}' +
+'#rpdfDoc .rs{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px 10px;font-size:12px;padding:8px 0;border-bottom:1px dashed #E3E7ED}' +
+'#rpdfDoc .rs .k{color:#4A4F5A;font-weight:700}' +
+'#rpdfDoc .rs .ans{background:#FBFFD6;border-left:4px solid #D9FF00;padding:6px 10px;border-radius:4px;white-space:pre-wrap}' +
+'#rpdfDoc .rs .none{color:#9CA3AF}' +
+'#rpdfDoc .rs .act{white-space:pre-wrap}' +
+'#rpdfDoc .rfoot{font-size:11px;color:#4A4F5A;padding-top:6px}' +
 '#rpdfDoc .ft{font-size:11px;color:#94A3B8;text-align:center;border-top:1px solid #E3E7ED;padding-top:10px}';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -195,6 +205,25 @@
     var t = m.trend, tl = '歷次總分走勢：' + t.points.map(function (x) { return x.date + ' ' + fmt(x.total); }).join('、');
     h += blk('blk', '<div class="sec">歷次總分走勢</div>' + trendSvg(t.points, t.curIdx, tl), ' style="padding-top:8px" data-keep="1"', 'trend');
     h += blk('blk', '<div class="ft">本成績單由訊息考核&amp;健檢平臺產生，僅供內部使用</div>', ' style="padding-bottom:0"');
+    return h + refHtml(m);
+  }
+
+  // 參考答案頁（接在成績單後面，從新的一頁開始）：每個題組列「第 N 步 客人說」與「參考答案」；
+  // 不放考點、不放考官備註。沒有資料（讀取失敗、沒題組）就整段略過，由 run() 提示。
+  function refHtml(m) {
+    var ra = m.refAnswers;
+    if (!ra || !ra.ok || !ra.items || !ra.items.length) return '';
+    var h = blk('title', '<div class="sec">參考答案　' + esc(m.person.name) + '　' + esc(m.date) + '</div>', ' data-break="1"');
+    ra.items.forEach(function (it) {
+      h += blk('blk', '<div class="rq"><span class="tag' + (it.isExtra ? ' x' : '') + '">' + (it.isExtra ? '加考' : '題組 ' + it.no) + '</span><span class="tag">' + esc(it.category) + (it.code ? ' ' + esc(it.code) : '') + '</span>' +
+        '<span>' + esc(it.title || '（無題名）') + '</span></div>', ' style="padding-top:10px;padding-bottom:0" data-keep="1"');
+      if (!it.steps.length) h += blk('blk', '<div class="rs"><span class="k">步驟</span><span class="none">尚未提供</span></div>', ' style="padding-top:0;padding-bottom:0"');
+      it.steps.forEach(function (s, i) {
+        h += blk('blk', '<div class="rs"><span class="k">第 ' + (i + 1) + ' 步 客人說</span><span class="act">' + esc(s.action) + '</span>' +
+          '<span class="k">參考答案</span>' + (s.answer ? '<span class="ans">' + esc(s.answer) + '</span>' : '<span class="none">尚未提供</span>') + '</div>', ' style="padding-top:0;padding-bottom:0"');
+      });
+    });
+    h += blk('blk', '<div class="rfoot">參考答案供考後學習使用，請勿外流。</div>', ' style="padding-bottom:0"');
     return h;
   }
 
@@ -288,7 +317,7 @@
           pdf.setFontSize(9); pdf.setTextColor(120);
           pdf.text((pi + 1) + ' / ' + lay.pages.length, 105, 291, { align: 'center' });
         });
-        return { pdf: pdf, pageCount: lay.pages.length, name: fileName(m), overflow: lay.overflow };
+        return { pdf: pdf, pageCount: lay.pages.length, name: fileName(m), overflow: lay.overflow, refFailed: !!(m.refAnswers && !m.refAnswers.ok) };
       });
     }).then(function (o) { wrap.remove(); return o; }, function (e) { wrap.remove(); throw e; });
   }
@@ -308,12 +337,17 @@
         if (!Core.dualInfo(d)) return { info: null, slots: {} };
         return Api.loadItemSlots(opts.assessmentId).then(function (sl) { return { info: d, slots: sl }; });
       }) : Promise.resolve({ info: null, slots: {} });
-      return Promise.all([Api.loadReportItems(ids, !!opts.withTitle, !!opts.viaRpc), dualP]).then(function (rr) {
+      // 參考答案頁資料：讀取失敗（例如資料庫函式還沒啟用）不影響 PDF，只是少了該頁並提示
+      var refP = Api.loadReferenceAnswers ? Api.loadReferenceAnswers(opts.assessmentId).then(function (rows) {
+        return { ok: true, items: Core.refAnswerItems(rows) };
+      }, function () { return { ok: false }; }) : Promise.resolve({ ok: false });
+      return Promise.all([Api.loadReportItems(ids, !!opts.withTitle, !!opts.viaRpc), dualP, refP]).then(function (rr) {
         var itemsBy = rr[0], dual = rr[1];
         if (dual.info) (itemsBy[opts.assessmentId] || []).forEach(function (it) { if (dual.slots[it.id]) it.slot = dual.slots[it.id]; });
         var res = Core.buildReport({ person: opts.person, storeName: opts.storeName ? opts.storeName(raw.store_code) : '', assessments: rows,
           currentId: opts.assessmentId, itemsByAssessment: itemsBy, showTitle: !!opts.withTitle, showNote: !!opts.viaRpc, dual: dual.info, nowMs: Date.now() });
         if (!res.ok) { var e2 = new Error(res.error); e2.userMessage = res.error; throw e2; }
+        res.model.refAnswers = rr[2];
         return res.model;
       });
     });
@@ -330,7 +364,7 @@
     var libs = loadLibs().catch(function (e) { e.libFail = true; throw e; });
     return Promise.all([loadModel(opts), libs]).then(function (r) { return makePdf(r[0]); }).then(function (o) {
       o.pdf.save(o.name);
-      say('已產生：' + o.name + '（共 ' + o.pageCount + ' 頁）', true);
+      say('已產生：' + o.name + '（共 ' + o.pageCount + ' 頁）' + (o.refFailed ? '。參考答案讀取失敗，這份 PDF 沒有參考答案頁，請稍後重新下載。' : ''), !o.refFailed);
     }).catch(function (err) {
       say((err && err.userMessage) || (err && err.libFail && err.message) || GEN_ERR, false);
     }).then(function () {

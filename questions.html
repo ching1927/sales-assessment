@@ -112,11 +112,13 @@ button{cursor:pointer}
 .st-no{font-weight:700;color:var(--accent-deep)}
 .st-act,.st-pt{overflow-wrap:anywhere}
 .st-pt{grid-column:2;color:var(--ink-2)}
+.st-ans{grid-column:2;color:var(--ink-2)}
 .pt-tag{display:inline-block;font-size:11px;font-weight:600;background:var(--track);color:var(--ink-2);padding:1px 8px;border-radius:var(--r-pill);margin-right:6px}
 @media (min-width:640px){
   .st-head,.st-row{display:grid;grid-template-columns:56px 1fr 1fr;gap:var(--sp-3)}
   .st-head{padding:var(--sp-2) var(--sp-3);font-size:12px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--ink-line);background:rgba(255,255,255,0.8)}
   .st-pt{grid-column:auto}
+  .st-ans{grid-column:2 / -1}
   .pt-tag{display:none}
 }
 .empty-lib{padding:var(--sp-8);text-align:center;color:var(--ink-2);display:flex;flex-direction:column;gap:var(--sp-3);align-items:center}
@@ -454,7 +456,8 @@ button{cursor:pointer}
     q.steps.forEach(function (s, i) {
       h += '<div class="st-row" role="row"><span class="st-no" role="cell" aria-label="步驟 ' + (i + 1) + '">' + (i + 1) + '</span>' +
         '<div class="st-act" role="cell">' + esc(s.action) + '</div>' +
-        '<div class="st-pt" role="cell"><span class="pt-tag">考點</span><span>' + (s.point ? esc(s.point) : '—') + '</span></div></div>';
+        '<div class="st-pt" role="cell"><span class="pt-tag">考點</span><span>' + (s.point ? esc(s.point) : '—') + '</span></div>' +
+        '<div class="st-ans" role="cell"><span class="pt-tag" style="display:inline-block">參考答案</span><span>' + (s.answer ? esc(s.answer) : '尚未提供') + '</span></div></div>';
     });
     return h + '</div></div>';
   }
@@ -561,7 +564,7 @@ button{cursor:pointer}
 
   /* ===== 步驟編輯器（資料直接放在 DOM 文字框，列表重載不會洗掉草稿） ===== */
   function stepBlocks() { return $('stepsBox').children; }
-  function stepHtml(id, a, p) {
+  function stepHtml(id, a, p, ans) {
     return '<div class="step" role="group">' +
       '<div class="step-head"><span class="st-no">1</span><span class="step-ttl">步驟</span>' +
         '<div class="step-tools">' +
@@ -572,12 +575,13 @@ button{cursor:pointer}
       '<label class="field">考官操作<textarea class="ctrl" id="stAct' + id + '" maxlength="500">' + esc(a) + '</textarea>' +
         '<div class="ferr" role="alert" hidden></div></label>' +
       '<label class="field">考點（選填）<textarea class="ctrl" id="stPt' + id + '" maxlength="500">' + esc(p) + '</textarea></label>' +
+      '<label class="field">參考答案（選填，考後給考生看）<textarea class="ctrl" id="stAns' + id + '" maxlength="1000">' + esc(ans || '') + '</textarea></label>' +
     '</div>';
   }
-  function addStep(a, p, focusIt) {
+  function addStep(a, p, focusIt, ans) {
     if (stepBlocks().length >= MAX_STEPS) return;
     var id = ++stepSeq;
-    $('stepsBox').insertAdjacentHTML('beforeend', stepHtml(id, a || '', p || ''));
+    $('stepsBox').insertAdjacentHTML('beforeend', stepHtml(id, a || '', p || '', ans || ''));
     updateStepTools();
     if (focusIt) {
       var box = $('stepsBox').lastElementChild;
@@ -610,7 +614,7 @@ button{cursor:pointer}
   }
   function buildSteps(arr) {
     $('stepsBox').innerHTML = '';
-    (arr && arr.length ? arr : [{ action: '', point: '' }]).forEach(function (s) { addStep(s.action, s.point, false); });
+    (arr && arr.length ? arr : [{ action: '', point: '' }]).forEach(function (s) { addStep(s.action, s.point, false, s.answer); });
     updateStepTools();
   }
   $('stepsBox').addEventListener('click', function (e) {
@@ -878,13 +882,13 @@ button{cursor:pointer}
     else if (title.length > 100) { markErr('titleErr', '題組名稱太長（最多 100 字）。', $('titleInput')); firstBad = firstBad || $('titleInput'); }
     var steps = [], bs = stepBlocks();
     for (var i = 0; i < bs.length; i++) {
-      var tas = bs[i].querySelectorAll('textarea'), a = tas[0].value.trim(), p = tas[1].value.trim();
+      var tas = bs[i].querySelectorAll('textarea'), a = tas[0].value.trim(), p = tas[1].value.trim(), ans = tas[2].value.trim();
       if (!a) {
         var er = bs[i].querySelector('.ferr');
         er.textContent = '第 ' + (i + 1) + ' 步的考官操作不能空白。'; er.hidden = false;
         tas[0].classList.add('bad'); firstBad = firstBad || tas[0];
       }
-      steps.push({ action: a, point: p });
+      steps.push({ action: a, point: p, answer: ans });
     }
     if (firstBad) { firstBad.focus(); return; }
     var wasEdit = editingId !== null;

@@ -391,4 +391,23 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
   function itemRows2(a, o) { return C.itemRows(a, o); }
 })();
 
+// ---- 參考答案頁資料（refAnswerItems）----
+(function () {
+  var rows = [
+    { seq: 3, is_extra: true, category: '基礎', code: 'B-9', title: '加考題', steps: [{ action: 'x', answer: '' }] },
+    { seq: 2, is_extra: false, category: '進階', code: 'A-1', title: '進階題', steps: [{ action: '客人A', answer: '  答A  ', point: '機密考點', note: '機密備註' }] },
+    { seq: 1, is_extra: false, category: '基礎', code: 'B-1', title: '舊快照題', steps: [{ action: '舊客人' }, { action: '舊客人2', answer: null }, null] }
+  ];
+  var r = C.refAnswerItems(rows);
+  eq(r.map(function (x) { return x.code; }), ['B-1', 'A-1', 'B-9'], 'refAnswerItems：核心題依 seq、加考題排最後');
+  eq(r.map(function (x) { return x.no; }), [1, 2, null], 'refAnswerItems：核心題編號、加考題 no 為 null');
+  eq(r.map(function (x) { return x.isExtra; }), [false, false, true], 'refAnswerItems：加考旗標');
+  eq(r[0].steps, [{ action: '舊客人', answer: '' }, { action: '舊客人2', answer: '' }, { action: '', answer: '' }], 'refAnswerItems：舊快照沒有 answer 一律空字串（顯示尚未提供）');
+  eq(r[1].steps, [{ action: '客人A', answer: '答A' }], 'refAnswerItems：answer 去頭尾空白，只留 action 與 answer');
+  ok(JSON.stringify(r).indexOf('point') < 0 && JSON.stringify(r).indexOf('機密') < 0, 'refAnswerItems：絕不帶出考點與備註');
+  eq([r[0].category, r[0].title], ['基礎', '舊快照題'], 'refAnswerItems：分類與題名');
+  eq(C.refAnswerItems(null), [], 'refAnswerItems：非陣列回空');
+  eq(C.refAnswerItems([{ seq: 1, steps: null }])[0].steps, [], 'refAnswerItems：steps 不是陣列回空清單');
+})();
+
 console.log('通過 ' + passed + ' 項');

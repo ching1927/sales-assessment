@@ -33,7 +33,7 @@
 - 新人考核面向備註必填｜`assess.html`、`js/assess-api.js`、`supabase/grade3_schema.sql`｜新人選尚可／待加強，該面向下方跳紅字必填備註（無字數下限，空白不算）；未填按「分析弱項」或送出會被擋並標紅面向；資料庫送出時也擋；正式、回考核期、健檢備註選填；驗證：`supabase/grade3_verify_fake.sql`（結尾復原）第一列「100/100 項通過」
 - 舊單相容（不換算、不修改）｜`supabase/grade3_schema.sql`（assess_level_pct 新舊都認得）、`js/recent-reports.js`、`js/report-pdf.js`｜舊單的優／良／不及格原樣顯示並借用綠／橘／紅；資料庫新資料只准新等級（觸發器擋舊字串）；驗證：grade3_verify_fake.sql 區段 1、5
 - 成績單面向備註（客戶關係部門視角）｜`backoffice.html` 近期考核詳情、成績單 PDF（`js/report-pdf.js`、`js/report-pdf-core.js`）｜非優良面向下方顯示「考官備註：…」；舊單沒有就不顯示；店長／主管精簡版不顯示也不查此欄（備註存機密表）；驗證：`node tests/report-pdf-core.test.js`
-- 成績單完整版（店長自己門市、總公司主管）｜`backoffice.html` 近期考核詳情與歷次成績單 PDF、`js/recent-reports.js`、`js/assess-api.js`（loadItemsFullReport）、`js/backoffice-api.js`（loadReportItems 第三參數）、`js/report-pdf*.js`、`supabase/fullreport_schema.sql`｜在精簡版上多顯示題目名稱、題組備註、面向備註（舊單照常）；考官信箱、步驟、考點仍只有客戶關係部門；題目名稱與面向備註走資料庫函式 fullreport_items（店長限自己門市、主管全部已送出、其他人與 anon 一律擋；機密表不開放）；店長與主管的列表查詢不再要求考官信箱欄位；驗證：`supabase/fullreport_verify_fake.sql`（結尾復原）第一列「46/46 項通過」、`node tests/fullreport-api.test.js`、`node tests/report-pdf-core.test.js`
+- 成績單完整版（店長自己門市、總公司主管）｜`backoffice.html` 近期考核詳情與歷次成績單 PDF、`js/recent-reports.js`、`js/assess-api.js`（loadItemsFullReport）、`js/backoffice-api.js`（loadReportItems 第三參數）、`js/report-pdf*.js`、`supabase/fullreport_schema.sql`｜在精簡版上多顯示題目名稱、題組備註、面向備註（舊單照常）；考官信箱、步驟、考點仍只有客戶關係部門（例外：每步「參考答案」另走 report_reference_answers 開放，見「成績單 PDF 參考答案頁」條）；題目名稱與面向備註走資料庫函式 fullreport_items（店長限自己門市、主管全部已送出、其他人與 anon 一律擋；機密表不開放）；店長與主管的列表查詢不再要求考官信箱欄位；驗證：`supabase/fullreport_verify_fake.sql`（結尾復原）第一列「46/46 項通過」、`node tests/fullreport-api.test.js`、`node tests/report-pdf-core.test.js`
 
 ### 正式版（已執行 SQL、已審查；客戶關係部門流程已用測試考生實測通過，店長與主管的真實登入尚未測）
 
@@ -56,6 +56,8 @@
 ### 題庫管理（正式版；bank_schema.sql 已在 Supabase 執行，162 項驗證通過；老闆用測試分類實測通過）
 
 - 題庫管理頁（只有客戶關係部門）｜`questions.html`、`js/questions-api.js`｜取代舊管理頁，Google 登入；讀寫呼叫 bank_list_questions／bank_save_question／bank_delete_question／bank_rename_category／bank_reset 與 assess_categories；功能對應舊管理頁（分類下拉、統計、題組列表、新增編輯與步驟編輯器、草稿保留、刪除與洗牌二次確認、分類改名與合併）；題庫內容不寫入 console 或瀏覽器儲存；載入失敗時停用表單與洗牌；【2026-11】題組新增「範例圖片」區（見「題組範例圖片」功能列）；既有功能不變
+- 題庫步驟「參考答案」（2026-12，老闆定案；尚未在真實 Supabase 執行）｜`questions.html`、`js/questions-api.js`、`supabase/reference_answers_schema.sql`（改 bank_save_question，純 create or replace）｜每步新增選填「參考答案（選填，考後給考生看）」（steps jsonb 的 answer 鍵，≤1000 字；考點仍內部用）；列表展開明細顯示參考答案，沒有顯示「尚未提供」；舊題沒有 answer 鍵照常運作；抽題快照是整個 steps 複製所以新題自然帶 answer，舊考核快照沒有就一律「尚未提供」（不回頭用題庫補）；驗證：執行該 SQL 後檔尾驗證表全「通過」，題庫頁編輯一題填參考答案存檔再展開看得到
+- 成績單 PDF 參考答案頁（2026-12，老闆選乙；尚未在真實 Supabase 執行、PDF 實際繪圖未看過）｜`js/report-pdf.js`、`js/report-pdf-core.js`（refAnswerItems）、`js/backoffice-api.js`（loadReferenceAnswers）、`supabase/reference_answers_schema.sql`（report_reference_answers）、`supabase/README_bank.md`｜PDF 最後多「參考答案」頁，列核心題組（加考題標「加考」）每步「第 N 步 客人說」＋參考答案（沒有顯示「尚未提供」），頁尾「參考答案供考後學習使用，請勿外流。」；不含考點與考官備註；客戶關係部門、總公司主管（已送出未作廢）、店長（自己門市已送出未作廢）都有，前端不查機密表，走資料庫函式；函式讀取失敗時 PDF 照常產出、略過該頁並提示「參考答案讀取失敗」；驗證：`node tests/report-pdf-core.test.js`（refAnswerItems 區段）全過，執行 SQL 後下載一份 PDF 看最後一頁
 - 導覽「題庫管理」｜`roster.html`、`assess.html`、`accounts.html`、`backoffice.html`｜只有客戶關係部門看得到，在「帳號管理」之前
 
 ### 題庫管理（樣品與設計稿）
@@ -68,7 +70,7 @@
 
 - 考核後台頁｜`backoffice.html`、`js/backoffice-api.js`｜所有已開通角色可進；三個分頁「人員歷史」「弱項分析」「改善單」，網址 #history、#insights、#tickets；資料皆讀資料庫（不查機密表）；改善單動作呼叫 improve_update_plan／improve_close／improve_cancel（客戶關係部門）、improve_mark_coached（店長自己門市或客戶關係部門）；主管只讀；已取消單只有客戶關係部門看得到；主管與店長視角的改善單紀錄不顯示他人信箱（頁首仍顯示自己的信箱）
 - 弱項分析雷達圖｜`backoffice.html`（#insights）、`js/radar.js`、`js/recent-reports-core.js`（radarRows、canCompare）｜七面向長條圖改雷達圖，最弱面向橘色；選單一門市時加灰色虛線＝全公司平均（資料只涵蓋一家門市如店長則不畫），圖旁數值表按得分率高到低、顯示全公司與 ▲▼差異；保留範圍／期間篩選與門市×面向熱度表（低於 70% 紅底「偏低」、85% 以上綠底「偏高」、其餘不變）；驗證：`node tests/recent-reports-core.test.js` 通過，開後台弱項分析切換範圍有虛線、手機 375 不橫向捲動
-- 歷次成績單下載 PDF｜`backoffice.html`、`js/report-pdf.js`、`js/report-pdf-core.js`、`js/backoffice-api.js`、`tests/report-pdf-core.test.js`｜考核後台打開考生 →「歷次成績單」每列最右「下載 PDF」，產生 A4 兩頁（題組多自動三頁）成績單，檔名 成績單_姓名_日期.pdf；版面同 `樣品/成績單PDF樣品.html`（總分判定、雷達圖與面向得分率、與上一次比較、每題得分、全部歷次走勢）；加考題標「加考」不計入；客戶關係部門 PDF 顯示題名，主管與店長只顯示題組編號與分類（前端完全不查 assessment_item_secrets，資料庫也只放行客戶關係部門）；html2canvas 1.4.1／jsPDF 2.5.1 第一次按下載才動態載入；驗證：`node tests/report-pdf-core.test.js` 印出「通過 175 項」且結束碼 0
+- 歷次成績單下載 PDF｜`backoffice.html`、`js/report-pdf.js`、`js/report-pdf-core.js`、`js/backoffice-api.js`、`tests/report-pdf-core.test.js`｜考核後台打開考生 →「歷次成績單」每列最右「下載 PDF」，產生 A4 兩頁（題組多自動三頁，最後另加「參考答案」頁）成績單，檔名 成績單_姓名_日期.pdf；版面同 `樣品/成績單PDF樣品.html`（總分判定、雷達圖與面向得分率、與上一次比較、每題得分、全部歷次走勢）；加考題標「加考」不計入；【2026-11 起已改】三種角色的 PDF 都是完整版（題名；店長與主管走 fullreport_items，見「成績單完整版」條），前端對主管與店長仍不直接查 assessment_item_secrets；【2026-12 起】PDF 最後多「參考答案」頁（見下方「成績單 PDF 參考答案頁」條）；html2canvas 1.4.1／jsPDF 2.5.1 第一次按下載才動態載入；驗證：`node tests/report-pdf-core.test.js` 印出「通過 175 項」且結束碼 0
 - 導覽「成績單&考核後台」（原「考核後台」，已與「成績單」合併）｜`roster.html`、`assess.html`、`accounts.html`、`backoffice.html`｜所有已開通角色看得到；順序：人員名冊、進行考核（客戶關係部門）、成績單&考核後台、題庫管理（客戶關係部門）、帳號管理（客戶關係部門）
 - 自動開單與自動取消｜資料庫觸發器（backoffice_schema.sql）｜成績單送出且判定需複訓或不及格時自動開單（期限 14 天）；成績單作廢時 open／coached 的單自動取消；**上線後要用真實流程送一張不及格成績單驗證**
 

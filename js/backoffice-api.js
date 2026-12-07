@@ -176,6 +176,11 @@
           return out;
         }, function () { return {}; });
     },
+    // 成績單 PDF 的參考答案頁資料：走資料庫函式 report_reference_answers（資料庫依角色與門市把關，只回 action、answer，不含考點；前端不查機密表）。
+    // 回傳原始列 [{ seq, is_extra, category, code, title, steps:[{action,answer}] }]；失敗會丟錯，由 PDF 流程降級（略過該頁）。
+    loadReferenceAnswers: function (assessmentId) {
+      return wrap(sb.rpc('report_reference_answers', { p_assessment: assessmentId })).then(function (r) { return r.data || []; });
+    },
     // 指定考核的題組（等級、得分、分類、題號、是否加考）；回傳 { 考核id: [題組] }。
     // withTitle 為 true 才取題名與面向備註：客戶關係部門直接讀 assessment_item_secrets；店長與主管（viaRpc）只呼叫 fullreport_items，前端絕不查機密表（資料庫也只放行客戶關係部門）。建議單傳 false，不取。
     // viaRpc（店長與總公司主管的完整版 PDF 才傳 true）：題名與面向備註改走資料庫函式 fullreport_items（不直接查機密表），並多帶題組備註 note。

@@ -143,6 +143,33 @@
     });
   }
 
+  // 參考答案頁資料：把資料庫函式 report_reference_answers 的回傳列整理成 PDF 用的清單。
+  // 排序同每題得分（核心題依 seq、加考題排後面）；核心題編號 no 與每題得分的「題組」欄一致。
+  // 每步只留 action（客人說）與 answer（參考答案；沒有或空白一律是空字串，畫面顯示「尚未提供」）；
+  // 即使傳入的資料夾帶 point 或其他欄位也一律不帶出（考點、考官備註不進 PDF）。
+  function refAnswerItems(rows) {
+    if (!Array.isArray(rows)) return [];
+    var sorted = rows.slice().sort(function (a, b) {
+      return (a && a.is_extra ? 1 : 0) - (b && b.is_extra ? 1 : 0) || (Number(a && a.seq) - Number(b && b.seq));
+    });
+    var n = 0;
+    return sorted.map(function (r) {
+      r = r || {};
+      var steps = Array.isArray(r.steps) ? r.steps : [];
+      return {
+        no: r.is_extra ? null : ++n,
+        isExtra: !!r.is_extra,
+        category: r.category == null ? '' : String(r.category),
+        code: r.code == null ? '' : String(r.code),
+        title: r.title == null ? '' : String(r.title),
+        steps: steps.map(function (s) {
+          s = s && typeof s === 'object' ? s : {};
+          return { action: s.action == null ? '' : String(s.action), answer: s.answer == null ? '' : String(s.answer).trim() };
+        })
+      };
+    });
+  }
+
   // input: { person:{name,id,hire}, storeName, assessments:[該考生全部考核列], currentId,
   //          itemsByAssessment:{ id:[題組] }, showTitle, nowMs }
   function buildReport(input) {
@@ -299,7 +326,7 @@
     taipeiToday: taipeiToday, taipeiDate: taipeiDate,
     eligibleAssessments: eligibleAssessments, dimRates: dimRates, compare: compare,
     dualInfo: dualInfo, examinerText: examinerText, slotLabel: slotLabel,
-    trendSeries: trendSeries, itemRows: itemRows, buildReport: buildReport, layoutPages: layoutPages, trendLabelLayout: trendLabelLayout
+    trendSeries: trendSeries, itemRows: itemRows, refAnswerItems: refAnswerItems, buildReport: buildReport, layoutPages: layoutPages, trendLabelLayout: trendLabelLayout
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReportPdfCore = api;
