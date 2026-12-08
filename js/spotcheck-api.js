@@ -88,11 +88,25 @@
       return wrap(sb.rpc('spot_candidates')).then(function (r) { return r.data || []; });
     },
     loadTickets: function () {
-      return pageAll(function (from, to) {
-        return sb.from('spot_tickets')
-          .select('id,kind,employee_id,employee_label,store_code,inspection_id,source_ticket_ids,reason,issued_on,status,void_reason,voided_by,voided_at,coached_on,coach_note,coached_by,coached_at,created_at')
-          .order('issued_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to);
-      });
+      var BASE = 'id,kind,employee_id,employee_label,store_code,inspection_id,source_ticket_ids,reason,issued_on,status,void_reason,voided_by,voided_at,coached_on,coach_note,coached_by,coached_at,created_at';
+      function load(cols) {
+        return pageAll(function (from, to) {
+          return sb.from('spot_tickets').select(cols)
+            .order('issued_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to);
+        });
+      }
+      // 資料庫還沒加 ticket_no／needs_discuss 欄位時，退回舊欄位清單，頁面照常運作
+      return load(BASE + ',ticket_no,needs_discuss').catch(function () { return load(BASE); });
+    },
+    // 切換「待討論處理」（店長自己門市、客戶關係部門；資料庫把關）
+    setDiscuss: function (ticketId, on) {
+      return wrap(sb.rpc('spot_set_discuss', { p_ticket_id: ticketId, p_on: !!on }));
+    },
+    // 區經理清單：轄區有效、待討論處理、尚未回填輔導的單；資料庫尚未啟用或失敗回 []（安靜降級）
+    areaDiscussRows: function () {
+      return Promise.resolve(sb.rpc('area_discuss_rows')).then(function (r) {
+        return r && !r.error && Array.isArray(r.data) ? r.data : [];
+      }, function () { return []; });
     },
     // 抽查紀錄：訊息（LINE 聊天室網址）用來對應異常回覆的 inspection_id；面向、說明、截圖路徑給畫面顯示；
     // total_score 只有舊紀錄有值（舊制七面向分數）；RLS 已依角色過濾（店長只有自己門市）。不讀 levels、不讀考官信箱。

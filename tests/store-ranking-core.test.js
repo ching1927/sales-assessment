@@ -41,30 +41,35 @@ function ranks(rs) { return rs.map(function (r) { return r.rank; }); }
 
 var A = R.rank(ROWS, 'avg');
 // 平均每人：中和 0.20、花蓮 0.14、新莊 0.50、樹林 0.50、高雄 0.50、台南 0.80
-eq(codes(A), ['花蓮', '中和', '新莊', '樹林', '高雄', '台南'], '平均每人：少的在前，同值依門市固定順序（新莊、樹林、高雄）');
-eq(ranks(A), [1, 2, 3, 3, 3, 6], '同值並列（3、3、3 之後跳到 6）');
-eq(R.formatAvg(A[0]), '0.14', '平均每人小數 2 位');
-eq(R.formatAvg(A[5]), '0.80', '平均每人 0.80');
+eq(codes(A), ['台南', '新莊', '樹林', '高雄', '中和', '花蓮'], '平均每人：多的在前，同值依門市固定順序（新莊、樹林、高雄）');
+eq(ranks(A), [1, 2, 2, 2, 5, 6], '同值並列（2、2、2 之後跳到 5）');
+eq(R.formatAvg(A[5]), '0.14', '平均每人小數 2 位');
+eq(R.formatAvg(A[0]), '0.80', '平均每人 0.80');
 var T = R.rank(ROWS, 'tot');
-eq(codes(T), ['花蓮', '中和', '新莊', '樹林', '高雄', '台南'], '總張數：少的在前');
+eq(codes(T), ['台南', '高雄', '樹林', '新莊', '中和', '花蓮'], '總張數：多的在前');
 eq(ranks(T), [1, 2, 3, 4, 5, 6], '總張數名次');
+eq(codes(R.rank([row('中和', 5, 1), row('新莊', 5, 2), row('樹林', 7, 3), row('高雄', 0, 0)], 'tot')), ['樹林', '中和', '新莊', '高雄'], '總張數並列依門市順序');
+eq(ranks(R.rank([row('中和', 5, 1), row('新莊', 5, 2), row('樹林', 7, 3)], 'tot')), [1, 2, 2], '總張數並列名次（1、2、2）');
 eq(R.rank(ROWS).map(function (r) { return r.rank; }), ranks(A), '沒給排序方式預設依平均每人');
 eq(R.rank(ROWS, 'xx').map(function (r) { return r.rank; }), ranks(A), '不認得的排序方式也依平均每人');
 
 // 並列：用交叉相乘判斷，不被小數誤差影響（1/3 與 2/6）
 var TIE = R.rank([row('中和', 1, 3), row('新莊', 2, 6), row('樹林', 1, 7)], 'avg');
-eq(ranks(TIE), [1, 2, 2], '1/3 與 2/6 必須並列');
-eq(codes(TIE), ['樹林', '中和', '新莊'], '1/7 最少，其後 1/3＝2/6 並列依門市順序');
+eq(ranks(TIE), [1, 1, 3], '1/3 與 2/6 必須並列');
+eq(codes(TIE), ['中和', '新莊', '樹林'], '1/3＝2/6 最多並列依門市順序，1/7 最少在最後');
 
 // 人數為 0：沒有平均、沒有名次、排最後；總張數排序下仍有名次
 var Z = R.rank([row('中和', 3, 0), row('新莊', 2, 4), row('樹林', 0, 5)], 'avg');
-eq(codes(Z), ['樹林', '新莊', '中和'], '人數為 0 的排最後');
+eq(codes(Z), ['新莊', '樹林', '中和'], '人數為 0 的排最後（其餘多的在前）');
 eq(ranks(Z), [1, 2, null], '人數為 0 沒有名次');
 eq(R.formatAvg(Z[2]), '—', '人數為 0 顯示 —');
 eq(Z[2].avg, null, '人數為 0 的 avg 為 null');
 eq(Z[2].barPct, 0, '沒有平均就沒有橫條');
 var ZT = R.rank([row('中和', 3, 0), row('新莊', 2, 4)], 'tot');
 eq(ranks(ZT), [1, 2], '總張數排序不看人數');
+eq(codes(ZT), ['中和', '新莊'], '總張數：3 張在 2 張前面');
+var ZN = R.rank([row('中和', 9, 0), row('新莊', 0, 4), row('樹林', 2, 4)], 'avg');
+eq(codes(ZN), ['樹林', '新莊', '中和'], 'avg 為 null 排最後');
 
 // 全 0 張：全部並列第 1、橫條都是最小值
 var ZERO = R.rank([row('中和', 0, 4), row('新莊', 0, 6)], 'avg');
@@ -72,8 +77,8 @@ eq(ranks(ZERO), [1, 1], '全 0 全並列第 1');
 eq(ZERO.map(function (r) { return r.barPct; }), [4, 4], '全 0 的橫條固定 4%');
 
 // 橫條
-eq(A.map(function (r) { return r.barPct; }), [17.9, 25, 62.5, 62.5, 62.5, 100], '橫條：最大值 100%，其餘依比例');
-eq(R.rank([row('中和', 0, 4), row('新莊', 8, 4)], 'avg').map(function (r) { return r.barPct; }), [4, 100], '0 張橫條至少 4%');
+eq(A.map(function (r) { return r.barPct; }), [100, 62.5, 62.5, 62.5, 25, 17.9], '橫條：最大值 100%，其餘依比例');
+eq(R.rank([row('中和', 0, 4), row('新莊', 8, 4)], 'avg').map(function (r) { return r.barPct; }), [100, 4], '0 張橫條至少 4%');
 
 // 自己的門市標記
 var M = R.rank(ROWS, 'avg', '樹林');
@@ -101,8 +106,8 @@ eq(SMT.best, { names: ['花蓮'], value: '1 張' }, '總張數：最少');
 eq(SMT.worst, { names: ['台南'], value: '12 張' }, '總張數：最多');
 // 並列：把並列的門市都列出
 var TS = R.summary(R.rank([row('中和', 1, 5), row('新莊', 1, 5), row('樹林', 3, 5), row('高雄', 3, 5)], 'avg'), 'avg');
-eq(TS.best.names, ['中和', '新莊'], '並列第一都列出');
-eq(TS.worst.names, ['樹林', '高雄'], '並列最後都列出');
+eq(TS.best.names, ['中和', '新莊'], '最少並列都列出');
+eq(TS.worst.names, ['樹林', '高雄'], '最多並列都列出');
 // 全部並列：不顯示「最多」，避免和「最少」是同一批
 eq(R.summary(R.rank([row('中和', 1, 5), row('新莊', 1, 5)], 'avg'), 'avg').worst, null, '全部並列時沒有「最多」');
 // 只有一家：沒有「最多」

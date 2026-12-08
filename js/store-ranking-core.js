@@ -10,8 +10,8 @@
  *   StoreRankingCore.yearOptions(nowMs)               年度下拉選項（新到舊；2026 起到今年）
  *   StoreRankingCore.rank(rows, sortKey, myStore)     整理資料庫回傳的列 -> 排名後的列
  *        每列 { store_code, store_name, tickets, headcount, avg(null＝人數為 0), rank(null＝沒有名次), mine, barPct }
- *        sortKey 'avg'（預設）：平均每人少的在前；人數為 0 的門市沒有平均、沒有名次，排最後
- *        sortKey 'tot'：異常回覆總張數少的在前
+ *        sortKey 'avg'（預設）：平均每人多的在前（名次 1＝最多）；人數為 0 的門市沒有平均、沒有名次，排最後
+ *        sortKey 'tot'：異常回覆總張數多的在前（名次 1＝最多）
  *        名次：同值並列（1、2、2、4）；同名次的門市依門市固定順序排
  *   StoreRankingCore.summary(ranked, sortKey)         { best, worst, total }；best／worst 為 { names:[…], value:'0.29 張／人' } 或 null
  *   StoreRankingCore.formatAvg(row)                   平均每人（小數 2 位）；沒有人數回 '—'
@@ -73,9 +73,9 @@
     list = CheckupCore.sortStores(list, 'store_code');   // 先照門市固定順序排，之後的穩定排序讓同名次維持這個順序
     function same(a, b) { return key === 'tot' ? a.tickets === b.tickets : cmpAvg(a, b) === 0; }
     function order(a, b) {
-      if (key === 'tot') return a.tickets - b.tickets;
+      if (key === 'tot') return b.tickets - a.tickets;   // 多的在前
       if (a.avg == null || b.avg == null) return a.avg == null ? (b.avg == null ? 0 : 1) : -1;   // 沒有人數的排最後
-      return cmpAvg(a, b);
+      return cmpAvg(b, a);   // 多的在前
     }
     // 穩定排序（Array.prototype.sort 在現行瀏覽器與 Node 都是穩定的；這裡仍以原位置補一個比較值，確保一致）
     list.forEach(function (r, i) { r._i = i; });
@@ -96,7 +96,7 @@
     return list;
   }
 
-  // 摘要：異常回覆最少（第一名並列都列出）、異常回覆最多（最後名次並列都列出）、全公司異常回覆總張數
+  // 摘要：異常回覆最少（最後名次並列都列出）、異常回覆最多（第一名並列都列出）、全公司異常回覆總張數
   function summary(ranked, sortKey) {
     var key = sortKey === 'tot' ? 'tot' : 'avg';
     var ranks = (ranked || []).filter(function (r) { return r.rank != null; });
@@ -108,7 +108,8 @@
     }
     if (!ranks.length) return { best: null, worst: null, total: total };
     var lastRank = ranks[ranks.length - 1].rank;
-    return { best: pick(ranks[0].rank), worst: ranks.length > 1 && lastRank !== ranks[0].rank ? pick(lastRank) : null, total: total };
+    // 名次 1＝最多：最多在最前面、最少在最後面；全部並列時只給「最少」那張卡，「最多」為 null
+    return { best: pick(lastRank), worst: ranks.length > 1 && lastRank !== ranks[0].rank ? pick(ranks[0].rank) : null, total: total };
   }
 
   function fileBase(year, period) {

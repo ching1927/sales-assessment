@@ -58,7 +58,8 @@
   function sheetHtml(m) {
     var key = m.sortKey === 'tot' ? 'tot' : 'avg', ranked = m.ranked || [], sm = Core.summary(ranked, key);
     var rks = ranked.filter(function (r) { return r.rank != null; }).map(function (r) { return r.rank; });
-    var bestRk = rks.length ? rks[0] : null, worstRk = sm.worst ? rks[rks.length - 1] : null;
+    // 名次 1＝最多：「最少」（best，綠）在最後名次、「最多」（worst，紅）在第一名次
+    var bestRk = rks.length ? rks[rks.length - 1] : null, worstRk = sm.worst ? rks[0] : null;
     var rows = ranked.map(function (r) {
       var cls = (r.mine ? 'me ' : '') + (bestRk != null && r.rank === bestRk ? 'best ' : '') + (worstRk != null && r.rank === worstRk ? 'worst' : '');
       return '<tr class="' + cls.trim() + '"><td class="rk">' + (r.rank == null ? '<span class="none">—</span>' : r.rank) + '</td>' +
@@ -67,11 +68,11 @@
         '<td class="bc"><div class="track"><div class="fill" style="width:' + r.barPct + '%"></div></div></td></tr>';
     }).join('');
     return '<div class="hd"><img class="logo" src="' + LOGO + '" alt=""><small>REPLY ALERT BOARD</small><h3>各門市異常回覆預警榜｜' + esc(Core.periodLabel(m.year, m.period)) + '</h3>' +
-      '<p>異常回覆＝判定為待加強回覆的單；被作廢的不算；依開單當時所屬門市計算。名次越前＝' + (key === 'avg' ? '平均每人異常回覆越少' : '異常回覆越少') + '。</p></div>' +
+      '<p>異常回覆＝判定為待加強回覆的單；被作廢的不算；依開單當時所屬門市計算。名次越前＝' + (key === 'avg' ? '平均每人異常回覆越多' : '異常回覆越多') + '。</p></div>' +
       '<div class="sum">' + cardHtml('g', '異常回覆最少', sm.best) + cardHtml('r', '異常回覆最多', sm.worst) +
       '<div class="sc b"><small>全公司異常回覆</small><b>' + sm.total + ' 張</b></div></div>' +
       '<table><thead><tr><th>名次</th><th class="nm">門市</th><th>異常回覆張數</th><th>人數</th><th>平均每人</th><th>視覺比較（' + (key === 'avg' ? '平均每人' : '異常回覆總張數') + '）</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<p class="hint">・名次：' + (key === 'avg' ? '平均每人張數' : '異常回覆總張數') + '少的在前，相同並列。<br>・人數＝目前在職且已上線的業務人數。<br>・只顯示各門市的張數彙總，不含異常回覆內容與人員姓名。</p>' +
+      '<p class="hint">・名次：' + (key === 'avg' ? '平均每人張數' : '異常回覆總張數') + '多的在前，相同並列。<br>・人數＝目前在職且已上線的業務人數。<br>・只顯示各門市的張數彙總，不含異常回覆內容與人員姓名。</p>' +
       '<p class="gen">本表由系統自動彙整，僅供改善參考，不計分。　產生日期 ' + esc(m.generated || '') + '　由 貳輪嶼 製作</p>';
   }
 
