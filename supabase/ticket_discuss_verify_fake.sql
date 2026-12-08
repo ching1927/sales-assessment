@@ -337,6 +337,33 @@ select pg_temp.vr_eq('四 清單', '清單依門市、開單日排序（cs_admin
     $q$select string_agg(store_code, ',') from (select store_code from public.area_discuss_rows() where store_code like 'ZZ-D%') s$q$));
 
 -- ============================================================
+-- 四之二 離職／不納入考核者的待討論單不計入（區經理與 cs_admin 清單、區經理紅點）
+-- ============================================================
+insert into public.employees (id, nickname, store_code, job_title, hire_date, status, include_in_assessment, period_status) values
+  ('MI-9811', '假員9811', 'ZZ-D1', '業務', current_date - 300, '離職', true,  '已上線'),
+  ('MI-9812', '假員9812', 'ZZ-D1', '業務', current_date - 300, '在職', false, '已上線'),
+  ('MI-9813', '假員9813', 'ZZ-D1', '業務', current_date - 300, '在職', true,  '已上線');
+insert into vr_ids values
+  ('z1', pg_temp.vr_yl('MI-9811', 'ZZ-D1', current_date - 1, '有效', false, true)),
+  ('z2', pg_temp.vr_yl('MI-9812', 'ZZ-D1', current_date - 1, '有效', false, true)),
+  ('z3', pg_temp.vr_yl('MI-9813', 'ZZ-D1', current_date - 1, '有效', false, true));
+select pg_temp.vr_eq('四之二 在職過濾', '區經理 hq1 紅點：離職(z1)、不納入考核(z2)不計，在職納入(z3)計入 ＝ y1＋y5＋z3 ＝ 3', '3',
+  pg_temp.vr_badge(('ad-hq1' || pg_temp.dom())));
+select pg_temp.vr_eq('四之二 在職過濾', '區經理 hq1 清單：不含離職 MI-9811、不納入 MI-9812，含在職納入 MI-9813', 'MI-9801,MI-9805,MI-9813',
+  pg_temp.vr_area(('ad-hq1' || pg_temp.dom())));
+select pg_temp.vr_eq('四之二 在職過濾', 'cs_admin 清單同樣套用（不含 MI-9811、MI-9812，含 MI-9813）', 'MI-9801,MI-9805,MI-9806,MI-9813',
+  pg_temp.vr_area(('ad-cs' || pg_temp.dom())));
+update public.employees set status = '在職' where id = 'MI-9811';
+select pg_temp.vr_eq('四之二 在職過濾', '離職者改回在職後，其待討論單回到 hq1 紅點 ＝ 4', '4', pg_temp.vr_badge(('ad-hq1' || pg_temp.dom())));
+update public.employees set status = '離職' where id = 'MI-9811';
+update public.employees set include_in_assessment = true where id = 'MI-9812';
+select pg_temp.vr_eq('四之二 在職過濾', '不納入考核者改為納入後，其待討論單回到 hq1 清單', 'MI-9801,MI-9805,MI-9812,MI-9813',
+  pg_temp.vr_area(('ad-hq1' || pg_temp.dom())));
+update public.employees set include_in_assessment = false where id = 'MI-9812';
+-- 清掉這批單，不影響後面測試
+delete from public.spot_tickets where id in (pg_temp.tid('z1'), pg_temp.tid('z2'), pg_temp.tid('z3'));
+
+-- ============================================================
 -- 五 area_managers 資料表（RLS、種子）
 -- ============================================================
 select pg_temp.vr_eq('五 對應表', 'cs_admin 讀到假資料 2 筆', '2',

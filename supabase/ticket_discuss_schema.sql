@@ -183,10 +183,13 @@ begin
     -- 區經理：自己轄區、待討論、還沒回填輔導的有效黃單；不在對應表的總公司主管＝0
     select count(*)::int into v_n
       from public.spot_tickets t
+      join public.employees e on e.id = t.employee_id
      where t.kind = '黃'
        and t.status = '有效'
        and t.needs_discuss
        and t.coached_on is null
+       and e.status = '在職'
+       and e.include_in_assessment
        and t.store_code in (select a.store_code from public.area_managers a
                              where a.email = public.roster_my_email());
   else
@@ -215,10 +218,13 @@ begin
   return query
     select t.id, t.ticket_no, t.employee_id, t.employee_label, t.store_code, t.issued_on, t.reason
       from public.spot_tickets t
+      join public.employees e on e.id = t.employee_id
      where t.kind = '黃'
        and t.status = '有效'
        and t.needs_discuss
        and t.coached_on is null
+       and e.status = '在職'
+       and e.include_in_assessment
        and (v_role = 'cs_admin'
             or t.store_code in (select a.store_code from public.area_managers a
                                  where a.email = public.roster_my_email()))
