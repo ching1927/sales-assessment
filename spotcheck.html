@@ -844,9 +844,8 @@ dialog::backdrop{background:var(--scrim)}
   var PANE_HASH = { paneReg: 'reg', paneCoach: 'coach', paneRecords: 'records' };
   function openByHash() {
     var h = (location.hash || '').replace('#', '');
-    if (h === 'todo') { goTodo(); return; }   // 從健檢單、預警榜頁的提示條過來：直接帶到單據清單
+    if (h === 'todo') { goTodo(); return; }   // 從健檢單、預警榜頁的提示條（#todo）過來：直接帶到單據清單；單純點「回填輔導及查詢」分頁（#coach）停在頂端
     showPane(HASH_PANE[h] || (isCS() ? 'paneReg' : 'paneCoach'));
-    if (h === 'coach' && curPane === 'paneCoach' && $('ticketList')) $('ticketList').scrollIntoView({ block: 'start' });   // 從別頁的提示連結過來：捲到單據清單
   }
   $('todoGuide').addEventListener('click', function (e) { if (e.target.closest('[data-todogo]')) goTodo(); });
   $('coachSum').addEventListener('click', function (e) {
