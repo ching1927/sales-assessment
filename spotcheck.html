@@ -246,7 +246,7 @@ dialog::backdrop{background:var(--scrim)}
     <section class="tablebox glass">
       <div class="scroll" tabindex="0" aria-label="單據清單，可左右捲動">
         <table style="min-width:1080px">
-          <thead><tr><th>編號</th><th>日期</th><th>種類</th><th>人員</th><th>門市</th><th>原因</th><th>聊天室</th><th>狀態</th><th>輔導</th><th id="thOps" class="stick">操作</th></tr></thead>
+          <thead><tr><th>輔導</th><th>編號</th><th>日期</th><th>種類</th><th>人員</th><th>門市</th><th>原因</th><th>聊天室</th><th>狀態</th><th id="thOps" class="stick">操作</th></tr></thead>
           <tbody id="tBody"></tbody>
         </table>
       </div>
@@ -675,13 +675,12 @@ dialog::backdrop{background:var(--scrim)}
       if (canCoach(t)) ops += '<button class="btn sm' + (todoRow ? ' danger' : '') + '" data-coach="' + esc(t.id) + '" type="button">' + (t.coached_on ? '編輯輔導' : '回填輔導') + '</button> ';
       if (canVoid(t)) ops += '<button class="btn sm outdanger" data-void="' + esc(t.id) + '" type="button">作廢</button>';
       var stCell = vd ? '<span class="tag gray">已作廢</span>' : '<span class="tag ok">有效</span>';
-      return '<tr class="' + (vd ? 'void' : '') + (todoRow ? ' todo' : '') + (!vd && isTodo(t) ? ' todo-row' : '') + '"><td class="no-code">' + esc(TicketNoCore.format(t.ticket_no)) + '</td><td class="mono ' + (vd ? 'strike' : '') + '">' + esc(t.issued_on) + '</td>' +
+      return '<tr class="' + (vd ? 'void' : '') + (todoRow ? ' todo' : '') + (!vd && isTodo(t) ? ' todo-row' : '') + '"><td class="wrap nostrike" style="min-width:150px">' + coach + '</td><td class="no-code">' + esc(TicketNoCore.format(t.ticket_no)) + '</td><td class="mono ' + (vd ? 'strike' : '') + '">' + esc(t.issued_on) + '</td>' +
         '<td><span class="tag y">異常回覆</span></td>' +
         '<td class="' + (vd ? 'strike' : '') + '">' + esc(t.employee_label || t.employee_id) + ' <span class="mono sub">' + esc(t.employee_id) + '</span></td>' +
         '<td>' + esc(sName(t.store_code)) + '</td><td class="wrap">' + reason + '</td>' +
         '<td class="nostrike">' + chatCell(t) + '</td>' +
         '<td>' + stCell + '</td>' +
-        '<td class="wrap nostrike" style="min-width:150px">' + coach + '</td>' +
         (showOps ? '<td class="stick">' + ops + '</td>' : '') + '</tr>';
     }).join('');
     $('tEmpty').textContent = qNo != null ? '查無這個編號（舊單沒有編號）' : tickets.length ? '沒有符合條件的單據' : '目前沒有單據';
