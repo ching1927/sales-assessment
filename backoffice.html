@@ -218,7 +218,7 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
       <button class="tab" role="tab" id="tab-recent" data-tab="recent" aria-controls="p-recent" type="button">近期考核</button>
       <button class="tab" role="tab" id="tab-history" data-tab="history" aria-controls="p-history" type="button">人員歷史</button>
       <button class="tab" role="tab" id="tab-insights" data-tab="insights" aria-controls="p-insights" type="button">弱項分析</button>
-      <button class="tab" role="tab" id="tab-tickets" data-tab="tickets" aria-controls="p-tickets" type="button"><span id="tabTicketsTxt">回填輔導紀錄</span><span id="tabTicketsDot"></span></button>
+      <button class="tab" role="tab" id="tab-tickets" data-tab="tickets" aria-controls="p-tickets" type="button"><span id="tabTicketsTxt">店長回填新人輔導紀錄</span><span id="tabTicketsDot"></span></button>
     </div>
 
     <!-- 分頁 0：近期考核（原成績單頁的內容；邏輯在 js/recent-reports.js、js/recent-reports-core.js） -->
@@ -943,14 +943,14 @@ dialog.rr.lb img{display:block;max-width:100%;max-height:75vh;margin:0 auto;bord
     fillStatusSel();
   }
 
-  // 頁面最上方的導引條：不在「回填輔導紀錄」分頁時顯示，按鈕帶到清單（店長指到「查看並回填」；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
+  // 頁面最上方的導引條：不在「店長回填新人輔導紀錄」分頁時顯示，按鈕帶到清單（店長指到「查看並回填」；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   function renderGuide() {
     var g = $('tGuide');
     if (!g) return;
     var open = (tickets || []).filter(function (t) { return t.status === 'open'; });
     if (!(isMgr() || isCS()) || !open.length || curTab === 'tickets') { g.innerHTML = ''; return; }
     if (isMgr()) {
-      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + open.length + ' 筆輔導紀錄還沒回填<small>在「回填輔導紀錄」分頁，按該筆的「查看並回填」，勾選「已完成輔導＆溝通」並儲存。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-tkgo="1">帶我去填 →</button></div>';
+      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + open.length + ' 筆輔導紀錄還沒回填<small>在「店長回填新人輔導紀錄」分頁，按該筆的「查看並回填」，勾選「已完成輔導＆溝通」並儲存。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-tkgo="1">帶我去填 →</button></div>';
     } else {
       var mx = 0;
       open.forEach(function (t) { var d = TodoDays.daysSince(t.created_at); if (d != null && d > mx) mx = d; });
