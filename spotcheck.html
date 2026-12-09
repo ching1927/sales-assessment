@@ -96,15 +96,8 @@ label.lb{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-
 .todo-banner{padding:14px 18px;border-radius:16px;background:var(--danger-soft);border:1.5px solid var(--danger);color:#7F1D1D;font-weight:800;font-size:16px;margin:0 0 var(--sp-3)}
 .todo-banner small{display:block;font-weight:500;font-size:13px;margin-top:2px}
 .todo-legend{font-size:13px;color:var(--ink-2);margin:0 0 var(--sp-3)}
-tr.todo td:first-child,tr.discuss td:first-child{border-left:8px solid var(--danger)}
+tr.todo td:first-child{border-left:8px solid var(--danger)}
 .no-code{font-weight:800;white-space:nowrap}
-.discuss-ck{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
-.discuss-ck input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--danger)}
-.area-box{padding:14px 18px;border-radius:16px;background:var(--danger-soft);border:1.5px solid var(--danger);margin:0 0 var(--sp-3)}
-.area-box h3{font-size:16px;font-weight:800;color:#7F1D1D;margin:0 0 var(--sp-2)}
-.area-box ul{list-style:none;margin:0;padding:0}
-.area-box li{padding:6px 0;border-top:1px solid rgba(220,38,38,.2);font-size:14px;color:var(--ink)}
-.area-box li:first-child{border-top:0}
 .qmsg{font-size:13px;color:var(--danger);font-weight:600;margin:0 0 var(--sp-2)}
 .tag.red{background:var(--danger-soft);color:var(--danger)}
 .tag.warn{background:#FEF3C7;color:#92400E}
@@ -244,7 +237,6 @@ dialog::backdrop{background:var(--scrim)}
     </section>
     <p class="sub" style="margin:var(--sp-2) 0 0">統計含調店前的紀錄；下方單據清單與抽查紀錄只顯示該門市登記的，筆數可能少於此處。</p>
 
-    <div id="areaDiscuss"></div>
     <div id="todoNotice"></div>
     <h2 class="sec" id="ticketList">單據清單（異常回覆）</h2>
     <div class="todo-scope" id="todoScope"></div>
@@ -351,9 +343,7 @@ dialog::backdrop{background:var(--scrim)}
   var me = null, stores = [], storeName = {};
   var statusRows = [], tickets = [], cands = [], msgById = {}, insList = [], insById = {};
   var coachStats = null;   // 異常回覆輔導版本統計 { 單據id: 統計列 }；null＝資料庫函式尚未啟用或讀取失敗，畫面就不顯示版本資訊
-  var areaRows = [];       // 區經理清單（area_discuss_rows）；非總公司主管或資料庫尚未啟用就是空
   var qNo = null;          // 編號查詢：null＝沒在查；整數＝只顯示該編號的單
-  var discussBusy = {};    // 正在切換「待討論處理」的單據 id（防連點）
   var busy = false, dyn = [], insShown = 30;
   var INS_PAGE = 30;
   var regId = '', shots = [], shotChain = Promise.resolve(), shotBusy = 0;
@@ -376,9 +366,6 @@ dialog::backdrop{background:var(--scrim)}
   // 客戶關係部門可輔導任何單；店長只能輔導自己門市的單（資料庫另外把關）
   function canCoach(t) { return t.status === '有效' && (isCS() || (isMgr() && t.store_code === me.store_code)); }
   function canVoid(t) { return isCS() && t.status === '有效'; }
-  // 「待討論處理」開關：有效單，客戶關係部門與店長（自己門市）；總公司主管只讀
-  function canDiscuss(t) { return t.status === '有效' && (isCS() || (isMgr() && t.store_code === me.store_code)); }
-  function isDiscuss(t) { return !!t.needs_discuss && t.status !== '作廢'; }
   // 目前清單要顯示哪些單：有編號查詢時只找該編號（跨過下拉篩選）；否則套用門市／人員／狀態篩選
   function visibleTickets() {
     if (qNo != null) return tickets.filter(function (t) { return t.ticket_no === qNo; });
@@ -602,16 +589,6 @@ dialog::backdrop{background:var(--scrim)}
       (shownTodo < allTodo ? '。全部共有 ' + allTodo + ' 張未填，其餘被篩選條件隱藏' : '');
     renderTodoGuide();
   }
-  // 區經理「待討論處理」清單（只讀）：沒有資料整塊不顯示
-  function renderAreaDiscuss() {
-    var box = $('areaDiscuss');
-    if (!areaRows.length) { box.innerHTML = ''; return; }
-    box.innerHTML = '<section class="area-box" aria-label="待討論處理"><h3>待討論處理（' + areaRows.length + ' 張）</h3><ul>' +
-      areaRows.map(function (r) {
-        return '<li><span class="no-code">' + esc(TicketNoCore.format(r.ticket_no)) + '</span>　' + esc(r.employee_label || r.employee_id) + '・' + esc(sName(r.store_code)) +
-          '　<span class="mono sub">' + esc(r.issued_on) + '</span><div class="sub txt">' + esc(r.reason || '—') + '</div></li>';
-      }).join('') + '</ul></section>';
-  }
   // 頁面最上方的導引條：不在「登記歷程」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   var curPane = '';
   function renderTodoGuide() {
@@ -656,11 +633,8 @@ dialog::backdrop{background:var(--scrim)}
       var ops = '';
       if (canCoach(t)) ops += '<button class="btn sm' + (todoRow ? ' danger' : '') + '" data-coach="' + esc(t.id) + '" type="button">' + (t.coached_on ? '編輯輔導' : '回填輔導') + '</button> ';
       if (canVoid(t)) ops += '<button class="btn sm outdanger" data-void="' + esc(t.id) + '" type="button">作廢</button>';
-      var dc = isDiscuss(t);
       var stCell = vd ? '<span class="tag gray">已作廢</span>' : '<span class="tag ok">有效</span>';
-      if (dc) stCell += '<br><span class="tag red">待討論處理</span>';
-      if (canDiscuss(t)) stCell += '<label class="discuss-ck"><input type="checkbox" data-discuss="' + esc(t.id) + '"' + (dc ? ' checked' : '') + (discussBusy[t.id] ? ' disabled' : '') + '> 待討論處理</label>';
-      return '<tr class="' + (vd ? 'void' : '') + (todoRow ? ' todo' : '') + (dc ? ' discuss' : '') + (!vd && isTodo(t) ? ' todo-row' : '') + '"><td class="no-code">' + esc(TicketNoCore.format(t.ticket_no)) + '</td><td class="mono ' + (vd ? 'strike' : '') + '">' + esc(t.issued_on) + '</td>' +
+      return '<tr class="' + (vd ? 'void' : '') + (todoRow ? ' todo' : '') + (!vd && isTodo(t) ? ' todo-row' : '') + '"><td class="no-code">' + esc(TicketNoCore.format(t.ticket_no)) + '</td><td class="mono ' + (vd ? 'strike' : '') + '">' + esc(t.issued_on) + '</td>' +
         '<td><span class="tag y">異常回覆</span></td>' +
         '<td class="' + (vd ? 'strike' : '') + '">' + esc(t.employee_label || t.employee_id) + ' <span class="mono sub">' + esc(t.employee_id) + '</span></td>' +
         '<td>' + esc(sName(t.store_code)) + '</td><td class="wrap">' + reason + '</td>' +
@@ -788,7 +762,7 @@ dialog::backdrop{background:var(--scrim)}
   }
   // ====== 載入 ======
   function renderAll() {
-    applyRole(); fillStoreFilter(); renderStatus(); fillEmpFilter(); renderTickets(); renderInspections(); renderAreaDiscuss();
+    applyRole(); fillStoreFilter(); renderStatus(); fillEmpFilter(); renderTickets(); renderInspections();
   }
   function reloadAll(withCands) {
     var jobs = [SpotApi.loadStatus(), SpotApi.loadTickets(), SpotApi.loadInspections()];
@@ -796,10 +770,8 @@ dialog::backdrop{background:var(--scrim)}
     if (cs) jobs.push(SpotApi.loadCandidates());
     // 版本統計只有客戶關係部門與店長讀得到；讀不到（函式未啟用等）就不顯示版本資訊，不影響頁面
     var stat = (isCS() || isMgr()) ? SpotApi.coachStats().catch(function () { return null; }) : Promise.resolve(null);
-    // 區經理清單只有總公司主管讀（客戶關係部門另有全部清單，但這裡只給主管）；失敗就當沒有
-    var area = (me && me.role === 'hq_viewer') ? SpotApi.areaDiscussRows().catch(function () { return []; }) : Promise.resolve([]);
-    return Promise.all([Promise.all(jobs), stat, area]).then(function (rr) {
-      var r = rr[0]; coachStats = rr[1]; areaRows = rr[2] || [];
+    return Promise.all([Promise.all(jobs), stat]).then(function (rr) {
+      var r = rr[0]; coachStats = rr[1];
       statusRows = r[0]; tickets = r[1].filter(function (t) { return t.kind === '黃'; });   // 只顯示異常回覆（紅單已停用）
       msgById = {}; insById = {}; insList = r[2];
       r[2].forEach(function (i) { msgById[i.id] = i.message; insById[i.id] = i; });
@@ -879,18 +851,6 @@ dialog::backdrop{background:var(--scrim)}
   $('qGo').addEventListener('click', doQuery);
   $('qClear').addEventListener('click', clearQuery);
   $('qNo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doQuery(); } });
-  // 切換「待討論處理」：防連點，失敗顯示錯誤並還原勾選，成功後更新該列
-  $('tBody').addEventListener('change', function (e) {
-    var c = e.target; if (!c || !c.dataset || !c.dataset.discuss) return;
-    var t = ticketById(c.dataset.discuss); if (!t || !canDiscuss(t) || discussBusy[t.id]) { renderTickets(); return; }
-    var on = c.checked;
-    discussBusy[t.id] = true; c.disabled = true;
-    SpotApi.setDiscuss(t.id, on).then(function () {
-      t.needs_discuss = on;
-      toast(on ? '已標示待討論處理。' : '已取消待討論處理。');
-    }, function (err) { toast(errText(err)); })
-      .then(function () { delete discussBusy[t.id]; renderTickets(); });
-  });
   $('tBody').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var t;
