@@ -95,6 +95,9 @@ label.lb{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-
 .coach-sum{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;padding:12px 16px;margin-bottom:var(--sp-4);border:1.5px solid var(--accent);border-radius:var(--r-card);background:var(--surface-solid);font-size:15px}
 .coach-sum b{font-size:18px}
 .coach-sum a{color:var(--accent);font-weight:800;text-decoration:underline;white-space:nowrap}
+.coach-sum.none{background:var(--accent);border-color:var(--accent);color:#fff}
+.coach-sum.has{background:var(--danger);border-color:var(--danger);color:#fff}
+.coach-sum.none a,.coach-sum.has a{color:#fff}
 /* 待填提醒（店長：單據分頁紅底＋數字徽章、頂端提示條、待填列左側粗紅線；客戶關係部門：天數 chip＋圖例） */
 .pgtab.alert,.pgtab.alert:hover{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.35)}
 .pgtab .badge{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill);background:#fff;color:var(--danger);font-size:12px;font-weight:800;text-align:center}
@@ -422,6 +425,7 @@ dialog::backdrop{background:var(--scrim)}
   function renderCoachSum() {
     var pick = isMgr() ? '' : $('cStore').value;
     var r = CoachSummary.summarize(statusRows, { isMgr: isMgr(), storeCode: pick, storeName: pick ? sName(pick) : '' });
+    $('coachSum').className = 'coach-sum ' + (r.count > 0 ? 'has' : 'none');
     $('coachSum').innerHTML = '<span>' + esc(r.prefix) + (r.count > 0 ? '<b>' + r.count + '</b>' + esc(r.suffix) : '') + '</span>' +
       '<a href="#records" data-sumgo="1">詳情請點我，到「異常回覆總覽」</a>';
   }
