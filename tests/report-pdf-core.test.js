@@ -410,4 +410,33 @@ eq(one.points[0].verdict, null, '沒有判定文字時不回傳判定位置');
   eq(C.refAnswerItems([{ seq: 1, steps: null }])[0].steps, [], 'refAnswerItems：steps 不是陣列回空清單');
 })();
 
+// ---- 參考答案頁只列有非優良選項的題組（weakSeqs／onlySeqs）----
+(function () {
+  var G = '優良', S = '尚可', W = '待加強';
+  var names = ['資訊正確性', '預設訊息運用', '問題掌握', '主動引導', '風險意識', '語氣與禮貌', '文字品質與標籤姓名正確性'];
+  var lv = function (v, one) { var o = {}; names.forEach(function (n) { o[n] = v; }); if (one) o[names[3]] = one; return o; };
+  var items = [
+    { seq: 1, levels: lv(G) },
+    { seq: 2, levels: lv(G, S) },
+    { seq: 3, levels: lv(G, W) },
+    { seq: 4, levels: lv('優') },
+    { seq: 5, levels: lv('良') },
+    { seq: 6, levels: {} },
+    { seq: 7, levels: lv('—') }
+  ];
+  eq(C.weakSeqs(items), [2, 3, 5], 'weakSeqs：任一面向尚可／待加強（舊制良也算非優）才列；全優良、舊制優、沒填、— 都不列');
+  eq(C.weakSeqs(null), [], 'weakSeqs：非陣列回空');
+  var rows = [
+    { seq: 1, is_extra: false, category: '基礎', code: 'A', title: 't1', steps: [] },
+    { seq: 2, is_extra: false, category: '基礎', code: 'B', title: 't2', steps: [] },
+    { seq: 3, is_extra: false, category: '進階', code: 'C', title: 't3', steps: [] },
+    { seq: 4, is_extra: true, category: '基礎', code: 'D', title: 't4', steps: [] }
+  ];
+  var r = C.refAnswerItems(rows, [2, 4]);
+  eq(r.map(function (x) { return x.code; }), ['B', 'D'], 'refAnswerItems(onlySeqs)：只留指定題組（含加考題）');
+  eq(r.map(function (x) { return x.no; }), [2, null], 'refAnswerItems(onlySeqs)：題組編號仍照全部核心題計算（與每題得分一致）');
+  eq(C.refAnswerItems(rows, []), [], 'refAnswerItems(onlySeqs=[])：全部優良時為空清單');
+  eq(C.refAnswerItems(rows).length, 4, 'refAnswerItems：不給 onlySeqs 維持全列（相容）');
+})();
+
 console.log('通過 ' + passed + ' 項');
