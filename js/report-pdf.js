@@ -208,13 +208,12 @@
     return h + refHtml(m);
   }
 
-  // 參考答案頁（接在成績單後面，從新的一頁開始）：只列有非優良選項的題組，每個題組列「第 N 步 客人說」與「參考答案」；
+  // 參考答案頁（接在成績單後面，從新的一頁開始）：每個題組列「第 N 步 客人說」與「參考答案」；
   // 不放考點、不放考官備註。沒有資料（讀取失敗、沒題組）就整段略過，由 run() 提示。
   function refHtml(m) {
     var ra = m.refAnswers;
-    if (!ra || !ra.ok || !ra.items) return '';
+    if (!ra || !ra.ok || !ra.items || !ra.items.length) return '';
     var h = blk('title', '<div class="sec">參考答案　' + esc(m.person.name) + '　' + esc(m.date) + '</div>', ' data-break="1"');
-    if (!ra.items.length) return h + blk('blk', '<div class="rfoot">這次每個題組的各面向都是優良，沒有需要特別加強的題組。</div>', ' style="padding-bottom:0"');
     ra.items.forEach(function (it) {
       h += blk('blk', '<div class="rq"><span class="tag' + (it.isExtra ? ' x' : '') + '">' + (it.isExtra ? '加考' : '題組 ' + it.no) + '</span><span class="tag">' + esc(it.category) + (it.code ? ' ' + esc(it.code) : '') + '</span>' +
         '<span>' + esc(it.title || '（無題名）') + '</span></div>', ' style="padding-top:10px;padding-bottom:0" data-keep="1"');
@@ -340,7 +339,7 @@
       }) : Promise.resolve({ info: null, slots: {} });
       // 參考答案頁資料：讀取失敗（例如資料庫函式還沒啟用）不影響 PDF，只是少了該頁並提示
       var refP = Api.loadReferenceAnswers ? Api.loadReferenceAnswers(opts.assessmentId).then(function (rows) {
-        return { ok: true, rows: rows };
+        return { ok: true, items: Core.refAnswerItems(rows) };
       }, function () { return { ok: false }; }) : Promise.resolve({ ok: false });
       return Promise.all([Api.loadReportItems(ids, !!opts.withTitle, !!opts.viaRpc), dualP, refP]).then(function (rr) {
         var itemsBy = rr[0], dual = rr[1];
@@ -348,10 +347,7 @@
         var res = Core.buildReport({ person: opts.person, storeName: opts.storeName ? opts.storeName(raw.store_code) : '', assessments: rows,
           currentId: opts.assessmentId, itemsByAssessment: itemsBy, showTitle: !!opts.withTitle, showNote: !!opts.viaRpc, dual: dual.info, nowMs: Date.now() });
         if (!res.ok) { var e2 = new Error(res.error); e2.userMessage = res.error; throw e2; }
-        // 只列有非優良選項的題組（任一面向不是優良）；refAnswers.allGood＝全部題組皆優良
-        var ref = rr[2];
-        if (ref.ok) { ref.items = Core.refAnswerItems(ref.rows, Core.weakSeqs(itemsBy[opts.assessmentId])); ref.allGood = !ref.items.length; }
-        res.model.refAnswers = ref;
+        res.model.refAnswers = rr[2];
         return res.model;
       });
     });

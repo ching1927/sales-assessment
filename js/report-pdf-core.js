@@ -147,30 +147,16 @@
   // 排序同每題得分（核心題依 seq、加考題排後面）；核心題編號 no 與每題得分的「題組」欄一致。
   // 每步只留 action（客人說）與 answer（參考答案；沒有或空白一律是空字串，畫面顯示「尚未提供」）；
   // 即使傳入的資料夾帶 point 或其他欄位也一律不帶出（考點、考官備註不進 PDF）。
-  // 只列「有非優良選項」的題組：任一面向不是「優良」（舊制「優」也算優良）；沒填的面向（空白、—）不算。
-  // 回傳需要附參考答案的題組 seq 清單。
-  function weakSeqs(items) {
-    var out = [];
-    (items || []).forEach(function (it) {
-      var lv = (it && it.levels) || {};
-      var weak = DIMS.some(function (d) { var v = lv[d.name]; return v && v !== '—' && v !== '優良' && v !== '優'; });
-      if (weak) out.push(Number(it.seq));
-    });
-    return out;
-  }
-
-  // onlySeqs（選填，陣列）：有給就只留 seq 在清單內的題組；題組編號 no 仍照全部核心題計算，與每題得分一致。
-  function refAnswerItems(rows, onlySeqs) {
+  function refAnswerItems(rows) {
     if (!Array.isArray(rows)) return [];
     var sorted = rows.slice().sort(function (a, b) {
       return (a && a.is_extra ? 1 : 0) - (b && b.is_extra ? 1 : 0) || (Number(a && a.seq) - Number(b && b.seq));
     });
     var n = 0;
-    var all = sorted.map(function (r) {
+    return sorted.map(function (r) {
       r = r || {};
       var steps = Array.isArray(r.steps) ? r.steps : [];
       return {
-        seq: Number(r.seq),
         no: r.is_extra ? null : ++n,
         isExtra: !!r.is_extra,
         category: r.category == null ? '' : String(r.category),
@@ -182,8 +168,6 @@
         })
       };
     });
-    if (!Array.isArray(onlySeqs)) return all;
-    return all.filter(function (x) { return onlySeqs.indexOf(x.seq) >= 0; });
   }
 
   // input: { person:{name,id,hire}, storeName, assessments:[該考生全部考核列], currentId,
@@ -342,7 +326,7 @@
     taipeiToday: taipeiToday, taipeiDate: taipeiDate,
     eligibleAssessments: eligibleAssessments, dimRates: dimRates, compare: compare,
     dualInfo: dualInfo, examinerText: examinerText, slotLabel: slotLabel,
-    trendSeries: trendSeries, itemRows: itemRows, refAnswerItems: refAnswerItems, weakSeqs: weakSeqs, buildReport: buildReport, layoutPages: layoutPages, trendLabelLayout: trendLabelLayout
+    trendSeries: trendSeries, itemRows: itemRows, refAnswerItems: refAnswerItems, buildReport: buildReport, layoutPages: layoutPages, trendLabelLayout: trendLabelLayout
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReportPdfCore = api;
