@@ -138,7 +138,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="tophead">
       <div class="pgtabs" role="tablist" aria-label="登記&amp;健檢分頁">
         <a class="pgtab" id="tabReg" role="tab" aria-selected="false" href="spotcheck.html#reg" hidden>登記</a>
-        <a class="pgtab" id="tabCoachLink" role="tab" aria-selected="false" href="spotcheck.html#coach">回填輔導及查詢<span class="badge" id="todoBadge" hidden></span></a>
+        <a class="pgtab" id="tabCoachLink" role="tab" aria-selected="false" href="spotcheck.html#coach">店長回填及查詢<span class="badge" id="todoBadge" hidden></span></a>
         <a class="pgtab" id="tabRecordsLink" role="tab" aria-selected="false" href="spotcheck.html#records">異常回覆總覽</a>
         <button type="button" class="pgtab" role="tab" data-pane="paneList" aria-selected="false">健檢單</button>
         <button type="button" class="pgtab" id="tabDl" role="tab" data-pane="paneDl" aria-selected="false" hidden>下載紀錄</button>
@@ -276,7 +276,7 @@ dialog::backdrop{background:var(--scrim)}
 
   function isCS() { return !!me && me.role === 'cs_admin'; }
   function isMgr() { return !!me && me.role === 'store_manager'; }
-  // 異常回覆單還沒回填輔導：「回填輔導及查詢」分頁紅底＋數字，頁面最上方導引條帶到單據清單（張數由導覽列的 spot_badge 取得）
+  // 異常回覆單還沒回填輔導：「店長回填及查詢」分頁紅底＋數字，頁面最上方導引條帶到單據清單（張數由導覽列的 spot_badge 取得）
   var spotTodo = 0;
   function renderTodoGuide() {
     var n = (window.AppBadge && window.AppBadge.spot) || spotTodo || 0;
@@ -287,7 +287,7 @@ dialog::backdrop{background:var(--scrim)}
     bd.hidden = !show; bd.textContent = show ? n : '';
     if (!show) { g.innerHTML = ''; return; }
     g.innerHTML = isMgr()
-      ? '<div class="todo-guide" role="alert"><div class="gt">你有 ' + n + ' 筆異常回覆單還沒回填輔導<small>在「回填輔導及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><a class="go" href="spotcheck.html#todo">帶我去填 →</a></div>'
+      ? '<div class="todo-guide" role="alert"><div class="gt">你有 ' + n + ' 筆異常回覆單還沒回填輔導<small>在「店長回填及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><a class="go" href="spotcheck.html#todo">帶我去填 →</a></div>'
       : '<div class="todo-guide cs" role="status"><div class="gt">店長還有 ' + n + ' 筆異常回覆單沒填輔導<small>只顯示，不會寄信催店長。想看是哪幾筆，按右邊按鈕。</small></div><a class="go" href="spotcheck.html#todo">帶我去看 →</a></div>';
   }
   window.addEventListener('appbadge-spot', function (e) { spotTodo = Number(e && e.detail) || 0; renderTodoGuide(); });

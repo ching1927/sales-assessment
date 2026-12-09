@@ -91,7 +91,7 @@ label.lb{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-
 .pgtab.on{background:var(--ci-black);color:var(--ci-yellow);box-shadow:0 2px 10px rgba(10,10,10,.25)}
 .pgtab{flex:0 0 auto}
 .pane[hidden]{display:none}
-/* 回填輔導及查詢分頁頂端摘要條 */
+/* 店長回填及查詢分頁頂端摘要條 */
 .coach-sum{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;padding:12px 16px;margin-bottom:var(--sp-4);border:1.5px solid var(--accent);border-radius:var(--r-card);background:var(--surface-solid);font-size:15px}
 .coach-sum b{font-size:18px}
 .coach-sum a{color:var(--accent);font-weight:800;text-decoration:underline;white-space:nowrap}
@@ -177,7 +177,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="tophead">
       <div class="pgtabs" role="tablist" aria-label="登記&amp;健檢分頁">
         <button type="button" class="pgtab" id="tabReg" role="tab" data-pane="paneReg" aria-selected="false" hidden>登記</button>
-        <button type="button" class="pgtab" role="tab" data-pane="paneCoach" id="tabCoach" aria-selected="false">回填輔導及查詢<span class="badge" id="todoBadge" hidden></span></button>
+        <button type="button" class="pgtab" role="tab" data-pane="paneCoach" id="tabCoach" aria-selected="false">店長回填及查詢<span class="badge" id="todoBadge" hidden></span></button>
         <button type="button" class="pgtab" role="tab" data-pane="paneRecords" id="tabRecords" aria-selected="false">異常回覆總覽</button>
         <a class="pgtab" role="tab" aria-selected="false" href="checkup.html#list">健檢單</a>
         <a class="pgtab" role="tab" aria-selected="false" href="checkup.html#ranking">異常回覆預警榜</a>
@@ -221,7 +221,7 @@ dialog::backdrop{background:var(--scrim)}
     </div>
     </section>
 
-    <!-- ② 回填輔導及查詢：摘要條＋單據清單（自己的「門市」下拉只篩單據清單） -->
+    <!-- ② 店長回填及查詢：摘要條＋單據清單（自己的「門市」下拉只篩單據清單） -->
     <section class="pane" id="paneCoach" role="tabpanel" hidden>
     <div class="coach-sum" id="coachSum"></div>
     <section class="toolbar glass" id="cTool" aria-label="門市篩選（只套用到單據清單）">
@@ -395,7 +395,7 @@ dialog::backdrop{background:var(--scrim)}
 
   // ====== 畫面：人員抽查狀態 ======
   // 「異常回覆總覽」頂端「門市」下拉：只篩人員登記狀態、抽查紀錄兩個區塊；
-  // 「回填輔導及查詢」另有自己的 #cStore，只篩單據清單。
+  // 「店長回填及查詢」另有自己的 #cStore，只篩單據清單。
   // 只列有資料的門市，重新載入後保留原本選的；店長只有自己門市，不顯示
   function fillStoreFilter() {
     var sel = $('rcStore'), keep = sel.value, seen = {}, codes = [];
@@ -410,7 +410,7 @@ dialog::backdrop{background:var(--scrim)}
     sel.value = seen[keep] ? keep : '';
     $('rcTool').hidden = isMgr() || codes.length < 2;
   }
-  // 「回填輔導及查詢」的門市下拉：只列單據清單有資料的門市，保留選擇；店長不顯示
+  // 「店長回填及查詢」的門市下拉：只列單據清單有資料的門市，保留選擇；店長不顯示
   function fillCoachStore() {
     var sel = $('cStore'), keep = sel.value, seen = {}, codes = [];
     tickets.forEach(function (r) { if (!seen[r.store_code]) { seen[r.store_code] = 1; codes.push(r.store_code); } });
@@ -629,7 +629,7 @@ dialog::backdrop{background:var(--scrim)}
       (shownTodo < allTodo ? '。全部共有 ' + allTodo + ' 張未填，其餘被篩選條件隱藏' : '');
     renderTodoGuide();
   }
-  // 頁面最上方的導引條：不在「回填輔導及查詢」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
+  // 頁面最上方的導引條：不在「店長回填及查詢」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   var curPane = '';
   function renderTodoGuide() {
     var g = $('todoGuide');
@@ -637,7 +637,7 @@ dialog::backdrop{background:var(--scrim)}
     if (!g) return;
     if (!(isMgr() || isCS()) || !list.length || curPane === 'paneCoach') { g.innerHTML = ''; return; }
     if (isMgr()) {
-      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + list.length + ' 筆異常回覆單還沒回填輔導<small>在「回填輔導及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-todogo="1">帶我去填 →</button></div>';
+      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + list.length + ' 筆異常回覆單還沒回填輔導<small>在「店長回填及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-todogo="1">帶我去填 →</button></div>';
     } else {
       var TD = window.TodoDays, mx = 0;
       list.forEach(function (t) { var d = TD && TD.daysSince ? TD.daysSince(t.issued_on, Date.now()) : null; if (d != null && d > mx) mx = d; });
@@ -831,7 +831,7 @@ dialog::backdrop{background:var(--scrim)}
       : '總公司主管只能查看，不能登記、作廢或回填輔導。';
   }
 
-  // ====== 頁內分頁（登記、回填輔導及查詢、異常回覆總覽）；網址 #reg、#coach、#records 直接開啟；非客戶關係部門沒有登記，預設與 #reg 都落到回填輔導及查詢 ======
+  // ====== 頁內分頁（登記、店長回填及查詢、異常回覆總覽）；網址 #reg、#coach、#records 直接開啟；非客戶關係部門沒有登記，預設與 #reg 都落到店長回填及查詢 ======
   function showPane(id) {
     if (id === 'paneReg' && !isCS()) id = 'paneCoach';
     curPane = id; renderTodoGuide();
@@ -848,7 +848,7 @@ dialog::backdrop{background:var(--scrim)}
   var PANE_HASH = { paneReg: 'reg', paneCoach: 'coach', paneRecords: 'records' };
   function openByHash() {
     var h = (location.hash || '').replace('#', '');
-    if (h === 'todo') { goTodo(); return; }   // 從健檢單、預警榜頁的提示條（#todo）過來：直接帶到單據清單；單純點「回填輔導及查詢」分頁（#coach）停在頂端
+    if (h === 'todo') { goTodo(); return; }   // 從健檢單、預警榜頁的提示條（#todo）過來：直接帶到單據清單；單純點「店長回填及查詢」分頁（#coach）停在頂端
     showPane(HASH_PANE[h] || (isCS() ? 'paneReg' : 'paneCoach'));
   }
   $('todoGuide').addEventListener('click', function (e) { if (e.target.closest('[data-todogo]')) goTodo(); });
