@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回填輔導及查詢分頁樣品</title>
+<style>
+:root{--black:#0A0A0A;--blue:#0669EB;--yellow:#D9FF00;--ink2:#4A4F5A;--line:#E3E6EB;--bg:#F4F6F9;--red:#D92D20}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--black);line-height:1.6}
+header{background:var(--black);color:#fff;padding:16px;border-bottom:4px solid var(--yellow)}
+header h1{font-size:20px}header p{font-size:13px;color:rgba(255,255,255,.75)}
+main{max-width:940px;margin:0 auto;padding:16px}
+h2.t{font-size:17px;margin:26px 0 8px}
+.note{font-size:13px;color:var(--ink2);margin:4px 0 10px}
+.phone{max-width:380px;border:1px solid #cfd4dc;border-radius:18px;padding:12px;background:var(--bg)}
+.frame{background:var(--bg);border:1px solid #cfd4dc;border-radius:14px;padding:14px}
+.tabs{display:flex;gap:4px;background:#E5E8EC;border-radius:999px;padding:5px;overflow-x:auto;white-space:nowrap;margin-bottom:12px}
+.tabs span{flex:0 0 auto;padding:7px 16px;border-radius:999px;font-weight:700;font-size:14px;color:var(--ink2);position:relative}
+.tabs span.on{background:var(--black);color:var(--yellow)}
+.dot{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px}
+.new{outline:2px solid var(--blue);outline-offset:2px;border-radius:12px}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--blue);border-radius:14px;padding:12px 16px;margin-bottom:12px;font-size:15px}
+.sum b{font-size:18px}
+.sum a{color:var(--blue);font-weight:800;text-decoration:underline;white-space:nowrap}
+.warn{font-size:13px;margin:0 0 10px}.warn b{color:var(--red)}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);overflow-x:auto;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--ink2)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 10px}
+.tag.y{background:var(--yellow)}.tag.ok{background:#E8F1FF;color:var(--blue)}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:700;padding:5px 12px}
+.btn.r{color:var(--red)}
+.ctrl{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;background:#fff;min-width:160px}
+.sub{font-size:12px;color:var(--ink2)}
+.no{font-weight:800}
+</style>
+</head>
+<body>
+<header><h1>「回填輔導及查詢」分頁樣品</h1><p>假資料；藍框＝新增或改動處。這只是示意版面，尚未接任何真實程式。</p></header>
+<main>
+
+<h2 class="t">① 導覽分頁：由四個變五個（電腦寬度）</h2>
+<div class="frame">
+  <div class="tabs new"><span>登記</span><span class="on">回填輔導及查詢<i class="dot">2</i></span><span>異常回覆總覽</span><span>健檢單</span><span>異常回覆預警榜</span></div>
+  <div class="note">店長與主管沒有「登記」分頁，預設進「回填輔導及查詢」。紅點（還沒回填輔導的張數）移到這個分頁上。</div>
+</div>
+
+<h2 class="t">② 新分頁「回填輔導及查詢」內容（店長視角）</h2>
+<div class="frame">
+  <div class="tabs"><span>回填輔導及查詢<i class="dot">2</i></span><span>異常回覆總覽</span><span>健檢單</span><span>異常回覆預警榜</span></div>
+  <div class="sum new"><span>本月本店新增 <b>2</b> 張異常回覆</span><a href="#">詳情請點我，到「異常回覆總覽」</a></div>
+  <p class="warn">目前顯示：台南，共 2 張，其中 <b>2 張還沒回填輔導</b></p>
+  <div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
+    <input class="ctrl" style="flex:1;min-width:200px" placeholder="單據編號，例如 異-0002"><span class="btn">查詢</span><span class="btn">清除</span>
+  </div>
+  <div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
+    <select class="ctrl" style="flex:1"><option>全部人員</option></select><select class="ctrl"><option>全部狀態</option></select><span class="sub" style="align-self:center">共 2 張</span>
+  </div>
+  <div class="card"><table><thead><tr><th>編號</th><th>日期</th><th>人員</th><th>原因</th><th>狀態</th><th>操作</th></tr></thead><tbody>
+    <tr><td class="no">異-0002</td><td>2026-12-08</td><td>小王</td><td>沒有確認需求，問A答B</td><td><span class="tag ok">有效</span></td><td><span class="btn">回填輔導</span></td></tr>
+    <tr><td class="no">異-0001</td><td>2026-12-05</td><td>小美</td><td>語氣與禮貌</td><td><span class="tag ok">有效</span></td><td><span class="btn">回填輔導</span></td></tr>
+  </tbody></table></div>
+  <div class="note">摘要小條說明：店長顯示「本月本店新增 N 張」；客戶關係部門與主管顯示「本月全公司新增 N 張」，在「異常回覆總覽」選了門市就跟著顯示該門市。N＝本月開立且有效的張數（作廢不算），0 張時顯示「本月本店沒有新增異常回覆」。連結帶到「異常回覆總覽」並捲到人員登記狀態。</div>
+</div>
+
+<h2 class="t">③ 「異常回覆總覽」分頁：人員登記狀態＋抽查紀錄（單據清單搬走）</h2>
+<div class="frame">
+  <div class="tabs"><span>回填輔導及查詢<i class="dot">2</i></span><span class="on">異常回覆總覽</span><span>健檢單</span><span>異常回覆預警榜</span></div>
+  <div style="font-size:17px;font-weight:800">人員登記狀態</div><div class="sub" style="margin-bottom:8px">每月更新清零</div>
+  <div class="card"><table style="min-width:420px"><thead><tr><th>人員</th><th>門市</th><th>本月異常回覆</th><th>狀態</th></tr></thead><tbody>
+    <tr><td><b>小王</b></td><td>台南</td><td><b>1</b> 張</td><td><span class="tag y">本月有異常回覆</span></td></tr>
+    <tr><td><b>阿明</b></td><td>台南</td><td><b>0</b> 張</td><td><span class="tag ok">正常</span></td></tr>
+  </tbody></table></div>
+  <div style="font-size:17px;font-weight:800;margin:8px 0">抽查紀錄</div>
+  <div class="card"><div class="sub">（維持現狀：抽查紀錄清單、截圖、LINE 網址）</div></div>
+  <div class="note">頂端「門市」下拉（客戶關係部門與主管用）繼續管這兩區；店長沒有。</div>
+</div>
+
+<h2 class="t">④ 手機寬度（375px）：五個分頁排不下時橫向滑動</h2>
+<div class="phone">
+  <div class="tabs new"><span class="on">回填輔導及查詢<i class="dot">2</i></span><span>異常回覆總覽</span><span>健檢單</span><span>異常回覆預警榜</span></div>
+  <div class="sum"><span>本月本店新增 <b>2</b> 張異常回覆</span><a href="#">詳情請點我</a></div>
+  <div class="sub">分頁列可左右滑；目前所在分頁會自動滑到可見位置。</div>
+</div>
+
+</main>
+</body>
+</html>

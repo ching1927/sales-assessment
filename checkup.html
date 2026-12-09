@@ -58,7 +58,7 @@ th.stick,td.stick{position:sticky;right:0;background:var(--surface-solid);box-sh
 .tophead{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;justify-content:space-between;margin:0 0 var(--sp-4)}
 .pgtabs{display:flex;gap:6px;padding:5px;border-radius:var(--r-pill);background:var(--track);width:max-content;max-width:100%;overflow-x:auto}
 .pgtab{padding:9px 22px;border-radius:var(--r-pill);border:0;background:transparent;font-size:15px;font-weight:700;color:var(--ink-2);cursor:pointer;font-family:inherit;white-space:nowrap}
-.pgtab{text-decoration:none;display:inline-block}
+.pgtab{text-decoration:none;display:inline-block;flex:0 0 auto}
 .pgtab:hover{color:var(--ink)}
 .pgtab.on{background:var(--ci-black);color:var(--ci-yellow);box-shadow:0 2px 10px rgba(10,10,10,.25)}
 .pgtab.alert,.pgtab.alert:hover{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.35)}
@@ -138,7 +138,8 @@ dialog::backdrop{background:var(--scrim)}
     <div class="tophead">
       <div class="pgtabs" role="tablist" aria-label="登記&amp;健檢分頁">
         <a class="pgtab" id="tabReg" role="tab" aria-selected="false" href="spotcheck.html#reg" hidden>登記</a>
-        <a class="pgtab" id="tabRecordsLink" role="tab" aria-selected="false" href="spotcheck.html#records">登記歷程<span class="badge" id="todoBadge" hidden></span></a>
+        <a class="pgtab" id="tabCoachLink" role="tab" aria-selected="false" href="spotcheck.html#coach">回填輔導及查詢<span class="badge" id="todoBadge" hidden></span></a>
+        <a class="pgtab" id="tabRecordsLink" role="tab" aria-selected="false" href="spotcheck.html#records">異常回覆總覽</a>
         <button type="button" class="pgtab" role="tab" data-pane="paneList" aria-selected="false">健檢單</button>
         <button type="button" class="pgtab" id="tabDl" role="tab" data-pane="paneDl" aria-selected="false" hidden>下載紀錄</button>
         <button type="button" class="pgtab on" role="tab" data-pane="paneRank" aria-selected="true">異常回覆預警榜</button>
@@ -275,19 +276,19 @@ dialog::backdrop{background:var(--scrim)}
 
   function isCS() { return !!me && me.role === 'cs_admin'; }
   function isMgr() { return !!me && me.role === 'store_manager'; }
-  // 異常回覆單還沒回填輔導：「登記歷程」分頁紅底＋數字，頁面最上方導引條帶到單據清單（張數由導覽列的 spot_badge 取得）
+  // 異常回覆單還沒回填輔導：「回填輔導及查詢」分頁紅底＋數字，頁面最上方導引條帶到單據清單（張數由導覽列的 spot_badge 取得）
   var spotTodo = 0;
   function renderTodoGuide() {
     var n = (window.AppBadge && window.AppBadge.spot) || spotTodo || 0;
-    var tab = $('tabRecordsLink'), bd = $('todoBadge'), g = $('todoGuide');
+    var tab = $('tabCoachLink'), bd = $('todoBadge'), g = $('todoGuide');
     if (!tab || !bd || !g) return;
     var show = n > 0 && (isMgr() || isCS());
     tab.classList.toggle('alert', show);
     bd.hidden = !show; bd.textContent = show ? n : '';
     if (!show) { g.innerHTML = ''; return; }
     g.innerHTML = isMgr()
-      ? '<div class="todo-guide" role="alert"><div class="gt">你有 ' + n + ' 筆異常回覆單還沒回填輔導<small>在「登記歷程」分頁最下面的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><a class="go" href="spotcheck.html#todo">帶我去填 →</a></div>'
-      : '<div class="todo-guide cs" role="status"><div class="gt">店長還有 ' + n + ' 筆異常回覆單沒填輔導<small>只顯示，不會寄信催店長。想看是哪幾筆，按右邊按鈕。</small></div><a class="go" href="spotcheck.html#todo">帶我去看 →</a></div>';
+      ? '<div class="todo-guide" role="alert"><div class="gt">你有 ' + n + ' 筆異常回覆單還沒回填輔導<small>在「回填輔導及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><a class="go" href="spotcheck.html#coach">帶我去填 →</a></div>'
+      : '<div class="todo-guide cs" role="status"><div class="gt">店長還有 ' + n + ' 筆異常回覆單沒填輔導<small>只顯示，不會寄信催店長。想看是哪幾筆，按右邊按鈕。</small></div><a class="go" href="spotcheck.html#coach">帶我去看 →</a></div>';
   }
   window.addEventListener('appbadge-spot', function (e) { spotTodo = Number(e && e.detail) || 0; renderTodoGuide(); });
   function errText(e) { return (e && e.userMessage) || CheckupApi.explain(e); }
@@ -312,6 +313,10 @@ dialog::backdrop{background:var(--scrim)}
     Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.hidden = p.id !== id; });
     Array.prototype.forEach.call(document.querySelectorAll('.pgtab'), function (b) {
       var on = b.getAttribute('data-pane') === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) {   // 分頁列放不下時，把選中的分頁橫向捲到可見位置
+        var bar = b.parentNode, br = b.getBoundingClientRect(), pr = bar.getBoundingClientRect();
+        bar.scrollLeft += (br.left - pr.left) - (pr.width - br.width) / 2;
+      }
     });
     if (id === 'paneList' && !sheetsLoaded) loadSheets();
     if (id === 'paneRank' && !rankLoaded) loadRank();

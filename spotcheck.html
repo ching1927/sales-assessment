@@ -89,7 +89,12 @@ label.lb{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-
 .pgtab{padding:9px 22px;border-radius:var(--r-pill);border:0;background:transparent;font-size:15px;font-weight:700;color:var(--ink-2);cursor:pointer;font-family:inherit;white-space:nowrap;text-decoration:none;display:inline-block}
 .pgtab:hover{color:var(--ink)}
 .pgtab.on{background:var(--ci-black);color:var(--ci-yellow);box-shadow:0 2px 10px rgba(10,10,10,.25)}
+.pgtab{flex:0 0 auto}
 .pane[hidden]{display:none}
+/* 回填輔導及查詢分頁頂端摘要條 */
+.coach-sum{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;padding:12px 16px;margin-bottom:var(--sp-4);border:1.5px solid var(--accent);border-radius:var(--r-card);background:var(--surface-solid);font-size:15px}
+.coach-sum b{font-size:18px}
+.coach-sum a{color:var(--accent);font-weight:800;text-decoration:underline;white-space:nowrap}
 /* 待填提醒（店長：單據分頁紅底＋數字徽章、頂端提示條、待填列左側粗紅線；客戶關係部門：天數 chip＋圖例） */
 .pgtab.alert,.pgtab.alert:hover{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.35)}
 .pgtab .badge{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill);background:#fff;color:var(--danger);font-size:12px;font-weight:800;text-align:center}
@@ -169,7 +174,8 @@ dialog::backdrop{background:var(--scrim)}
     <div class="tophead">
       <div class="pgtabs" role="tablist" aria-label="登記&amp;健檢分頁">
         <button type="button" class="pgtab" id="tabReg" role="tab" data-pane="paneReg" aria-selected="false" hidden>登記</button>
-        <button type="button" class="pgtab" role="tab" data-pane="paneRecords" id="tabRecords" aria-selected="false">登記歷程<span class="badge" id="todoBadge" hidden></span></button>
+        <button type="button" class="pgtab" role="tab" data-pane="paneCoach" id="tabCoach" aria-selected="false">回填輔導及查詢<span class="badge" id="todoBadge" hidden></span></button>
+        <button type="button" class="pgtab" role="tab" data-pane="paneRecords" id="tabRecords" aria-selected="false">異常回覆總覽</button>
         <a class="pgtab" role="tab" aria-selected="false" href="checkup.html#list">健檢單</a>
         <a class="pgtab" role="tab" aria-selected="false" href="checkup.html#ranking">異常回覆預警榜</a>
       </div>
@@ -212,30 +218,13 @@ dialog::backdrop{background:var(--scrim)}
     </div>
     </section>
 
-    <!-- ② 抽查紀錄：頂端「門市」下拉同時篩選下面三個區塊 -->
-    <section class="pane" id="paneRecords" role="tabpanel" hidden>
-    <section class="glass intro">
-      <b>規則：</b>登記對象是「正式業務」。客戶關係部門只登記<b>待加強回覆</b>（不再登記優良回覆），寫下原因、勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；每一筆登記就列為一次<b>異常回覆</b>（觀察單）。
-      異常回覆依日曆月累計，作為輔導與追蹤的依據。評錯的單可作廢（寫原因、不刪除）；店長可為異常回覆回填輔導紀錄。
+    <!-- ② 回填輔導及查詢：摘要條＋單據清單（自己的「門市」下拉只篩單據清單） -->
+    <section class="pane" id="paneCoach" role="tabpanel" hidden>
+    <div class="coach-sum" id="coachSum"></div>
+    <section class="toolbar glass" id="cTool" aria-label="門市篩選（只套用到單據清單）">
+      <label class="lb" for="cStore" style="margin:0">門市</label>
+      <select class="ctrl" id="cStore"><option value="">全部門市</option></select>
     </section>
-
-    <section class="toolbar glass" id="rcTool" aria-label="門市篩選（套用到下面三個區塊）">
-      <label class="lb" for="rcStore" style="margin:0">門市</label>
-      <select class="ctrl" id="rcStore"><option value="">全部門市</option></select>
-    </section>
-
-    <h2 class="sec">人員登記狀態</h2>
-    <p class="sub" style="margin:calc(var(--sp-2) * -1) 0 var(--sp-2)">每月更新清零</p>
-    <section class="tablebox glass">
-      <div class="scroll" tabindex="0" aria-label="人員登記狀態表，可左右捲動">
-        <table style="min-width:640px">
-          <thead><tr><th>人員</th><th>門市</th><th style="text-align:center">本月異常回覆</th><th>狀態</th></tr></thead>
-          <tbody id="stBody"></tbody>
-        </table>
-      </div>
-      <div class="empty" id="stEmpty" hidden>目前沒有可顯示的人員</div>
-    </section>
-    <p class="sub" style="margin:var(--sp-2) 0 0">統計含調店前的紀錄；下方單據清單與抽查紀錄只顯示該門市登記的，筆數可能少於此處。</p>
 
     <div id="todoNotice"></div>
     <h2 class="sec" id="ticketList">單據清單（異常回覆）</h2>
@@ -260,6 +249,33 @@ dialog::backdrop{background:var(--scrim)}
       </div>
       <div class="empty" id="tEmpty" hidden>沒有符合條件的單據</div>
     </section>
+    </section>
+
+    <!-- ③ 異常回覆總覽：人員登記狀態＋抽查紀錄；頂端「門市」下拉只篩這兩個區塊 -->
+    <section class="pane" id="paneRecords" role="tabpanel" hidden>
+    <section class="glass intro">
+      <b>規則：</b>登記對象是「正式業務」。客戶關係部門只登記<b>待加強回覆</b>（不再登記優良回覆），寫下原因、勾選<b>可改善面向</b>（可複選、不打分數）、附上截圖與說明；每一筆登記就列為一次<b>異常回覆</b>（觀察單）。
+      異常回覆依日曆月累計，作為輔導與追蹤的依據。評錯的單可作廢（寫原因、不刪除）；店長可為異常回覆回填輔導紀錄。
+    </section>
+
+    <section class="toolbar glass" id="rcTool" aria-label="門市篩選（套用到下面兩個區塊）">
+      <label class="lb" for="rcStore" style="margin:0">門市</label>
+      <select class="ctrl" id="rcStore"><option value="">全部門市</option></select>
+    </section>
+
+    <h2 class="sec" id="statusHead">人員登記狀態</h2>
+    <p class="sub" style="margin:calc(var(--sp-2) * -1) 0 var(--sp-2)">每月更新清零</p>
+    <section class="tablebox glass">
+      <div class="scroll" tabindex="0" aria-label="人員登記狀態表，可左右捲動">
+        <table style="min-width:640px">
+          <thead><tr><th>人員</th><th>門市</th><th style="text-align:center">本月異常回覆</th><th>狀態</th></tr></thead>
+          <tbody id="stBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="stEmpty" hidden>目前沒有可顯示的人員</div>
+    </section>
+    <p class="sub" style="margin:var(--sp-2) 0 0">統計含調店前的紀錄；下方抽查紀錄只顯示該門市登記的，筆數可能少於此處。</p>
+
     <h2 class="sec">登記紀錄</h2>
     <section class="toolbar glass" aria-label="登記紀錄篩選">
       <span class="count" id="iCount" aria-live="polite"></span>
@@ -289,6 +305,7 @@ dialog::backdrop{background:var(--scrim)}
 <script src="js/coached-core.js"></script>
 <script src="js/todo-days-core.js"></script>
 <script src="js/ticket-no-core.js"></script>
+<script src="js/coach-summary-core.js"></script>
 <script src="js/spotcheck-api.js"></script>
 <script>
 (function () {
@@ -369,16 +386,17 @@ dialog::backdrop{background:var(--scrim)}
   // 目前清單要顯示哪些單：有編號查詢時只找該編號（跨過下拉篩選）；否則套用門市／人員／狀態篩選
   function visibleTickets() {
     if (qNo != null) return tickets.filter(function (t) { return t.ticket_no === qNo; });
-    var st = $('rcStore').value, e = $('fEmp').value, s = $('fStatus').value;
+    var st = $('cStore').value, e = $('fEmp').value, s = $('fStatus').value;
     return tickets.filter(function (t) { return (!st || t.store_code === st) && (!e || t.employee_id === e) && (!s || t.status === s); });
   }
 
   // ====== 畫面：人員抽查狀態 ======
-  // 頂端「門市」下拉（抽查紀錄分頁）：同時篩選人員抽查狀態、單據清單、抽查紀錄三個區塊；
+  // 「異常回覆總覽」頂端「門市」下拉：只篩人員登記狀態、抽查紀錄兩個區塊；
+  // 「回填輔導及查詢」另有自己的 #cStore，只篩單據清單。
   // 只列有資料的門市，重新載入後保留原本選的；店長只有自己門市，不顯示
   function fillStoreFilter() {
     var sel = $('rcStore'), keep = sel.value, seen = {}, codes = [];
-    [statusRows, tickets, insList].forEach(function (arr) {
+    [statusRows, insList].forEach(function (arr) {
       arr.forEach(function (r) { if (!seen[r.store_code]) { seen[r.store_code] = 1; codes.push(r.store_code); } });
     });
     codes.sort(function (a, b) { return SpotApi.storeRank(a) - SpotApi.storeRank(b) || cmp(a, b); });
@@ -388,6 +406,24 @@ dialog::backdrop{background:var(--scrim)}
     }).join('');
     sel.value = seen[keep] ? keep : '';
     $('rcTool').hidden = isMgr() || codes.length < 2;
+  }
+  // 「回填輔導及查詢」的門市下拉：只列單據清單有資料的門市，保留選擇；店長不顯示
+  function fillCoachStore() {
+    var sel = $('cStore'), keep = sel.value, seen = {}, codes = [];
+    tickets.forEach(function (r) { if (!seen[r.store_code]) { seen[r.store_code] = 1; codes.push(r.store_code); } });
+    codes.sort(function (a, b) { return SpotApi.storeRank(a) - SpotApi.storeRank(b) || cmp(a, b); });
+    sel.innerHTML = '<option value="">全部門市</option>' + codes.map(function (c) {
+      return '<option value="' + esc(c) + '">' + esc(sName(c)) + '</option>';
+    }).join('');
+    sel.value = seen[keep] ? keep : '';
+    $('cTool').hidden = isMgr() || codes.length < 2;
+  }
+  // 摘要條：本月{範圍}新增 N 張（算法在 js/coach-summary-core.js）；連結帶到異常回覆總覽的人員登記狀態
+  function renderCoachSum() {
+    var pick = isMgr() ? '' : $('cStore').value;
+    var r = CoachSummary.summarize(statusRows, { isMgr: isMgr(), storeCode: pick, storeName: pick ? sName(pick) : '' });
+    $('coachSum').innerHTML = '<span>' + esc(r.prefix) + (r.count > 0 ? '<b>' + r.count + '</b>' + esc(r.suffix) : '') + '</span>' +
+      '<a href="#records" data-sumgo="1">詳情請點我，到「異常回覆總覽」</a>';
   }
   function renderStatus() {
     var pick = $("rcStore").value;
@@ -545,7 +581,7 @@ dialog::backdrop{background:var(--scrim)}
 
   // ====== 畫面：單據清單 ======
   function fillEmpFilter() {
-    var st = $('rcStore').value;
+    var st = $('cStore').value;
     var cur = $('fEmp').value, seen = {}, arr = [];
     tickets.forEach(function (t) { if (st && t.store_code !== st) return; if (!seen[t.employee_id]) { seen[t.employee_id] = 1; arr.push({ id: t.employee_id, label: t.employee_label || t.employee_id }); } });
     arr.sort(function (a, b) { return cmp(a.id, b.id); });
@@ -573,14 +609,14 @@ dialog::backdrop{background:var(--scrim)}
   // 店長：單據分頁紅底＋數字徽章、頂端提示條；客戶關係部門：天數顏色圖例；主管不顯示
   function renderTodoNotice() {
     var n = isMgr() ? tickets.filter(function (t) { return isTodo(t) && t.store_code === me.store_code; }).length : 0;
-    var tab = $('tabRecords'), bd = $('todoBadge');
+    var tab = $('tabCoach'), bd = $('todoBadge');
     tab.classList.toggle('alert', n > 0);
     bd.hidden = n === 0; bd.textContent = n;
     var html = '';
     if (isCS()) html = '<p class="todo-legend">天數顏色：<span class="tag gray">3 天內</span><span class="tag warn">4–7 天</span><span class="tag red">超過 7 天</span>（只顯示，不會寄信催店長）</p>';
     $('todoNotice').innerHTML = html;
     // 清單上方說明：目前篩選到哪、共幾張、其中幾張還沒回填（避免「導覽紅點 3、清單只看到 1」卻不知道原因）
-    var st = $('rcStore').value, ps = $('fEmp').value, sf = $('fStatus').value;
+    var st = $('cStore').value, ps = $('fEmp').value, sf = $('fStatus').value;
     var shown = visibleTickets();
     var shownTodo = shown.filter(isTodo).length, allTodo = tickets.filter(isTodo).length;
     var sc = $('todoScope');
@@ -589,15 +625,15 @@ dialog::backdrop{background:var(--scrim)}
       (shownTodo < allTodo ? '。全部共有 ' + allTodo + ' 張未填，其餘被篩選條件隱藏' : '');
     renderTodoGuide();
   }
-  // 頁面最上方的導引條：不在「登記歷程」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
+  // 頁面最上方的導引條：不在「回填輔導及查詢」分頁時顯示，按鈕帶到單據清單（店長指到「回填輔導」按鈕；客戶關係部門只捲到清單與閃一下，不指任何按鈕）
   var curPane = '';
   function renderTodoGuide() {
     var g = $('todoGuide');
     var list = tickets.filter(isTodo);
     if (!g) return;
-    if (!(isMgr() || isCS()) || !list.length || curPane === 'paneRecords') { g.innerHTML = ''; return; }
+    if (!(isMgr() || isCS()) || !list.length || curPane === 'paneCoach') { g.innerHTML = ''; return; }
     if (isMgr()) {
-      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + list.length + ' 筆異常回覆單還沒回填輔導<small>在「登記歷程」分頁最下面的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-todogo="1">帶我去填 →</button></div>';
+      g.innerHTML = '<div class="todo-guide" role="alert"><div class="gt">你有 ' + list.length + ' 筆異常回覆單還沒回填輔導<small>在「回填輔導及查詢」分頁的「單據清單」，按該筆的「回填輔導」。按右邊按鈕，我帶你過去。</small></div><button type="button" class="go" data-todogo="1">帶我去填 →</button></div>';
     } else {
       var TD = window.TodoDays, mx = 0;
       list.forEach(function (t) { var d = TD && TD.daysSince ? TD.daysSince(t.issued_on, Date.now()) : null; if (d != null && d > mx) mx = d; });
@@ -605,8 +641,8 @@ dialog::backdrop{background:var(--scrim)}
     }
   }
   function goTodo() {
-    showPane('paneRecords');
-    try { history.replaceState(null, '', '#records'); } catch (x) {}
+    showPane('paneCoach');
+    try { history.replaceState(null, '', '#coach'); } catch (x) {}
     var row = document.querySelector('#tBody tr.todo, #tBody tr.todo-row');
     var head = $('ticketList');
     if (!row) { if (head) head.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -616,6 +652,7 @@ dialog::backdrop{background:var(--scrim)}
   }
   function renderTickets() {
     renderTodoNotice();
+    renderCoachSum();
     var showOps = isCS() || isMgr();
     $('thOps').hidden = !showOps;
     var list = visibleTickets();
@@ -762,7 +799,7 @@ dialog::backdrop{background:var(--scrim)}
   }
   // ====== 載入 ======
   function renderAll() {
-    applyRole(); fillStoreFilter(); renderStatus(); fillEmpFilter(); renderTickets(); renderInspections();
+    applyRole(); fillStoreFilter(); fillCoachStore(); renderStatus(); fillEmpFilter(); renderTickets(); renderInspections();
   }
   function reloadAll(withCands) {
     var jobs = [SpotApi.loadStatus(), SpotApi.loadTickets(), SpotApi.loadInspections()];
@@ -790,23 +827,34 @@ dialog::backdrop{background:var(--scrim)}
       : '總公司主管只能查看，不能登記、作廢或回填輔導。';
   }
 
-  // ====== 頁內分頁（登記、抽查紀錄）；網址 #reg、#records 直接開啟；非客戶關係部門沒有登記，預設與 #reg 都落到抽查紀錄 ======
+  // ====== 頁內分頁（登記、回填輔導及查詢、異常回覆總覽）；網址 #reg、#coach、#records 直接開啟；非客戶關係部門沒有登記，預設與 #reg 都落到回填輔導及查詢 ======
   function showPane(id) {
-    if (id === 'paneReg' && !isCS()) id = 'paneRecords';
+    if (id === 'paneReg' && !isCS()) id = 'paneCoach';
     curPane = id; renderTodoGuide();
     Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.hidden = p.id !== id; });
     Array.prototype.forEach.call(document.querySelectorAll('button.pgtab'), function (b) {
       var on = b.getAttribute('data-pane') === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) {   // 分頁列放不下時，把選中的分頁橫向捲到可見位置
+        var bar = b.parentNode, br = b.getBoundingClientRect(), pr = bar.getBoundingClientRect();
+        bar.scrollLeft += (br.left - pr.left) - (pr.width - br.width) / 2;
+      }
     });
   }
-  var HASH_PANE = { reg: 'paneReg', records: 'paneRecords' };
-  var PANE_HASH = { paneReg: 'reg', paneRecords: 'records' };
+  var HASH_PANE = { reg: 'paneReg', coach: 'paneCoach', records: 'paneRecords' };
+  var PANE_HASH = { paneReg: 'reg', paneCoach: 'coach', paneRecords: 'records' };
   function openByHash() {
     var h = (location.hash || '').replace('#', '');
     if (h === 'todo') { goTodo(); return; }   // 從健檢單、預警榜頁的提示條過來：直接帶到單據清單
-    showPane(HASH_PANE[h] || (isCS() ? 'paneReg' : 'paneRecords'));
+    showPane(HASH_PANE[h] || (isCS() ? 'paneReg' : 'paneCoach'));
+    if (h === 'coach' && curPane === 'paneCoach' && $('ticketList')) $('ticketList').scrollIntoView({ block: 'start' });   // 從別頁的提示連結過來：捲到單據清單
   }
   $('todoGuide').addEventListener('click', function (e) { if (e.target.closest('[data-todogo]')) goTodo(); });
+  $('coachSum').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-sumgo]')) return;
+    e.preventDefault(); showPane('paneRecords');
+    try { history.replaceState(null, '', '#records'); } catch (x) {}
+    var h = $('statusHead'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   document.querySelector('.pgtabs').addEventListener('click', function (e) {
     var b = e.target.closest('button.pgtab'); if (!b) return;
     var id = b.getAttribute('data-pane'); showPane(id);
@@ -815,7 +863,8 @@ dialog::backdrop{background:var(--scrim)}
   window.addEventListener('hashchange', function () { if (me) openByHash(); });
 
   $('logout').addEventListener('click', doLogout);
-  $('rcStore').addEventListener('change', function () { insShown = INS_PAGE; renderStatus(); fillEmpFilter(); renderTickets(); renderInspections(); });
+  $('rcStore').addEventListener('change', function () { insShown = INS_PAGE; renderStatus(); renderInspections(); });
+  $('cStore').addEventListener('change', function () { fillEmpFilter(); renderTickets(); });
   $('blockedLogout').addEventListener('click', doLogout);
   $('regForm').addEventListener('submit', submitReg);
   $('rDims').addEventListener('change', showCounts);

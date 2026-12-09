@@ -184,8 +184,8 @@
 ### 登記&健檢整併（導覽改名與四分頁；純前端，不動資料庫）
 
 - 導覽「登記&健檢」（原「健檢」）｜各頁 `ab-tab`，指向 `spotcheck.html`｜在 spotcheck.html 與 checkup.html 兩頁都亮黃底；375px 不爆版
-- 四個膠囊分頁（登記、登記歷程、健檢單、異常回覆預警榜（2026-11 兩者對調、原「黃單排名」改名，後定名「異常回覆預警榜」）；原：第三個「門市季次表」、第四個「健檢名單」，已改名）｜`spotcheck.html`（登記、抽查紀錄，頁內切換）、`checkup.html`（異常回覆預警榜、健檢單）｜另一頁的分頁是連結；網址 #reg、#records、#ranking、#list 直接開啟（舊網址 #stores 也開異常回覆預警榜）；客戶關係部門預設進登記，店長與主管沒有登記分頁、預設進抽查紀錄；舊的「抽查（異常回覆／紅單）」連結已拿掉
-- 登記歷程分頁頂端「門市」下拉｜`spotcheck.html`｜同時篩選人員抽查狀態、單據清單、抽查紀錄三區塊（原三個區塊各自的門市下拉合併為這一個）；店長不顯示；其餘篩選、作廢、回填輔導、截圖、LINE 網址照舊（標記已執行、取消回考核期已於 2026-11 停用拿掉）
+- 【已被 2026-12-09 拆分頁取代，見最後幾列】四個膠囊分頁（登記、登記歷程、健檢單、異常回覆預警榜（2026-11 兩者對調、原「黃單排名」改名，後定名「異常回覆預警榜」）；原：第三個「門市季次表」、第四個「健檢名單」，已改名）｜`spotcheck.html`（登記、抽查紀錄，頁內切換）、`checkup.html`（異常回覆預警榜、健檢單）｜另一頁的分頁是連結；網址 #reg、#records、#ranking、#list 直接開啟（舊網址 #stores 也開異常回覆預警榜）；客戶關係部門預設進登記，店長與主管沒有登記分頁、預設進抽查紀錄；舊的「抽查（異常回覆／紅單）」連結已拿掉
+- 【已拆成兩個下拉，見最後幾列】登記歷程分頁頂端「門市」下拉｜`spotcheck.html`｜同時篩選人員抽查狀態、單據清單、抽查紀錄三區塊（原三個區塊各自的門市下拉合併為這一個）；店長不顯示；其餘篩選、作廢、回填輔導、截圖、LINE 網址照舊（標記已執行、取消回考核期已於 2026-11 停用拿掉）
 - 停用紅單與回考核期（老闆 2026-11 定案）｜`supabase/noredticket_schema.sql`、`spotcheck.html`、`js/spotcheck-api.js`、`js/spotdims-core.js`、`requests.html`、`js/requests-core.js`、`js/coached-core.js`｜異常回覆照開（待加強回覆）、可作廢、可回填輔導；不再有「滿 5 張異常回覆開紅單」「紅單滿 2 回考核期」「建議移除官方 LINE 權限」與「已執行／取消回考核期」；assess_start 不再依 probation_since 改身分、assess_submit 不再有「考核期成績單 >= 85 清除」；待考回報只剩「新人」「複檢」兩種情況（舊的「回考核期」回報仍可顯示）；資料表與欄位都保留（雙考官的完成收尾 assess_finalize 同樣不做這些）｜驗證：`supabase/noredticket_verify_fake.sql`（PGlite 81/81）；網頁見 `tests/`
 - 待考回報的「回考核期」情況｜`requests.html`、`js/requests-core.js`、`js/coached-core.js`｜【已停用 2026-11】不再提供選項，也不再預填；KIND_LABEL 保留「回考核期再考」只為舊紀錄顯示
 
@@ -230,6 +230,7 @@
 - 部門改名｜全系統（畫面、錯誤訊息、PDF 頁尾、登入頁、說明文件、資料庫函式與待考回報 requested_role／cancel_by 的值與約束）｜全系統「客服部」改稱「客戶關係部門」（2026-12-03）；除 樣品/ 外不再有「客服部」，遷移 SQL 為 supabase/rename_cs_dept.sql（先推網站、馬上貼 SQL）；驗證：grep -r 客服部 除樣品外為 0，node tests/*.test.js 全過，遷移 SQL 結果表「殘留合計」為 0
 - 預警榜多的在前（老闆 2026-12-08）｜`js/store-ranking-core.js`、`js/store-ranking-view.js`｜「平均每人」「總張數」兩種排序都由多到少，名次 1＝最多；摘要仍是「最少」「最多」兩端；綠紅標示對調成最少＝綠、最多＝紅｜驗證：`node tests/store-ranking-core.test.js`
 - 異常回覆單編號（新單才有，舊單顯示「—」）｜`supabase/ticket_discuss_schema.sql`、`js/ticket-no-core.js`、`spotcheck.html` 單據清單「編號」欄｜格式「異-0001」，作廢保留編號｜驗證：`node tests/ticket-no-core.test.js`；PGlite `ticket_discuss_verify_fake.sql`
-- 登記歷程編號查詢欄｜`spotcheck.html`、`js/ticket-no-core.js`｜輸入「異-0002」「2」皆可；查詢時忽略門市／人員／狀態三個下拉；查無顯示「查無這個編號（舊單沒有編號）」｜驗證：`node tests/ticket-no-core.test.js`（parseQuery）
+- 編號查詢欄（2026-12-09 起在「回填輔導及查詢」分頁）｜`spotcheck.html`、`js/ticket-no-core.js`｜輸入「異-0002」「2」皆可；查詢時忽略門市／人員／狀態三個下拉；查無顯示「查無這個編號（舊單沒有編號）」｜驗證：`node tests/ticket-no-core.test.js`（parseQuery）
 - 人員登記狀態副標「每月更新清零」｜`spotcheck.html`｜只加小字，統計邏輯不變
 - 待討論處理開關＋區經理提醒【已暫停，老闆 2026-12-09】｜網頁：`spotcheck.html`、`js/spotcheck-api.js` 已拿掉開關、區經理清單與相關呼叫；資料庫（needs_discuss、spot_set_discuss、area_managers、area_discuss_rows、spot_badge 區經理分支）保留不動，日後要恢復只需把前端加回｜區經理（dale_yang、sandy_huang，總公司主管）改用「登記歷程」編號查詢欄查單；`supabase/discuss_pause.sql` 清掉已勾選的旗標（先備份到 bak_discuss_20261209）、讓導覽紅點歸零｜驗證：node tests/*.test.js 全過；PGlite `ticket_discuss_verify_fake.sql` 92/92（資料庫未動）
+- 拆分頁：回填輔導及查詢＋異常回覆總覽（老闆 2026-12-09）｜`spotcheck.html`、`checkup.html`、`js/appbar.js`、`js/coach-summary-core.js`｜導覽分頁五個：登記｜回填輔導及查詢（#coach）｜異常回覆總覽（#records，原「登記歷程」改名）｜健檢單｜異常回覆預警榜；單據清單（編號查詢、篩選、導引條、回填輔導、作廢、截圖、LINE 網址）整塊搬到「回填輔導及查詢」並有自己的門市下拉（客戶關係部門與主管用）；「異常回覆總覽」只留人員登記狀態（副標「每月更新清零」）與抽查紀錄，頂端門市下拉只管這兩塊；店長與主管預設進 #coach；待填紅底、導引條、徽章數字改掛新分頁；新分頁頂端摘要條「本月本店（或全公司／所選門市）新增 N 張異常回覆」＋連結到異常回覆總覽（N＝statusRows 的 yellow_month 加總，0 張顯示「沒有新增」）；分頁列手機可橫向滑動；較早的列中「登記歷程」＝現在的「異常回覆總覽」，其中單據清單相關功能現位於「回填輔導及查詢」｜驗證：`node tests/coach-summary-core.test.js`；`node tests/*.test.js` 全過
